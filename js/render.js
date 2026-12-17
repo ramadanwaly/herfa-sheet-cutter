@@ -1,0 +1,653 @@
+/* حاسبة تقطيع الألواح — حرفة
+ * render.js: رسم نتيجة التقطيع — الملخص، الألواح والمخططات، قوائم القطع،
+ * الفضلات، تسلسل القص (وضع القص خطوة بخطوة)، والقطع اللي مش هتتوزع.
+ * بيعتمد على Herfa.packing للتحليل والتسلسل، وما بيعملش أي حسابات تقطيع بنفسه.
+ */
+(function (root) {
+  "use strict";
+  const U = root.Herfa.utils, P = root.Herfa.packing;
+  const $ = id => document.getElementById(id);
+  const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  const TONES = ["#E7D3B0", "#D8C5DE", "#C9DBC9", "#E3C2B4", "#C9D6E4", "#E6DDA8"];
+  const SIDE_NAMES = { t: "فوق", b: "تحت", r: "يمين", l: "شمال" };
+  const KIND_LABEL = { length: "قص طولي", width: "قص عرضي" };
+  const KIND_HINT = { length: "خط أفقي موازي لطول اللوح", width: "خط رأسي موازي لعرض اللوح" };
+
+  let PLAN = null;
+  let activeStep = null; // { g, s, no }
+
+  // ---------------------------------------------------------------------------
+  // أدوات مساعدة
+  // ---------------------------------------------------------------------------
+  function fmt(n) { return U.fmt(n); }
+  function fmtDown(n) { return U.fmtDown(n); }
+  function m2(cm2) { return U.m2(cm2); }
+  function num(v) { return U.num(v); }
+  // عزل اتجاهي: يمنع «242×120» إنها تنقلب لـ «120×242» جوه النص العربي
+  function iso(s) { return "\u2066" + s + "\u2069"; }
+  function dims(a, b) { return iso(fmt(a) + "×" + fmt(b)); }
+  function piecesWord(n) { return n === 1 ? "قطعة" : n === 2 ? "قطعتان" : (n >= 3 && n <= 10) ? "قطع" : "قطعة"; }
+  function sideNames(sides) {
+    return (sides || "").split("").map(c => SIDE_NAMES[c]).join(" + ");
+  }
+  function rotateSides(sides, rot) {
+    if (!rot) return sides || "";
+    const m = { t: "r", b: "l", r: "b", l: "t" };
+    return (sides || "").split("").map(c => m[c]).join("");
+  }
+  function rulerTicks(length) {
+    return [0, 1, 2, 3, 4].map(i => '<span class="ruler-tick">' + fmt(length * i / 4) + "</span>").join("");
+  }
+  function makeTone() {
+    const toneOf = new Map();
+    return name => {
+      if (!toneOf.has(name)) toneOf.set(name, TONES[toneOf.size % TONES.length]);
+      return toneOf.get(name);
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // مخطط اللوح (شاشة)
+  // ---------------------------------------------------------------------------
+  function pieceHtml(p, ii, gi, si, group, tone) {
+    const sheetL = group.sheetL, sheetW = group.sheetW, trim = group.trim;
+    const physEdge = rotateSides(p.edge, p.rot);
+    const physGroove = rotateSides(p.groove, p.rot);
+    const shadows = [];
+    if (physEdge.includes("t")) shadows.push("inset 0 5px 0 #D98A00");
+    if (physEdge.includes("b")) shadows.push("inset 0 -5px 0 #D98A00");
+    if (physEdge.includes("r")) shadows.push("inset -5px 0 0 #D98A00");
+    if (physEdge.includes("l")) shadows.push("inset 5px 0 0 #D98A00");
+    const wp = p.l / sheetL * 100, hp = p.w / sheetW * 100;
+    let fit;
+    if (wp >= 9 && hp >= 7) fit = "full";
+    else if (wp >= 5 && hp >= 4) fit = "dim";
+    else fit = "no";
+    const no = '<span class="piece-no">' + (ii + 1) + "</span>";
+    let inner = no;
+    if (fit !== "no") {
+      inner += '<span class="piece-label">'
+        + (fit === "full" ? '<span class="piece-name">' + U.esc(p.name) + "</span>" : "")
+        + '<span class="piece-dim" dir="ltr">' + fmt(p.l) + "×" + fmt(p.w) + "</span></span>";
+    }
+    const gTop = "right:0;left:0;top:", gBottom = "right:0;left:0;bottom:";
+    const gRight = "top:0;bottom:0;right:", gLeft = "top:0;bottom:0;left:";
+    const gd = PLAN.grooveDist, gt = PLAN.grooveThick;
+    if (physGroove.includes("t")) inner += '<div class="groove-line" style="' + gTop
+      + Math.min(95, gd / p.w * 100) + "%;height:" + Math.max(1.5, gt / p.w * 100) + '%"></div>';
+    if (physGroove.includes("b")) inner += '<div class="groove-line" style="' + gBottom
+      + Math.min(95, gd / p.w * 100) + "%;height:" + Math.max(1.5, gt / p.w * 100) + '%"></div>';
+    if (physGroove.includes("r")) inner += '<div class="groove-line" style="' + gRight
+      + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
+    if (physGroove.includes("l")) inner += '<div class="groove-line" style="' + gLeft
+      + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
+    const tip = p.name + " — " + dims(p.l, p.w) + " سم" + (p.rot ? " (مُدوّرة)" : "")
+      + (p.edge ? " • شريط: " + sideNames(physEdge) : "")
+      + (p.groove ? " • مفحار: " + sideNames(physGroove) : "");
+    return '<div class="piece fit-' + fit + (p.rot ? " rot" : "") + '" tabindex="-1"'
+      + ' data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '"'
+      + ' title="' + U.esc(tip) + '" aria-label="' + U.esc(tip) + '"'
+      + ' style="right:' + ((trim + p.x) / sheetL * 100) + "%;top:" + ((trim + p.y) / sheetW * 100)
+      + "%;width:" + (p.l / sheetL * 100) + "%;height:" + (p.w / sheetW * 100) + "%;background:" + tone(p.name)
+      + (shadows.length ? ";box-shadow:" + shadows.join(",") : "") + '">'
+      + inner + "</div>";
+  }
+
+  function sheetAnalysis(sheet, group) {
+    return P.analyzeSheet(sheet, group);
+  }
+
+  function boardHtml(sheet, gi, si, group, tone) {
+    const { sheetL, sheetW, trim, usableL, usableW } = group;
+    const an = sheetAnalysis(sheet, group);
+    let html = '<div class="board" style="--sheet-aspect:' + (sheetL / sheetW) + '">'
+      + '<div class="ruler ruler-x" dir="ltr">' + rulerTicks(sheetL) + "</div>"
+      + '<div class="ruler ruler-y" dir="ltr">' + rulerTicks(sheetW) + "</div>"
+      + '<div class="sheet" data-g="' + gi + '" data-s="' + si + '">';
+    if (trim) {
+      html += '<div class="usable" style="right:' + (trim / sheetL * 100) + "%;top:" + (trim / sheetW * 100)
+        + "%;width:" + (usableL / sheetL * 100) + "%;height:" + (usableW / sheetW * 100) + '%"></div>';
+    }
+    // الفضلات: من شجرة القص لو موجودة، وإلا أكبر المستطيلات الفاضية (بعد تعديل يدوي)
+    const wastes = an.wasteRects || P.computeOffcuts(sheet.items, group);
+    wastes.forEach(o => {
+      const wp = o.l / sheetL * 100, hp = o.w / sheetW * 100;
+      const small = wp < 7 || hp < 6;
+      html += '<div class="offcut' + (small ? " fit-no" : "") + '" style="right:' + ((trim + o.x) / sheetL * 100)
+        + "%;top:" + ((trim + o.y) / sheetW * 100) + "%;width:" + wp + "%;height:" + hp + '%">'
+        + '<span>فضل<br><bdi dir="ltr">' + fmtDown(o.l) + "×" + fmtDown(o.w) + "</bdi></span></div>";
+    });
+    sheet.items.forEach((p, ii) => { html += pieceHtml(p, ii, gi, si, group, tone); });
+    html += "</div></div>";
+    return html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // قائمة القطع والفضلات
+  // ---------------------------------------------------------------------------
+  function cutListRowsHtml(sheet, gi, si) {
+    if (!sheet.items.length) return '<li class="cut-none">مفيش قطع على اللوح ده.</li>';
+    return sheet.items.map((p, ii) => {
+      const tags = [];
+      if (p.edge) tags.push('<span class="tag tag-edge">شريط: ' + U.esc(sideNames(rotateSides(p.edge, p.rot))) + "</span>");
+      if (p.groove) tags.push('<span class="tag tag-groove">مفحار: ' + U.esc(sideNames(rotateSides(p.groove, p.rot))) + "</span>");
+      if (p.rot) tags.push('<span class="tag tag-rot">مُدوّرة ↻</span>');
+      return '<li class="cut-row" tabindex="0" data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '">'
+        + '<span class="cut-no">' + (ii + 1) + "</span>"
+        + '<span class="cut-main"><span class="cut-name">' + U.esc(p.name) + "</span>"
+        + '<span class="cut-size" dir="ltr">' + fmt(p.l) + "×" + fmt(p.w) + " سم</span></span>"
+        + '<span class="cut-notes">' + tags.join("") + "</span></li>";
+    }).join("");
+  }
+
+  function wasteHtml(sheet, group, an) {
+    const rects = an.wasteRects || P.computeOffcuts(sheet.items, group);
+    if (!rects.length) return "";
+    const count = an.wasteRects ? an.wasteCount : rects.length;
+    const area = an.wasteRects
+      ? Math.max(0, group.usableL * group.usableW - an.pieceArea)
+      : rects.reduce((s, r) => s + r.l * r.w, 0);
+    const shown = rects.slice(0, 12);
+    const items = shown.map(o => '<li><b dir="ltr">' + fmtDown(o.l) + "×" + fmtDown(o.w) + "</b>"
+      + '<span class="waste-area">' + m2(o.l * o.w) + " م²</span></li>").join("");
+    return '<details class="waste-details"><summary>الفضلات بعد القص: ' + count + " قطعة · "
+      + m2(area) + " م²" + (an.wasteRects ? "" : " (تقديرية بعد التعديل اليدوي)")
+      + "</summary><ul class=\"waste-list\">" + items + "</ul>"
+      + (rects.length > shown.length ? '<p class="panel-sub">+ ' + (rects.length - shown.length) + " فضلة أصغر.</p>" : "")
+      + "</details>";
+  }
+
+  // ---------------------------------------------------------------------------
+  // تسلسل القص
+  // ---------------------------------------------------------------------------
+  function describeSide(info) {
+    if (info.single) return 'قطعة «' + U.esc(info.single.name) + "» " + dims(info.single.l, info.single.w) + " سم";
+    if (info.pieceCount > 0) {
+      const names = info.names.slice(0, 3).map(n => "«" + U.esc(n) + "»").join("، ");
+      return info.pieceCount + " قطع (" + names + (info.pieceCount > info.names.length ? "…" : "") + ")"
+        + (info.wasteCount ? " + فضلة" : "");
+    }
+    return "فضلة " + dims(info.l, info.w) + " سم";
+  }
+
+  function stepParts(step) {
+    const isH = step.axis === "h";
+    const kind = isH ? "قص طولي" : "قص عرضي";
+    const where = "على بُعد " + fmt(step.offset) + " سم من الحرف " + (isH ? "العلوي" : "الأيمن")
+      + " للبلوك (" + dims(step.block.l, step.block.w) + " سم، موضعه من اليمين "
+      + fmt(step.block.x) + " سم ومن أعلى " + fmt(step.block.y) + " سم).";
+    const sideA = isH ? "الجزء العلوي" : "الجزء الأيمن";
+    const sideB = isH ? "الجزء السفلي" : "الجزء الأيسر";
+    const resultHtml = '<b>' + sideA + ":</b> " + describeSide(step.sideA)
+      + '<span class="res-sep">•</span><b>' + sideB + ":</b> " + describeSide(step.sideB);
+    const plain = kind + " بطول " + fmt(step.cutLength) + " سم — " + where + " "
+      + sideA + ": " + describeSide(step.sideA).replace(/<[^>]+>/g, "") + "، "
+      + sideB + ": " + describeSide(step.sideB).replace(/<[^>]+>/g, "");
+    return { kind, where, resultHtml, plain };
+  }
+
+  function stepSvg(step, sheet, tone) {
+    const b = step.block;
+    const pad = Math.max(b.l, b.w) * 0.06;
+    const vx = b.x - pad, vy = b.y - pad, vw = b.l + pad * 2, vh = b.w + pad * 2;
+    const sw = Math.max(0.25, Math.min(b.l, b.w) * 0.025);
+    let svg = '<svg viewBox="' + vx + " " + vy + " " + vw + " " + vh + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    svg += '<rect x="' + vx + '" y="' + vy + '" width="' + vw + '" height="' + vh + '" fill="#F4EDE1"/>';
+    svg += '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.l + '" height="' + b.w
+      + '" fill="#FBF5EA" stroke="#B9A587" stroke-width="' + sw + '"/>';
+    sheet.items.forEach(p => {
+      if (p.x >= b.x - 1e-6 && p.y >= b.y - 1e-6 && p.x + p.l <= b.x + b.l + 1e-6 && p.y + p.w <= b.y + b.w + 1e-6) {
+        svg += '<rect x="' + p.x + '" y="' + p.y + '" width="' + p.l + '" height="' + p.w
+          + '" fill="' + tone(p.name) + '" stroke="#6E4323" stroke-width="' + (sw * 0.7) + '"/>';
+      }
+    });
+    if (step.axis === "h") {
+      svg += '<line x1="' + b.x + '" y1="' + step.pos + '" x2="' + (b.x + b.l) + '" y2="' + step.pos
+        + '" stroke="#C0392B" stroke-width="' + (sw * 1.8) + '" stroke-linecap="round"/>';
+    } else {
+      svg += '<line x1="' + step.pos + '" y1="' + b.y + '" x2="' + step.pos + '" y2="' + (b.y + b.w)
+        + '" stroke="#C0392B" stroke-width="' + (sw * 1.8) + '" stroke-linecap="round"/>';
+    }
+    svg += "</svg>";
+    return svg;
+  }
+
+  function stepsHtml(sheet, gi, si, seq, tone) {
+    return seq.steps.map(st => {
+      const parts = stepParts(st);
+      return '<li class="step-card" tabindex="0" role="button" data-g="' + gi + '" data-s="' + si
+        + '" data-step="' + st.no + '" aria-label="خطوة ' + st.no + ": " + U.esc(parts.plain) + '">'
+        + '<span class="step-no">' + st.no + "</span>"
+        + '<span class="step-svg">' + stepSvg(st, sheet, tone) + "</span>"
+        + '<span class="step-body">'
+        + '<span class="step-title"><span class="step-kind kind-' + st.kind + '">' + parts.kind + "</span>"
+        + '<span class="step-len">طول القص: <b>' + fmt(st.cutLength) + " سم</b></span></span>"
+        + '<span class="step-where">' + parts.where + "</span>"
+        + '<span class="step-result">' + parts.resultHtml + "</span>"
+        + "</span></li>";
+    }).join("");
+  }
+
+  function sequencePanelHtml(sheet, gi, si, tone) {
+    const seq = P.sequenceForSheet(sheet);
+    if (!seq) {
+      return '<section class="sheet-panel seq-panel">'
+        + '<div class="panel-head"><h4>' + icon("calc") + 'تسلسل القص</h4></div>'
+        + '<div class="seq-unavailable"><strong>تسلسل القص مش متاح دلوقتي</strong>'
+        + "الترتيب اتعدل يدويًا، فمفيش ترتيب قصات مضمون للوح ده. ارجع للتوزيع الآلي لو عايز تسلسل قص خطوة بخطوة."
+        + '<br><button type="button" class="btn btn-soft btn-sm" data-action="back-auto">' + icon("refresh") + "رجّع التوزيع الآلي</button></div>"
+        + "</section>";
+    }
+    return '<section class="sheet-panel seq-panel">'
+      + '<div class="panel-head"><h4>' + icon("calc") + 'تسلسل القص</h4>'
+      + '<span class="panel-sub">اضغط على أي خطوة تشوف خط القص على اللوح</span></div>'
+      + '<div class="seq-stats">'
+      + '<span class="pill">عدد القصات: <b>' + seq.cutCount + "</b></span>"
+      + '<span class="pill">طولي: <b>' + seq.lengthCuts + "</b></span>"
+      + '<span class="pill">عرضي: <b>' + seq.widthCuts + "</b></span>"
+      + '<span class="pill pill-amber">إجمالي طول القص: <b>' + fmt(seq.totalCutLength) + " سم</b></span>"
+      + "</div>"
+      + '<ol class="steps-list">' + stepsHtml(sheet, gi, si, seq, tone) + "</ol></section>";
+  }
+
+  // ---------------------------------------------------------------------------
+  // بطاقة اللوح
+  // ---------------------------------------------------------------------------
+  function sheetCardHtml(sheet, gi, si, sheetNo, group, tone, showGroupName) {
+    const { sheetL, sheetW, trim, usableL, usableW, price } = group;
+    const an = sheetAnalysis(sheet, group);
+    const seq = P.sequenceForSheet(sheet);
+    const use = usableL * usableW > 0 ? Math.min(100, an.pieceArea / (usableL * usableW) * 100) : 0;
+    const useClass = use >= 78 ? "pill-green" : use >= 55 ? "pill-amber" : "";
+    let html = '<article class="sheet-card" id="sheet-' + sheetNo + '" data-g="' + gi + '" data-s="' + si + '">';
+    html += '<div class="sheet-head"><div class="sheet-title"><h3>لوح ' + sheetNo
+      + (showGroupName ? " — " + U.esc(group.name) : "") + "</h3>"
+      + '<div class="sheet-chips">'
+      + '<span class="pill">' + sheet.items.length + " " + piecesWord(sheet.items.length) + "</span>"
+      + '<span class="pill ' + useClass + '">استغلال ' + use.toFixed(1) + "%</span>"
+      + (seq ? '<span class="pill">' + seq.cutCount + " قصة</span>"
+        : '<span class="pill pill-amber">تسلسل القص غير متاح</span>')
+      + '<span class="pill">' + dims(sheetL, sheetW) + " سم</span>"
+      + "</div></div>"
+      + '<div class="sheet-actions no-print">'
+      + (seq ? '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="play">' + icon("calc") + "وضع القص</button>" : "")
+      + '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="zoom">' + icon("zoom") + "تكبير</button>"
+      + "</div></div>";
+
+    if (seq) {
+      html += '<div class="cut-player" data-g="' + gi + '" data-s="' + si + '" hidden>'
+        + '<div class="cut-player-info"><span class="pill pill-wood">وضع القص</span>'
+        + '<strong class="cut-player-title"></strong><span class="cut-player-desc"></span></div>'
+        + '<div class="cut-player-actions">'
+        + '<button type="button" class="btn btn-soft btn-sm" data-cut-nav="prev">السابق</button>'
+        + '<button type="button" class="btn btn-primary btn-sm" data-cut-nav="next">التالي</button>'
+        + '<button type="button" class="btn btn-quiet btn-sm" data-cut-nav="exit">إنهاء</button>'
+        + "</div></div>";
+    }
+
+    html += boardHtml(sheet, gi, si, group, tone);
+
+    const legend = '<div class="sheet-legend">'
+      + '<span class="lg"><i class="sw sw-piece"></i>قطعة موزعة</span>'
+      + '<span class="lg"><i class="sw sw-edge"></i>شريط حرف</span>'
+      + '<span class="lg"><i class="sw sw-groove"></i>مفحار ظهر</span>'
+      + '<span class="lg"><i class="sw sw-offcut"></i>فضلة</span>'
+      + (trim ? '<span class="lg"><i class="sw sw-usable"></i>المساحة الصافية</span>' : "")
+      + "</div>";
+    html += legend;
+
+    html += '<div class="sheet-details">'
+      + '<section class="sheet-panel cut-panel"><div class="panel-head"><h4>' + icon("tag") + "قطع اللوح</h4>"
+      + '<span class="panel-sub">مرّر أو اضغط على أي قطعة تتعلّم على اللوح</span></div>'
+      + '<ol class="cut-rows">' + cutListRowsHtml(sheet, gi, si) + "</ol>"
+      + wasteHtml(sheet, group, an)
+      + "</section>"
+      + sequencePanelHtml(sheet, gi, si, tone)
+      + "</div></article>";
+    return html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // الملخص العام
+  // ---------------------------------------------------------------------------
+  function totals(plan) {
+    let totalSheets = 0, placed = 0, totalArea = 0, totalFullArea = 0;
+    plan.groups.forEach(g => {
+      totalSheets += g.sheets.length;
+      placed += g.sheets.reduce((s, sh) => s + sh.items.length, 0);
+      const a = g.sheets.reduce((s, sh) => s + sh.items.reduce((x, p) => x + p.l * p.w, 0), 0);
+      totalArea += a;
+      totalFullArea += g.sheets.length * g.sheetL * g.sheetW;
+    });
+    const required = plan.rows.reduce((s, r) => s + r.n, 0);
+    const unplaced = plan.groups.reduce((s, g) => s + (g.tooBig ? g.tooBig.length : 0), 0);
+    const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
+    const priced = plan.groups.filter(g => g.price !== null);
+    const cost = priced.reduce((s, g) => s + g.sheets.length * g.price, 0);
+    const em = U.edgeMeters(plan.rows);
+    const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
+    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, cost, em, grooveCount };
+  }
+
+  function summaryHtml(plan, t, sheetCount) {
+    const dirNames = { auto: "تلقائي", length: "الطول", width: "العرض" };
+    const costKnown = t.priced.length === plan.groups.length;
+    const costHtml = t.priced.length
+      ? '<div class="kpi' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
+        + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG") + ' <small>جنيه</small></span>'
+        + '<span class="kpi-sub">' + (costKnown ? "كل الخامات مسعّرة" : "أسعار بعض الخامات غير محددة") + "</span></div>"
+      : '<div class="kpi"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
+        + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
+    const usePct = 100 - t.wastePct;
+    const unplacedKpi = t.unplaced
+      ? '<div class="kpi kpi-alert"><span class="kpi-label">قطع لم تتوزع</span><span class="kpi-value">' + t.unplaced
+        + ' <small>' + piecesWord(t.unplaced) + '</small></span><span class="kpi-sub">أكبر من اللوح أو اتجاه العرق مانعها — التفاصيل تحت</span></div>'
+      : '<div class="kpi kpi-good"><span class="kpi-label">القطع الموزعة</span><span class="kpi-value">'
+        + iso(t.placed + " / " + t.required) + ' <small>' + piecesWord(t.required) + '</small></span><span class="kpi-sub">كل القطع المطلوبة اتوزعت</span></div>';
+
+    const jumps = [];
+    let n = 0;
+    plan.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => {
+      n++;
+      const showName = plan.groups.length > 1 ? " · " + U.esc(g.name) : "";
+      jumps.push('<a class="jump" href="#sheet-' + n + '">لوح ' + n + showName
+        + ' <span class="muted">(' + sh.items.length + " قطع)</span></a>");
+    }));
+
+    return '<section class="card summary-card">'
+      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخطة</h3>'
+      + '<div class="summary-badges">'
+      + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
+      + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
+      + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
+      + (!plan.manual && plan.groups.some(g => g.runs) ? '<span class="pill">' + plan.groups.reduce((m, g) => Math.max(m, g.runs || 0), 0) + " محاولة تقطيع</span>" : "")
+      + "</div></div></div>"
+      + '<div class="kpi-grid">'
+      + '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
+      + ' <small>لوح</small></span><span class="kpi-sub">إجمالي كل الخامات</span></div>'
+      + unplacedKpi
+      + '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
+      + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>"
+      + '<div class="kpi"><span class="kpi-label">هالك مساحي تقديري</span><span class="kpi-value">' + t.wastePct.toFixed(1)
+      + '%</span><div class="kpi-meter" aria-hidden="true"><i style="width:' + Math.min(100, t.wastePct).toFixed(1) + '%"></i></div>'
+      + '<span class="kpi-sub">شامل التطهير والشفرة والفضلات</span></div>'
+      + costHtml
+      + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
+        + ' <small>متر</small></span><span class="kpi-sub">مجموع أطوال الحروف المشرّطة</span></div>' : "")
+      + (t.grooveCount > 0 ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
+        + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + fmt(plan.grooveDist) + " سم من الحرف · تخانة "
+        + fmt(plan.grooveThick * 10) + " مم</span></div>" : "")
+      + "</div>"
+      + '<div class="summary-meta">'
+      + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(fmt(plan.sheetL) + "×" + fmt(plan.sheetW) + " سم") + "</span>"
+      + '<span class="meta-item"><b>الصافي بعد التطهير:</b> ' + iso(fmt(plan.usableL) + "×" + fmt(plan.usableW) + " سم") + "</span>"
+      + '<span class="meta-item"><b>سمك الشفرة:</b> ' + fmt(plan.kerf * 10) + " مم</span>"
+      + '<span class="meta-item"><b>التطهير:</b> ' + fmt(plan.trim) + " سم من كل حرف</span>"
+      + '<span class="meta-item"><b>اتجاه التقطيع العام:</b> ' + dirNames[plan.direction] + "</span>"
+      + "</div>"
+      + (jumps.length ? '<div class="sheet-jumps"><span class="jump-label">روح للوح:</span>' + jumps.join("") + "</div>" : "")
+      + "</section>";
+  }
+
+  function unplacedHtml(plan) {
+    const items = [];
+    plan.groups.forEach(g => (g.tooBig || []).forEach(p => items.push({ g: g.name, p })));
+    if (!items.length) return "";
+    const multi = plan.groups.length > 1;
+    return '<div class="unplaced-box"><h4>' + icon("alert") + "قطع مش هتتوزع على الألواح (" + items.length + ")</h4>"
+      + '<div class="unplaced-list">' + items.map(({ g, p }) =>
+        '<span class="unplaced-item"><b>' + U.esc(p.name) + '</b><span dir="ltr">' + fmt(p.l) + "×" + fmt(p.w) + " سم</span>"
+        + (multi ? "<span>خامة: " + U.esc(g) + "</span>" : "")
+        + (p.reason ? "<span>— " + U.esc(p.reason) + "</span>" : "") + "</span>").join("")
+      + "</div></div>";
+  }
+
+  // ---------------------------------------------------------------------------
+  // الرسم الرئيسي
+  // ---------------------------------------------------------------------------
+  function renderPlan(plan) {
+    if (plan !== undefined) PLAN = plan;
+    if (!PLAN) return;
+    if (!Array.isArray(PLAN.history)) PLAN.history = [];
+    const root = $("resultContent");
+    const tone = makeTone();
+    const multi = PLAN.groups.length > 1;
+    if (window.Herfa && window.Herfa.manualEdit) window.Herfa.manualEdit.hidePieceActions();
+    activeStep = null;
+    const t = totals(PLAN);
+
+    let html = summaryHtml(PLAN, t, t.totalSheets);
+
+    if (PLAN.manual) {
+      html += '<div class="notice notice-info manual-banner no-print"><span>' + icon("alert") + "</span>"
+        + '<div class="notice-body"><strong>الترتيب الحالي متعدّل يدويًا بعد الحساب.</strong> '
+        + "تسلسل القص مش متاح للوحات اللي اتعدلت. الترتيب اليدوي بيتحفظ مع الشغلانة."
+        + '<div class="notice-actions">'
+        + '<button type="button" class="btn btn-soft btn-sm" data-action="back-auto">' + icon("refresh") + "رجّع التوزيع الآلي</button>"
+        + '<button type="button" class="btn btn-soft btn-sm" data-action="undo-manual"' + (PLAN.history.length ? "" : " disabled") + ">"
+        + icon("undo") + "تراجع عن آخر خطوة</button>"
+        + "</div></div></div>";
+    }
+
+    html += unplacedHtml(PLAN);
+
+    let sheetNo = 0;
+    PLAN.groups.forEach((g, gi) => {
+      const placed = g.sheets.reduce((s, sh) => s + sh.items.length, 0);
+      const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
+      html += '<section class="group-block" data-group="' + gi + '">';
+      if (multi) {
+        html += '<div class="group-head"><div class="group-title"><h3>خامة: ' + U.esc(g.name) + "</h3>"
+          + '<div class="group-meta">'
+          + '<span class="pill pill-wood">' + g.sheets.length + " لوح</span>"
+          + '<span class="pill">' + dims(g.sheetL, g.sheetW) + " سم</span>"
+          + '<span class="pill">' + placed + " قطعة</span>"
+          + '<span class="pill">' + m2(area) + " م²</span>"
+          + (g.price !== null ? '<span class="pill pill-amber">' + g.price.toLocaleString("ar-EG") + " جنيه/لوح</span>" : "")
+          + "</div></div></div>";
+      }
+      g.sheets.forEach((sheet, si) => {
+        sheetNo++;
+        html += sheetCardHtml(sheet, gi, si, sheetNo, g, tone, multi);
+      });
+      if (!g.sheets.length && g.tooBig && g.tooBig.length) {
+        html += '<p class="group-note">مفيش ألواح مستخدمة لهذه الخامة — كل قطعها مش داخلة على مقاس اللوح.</p>';
+      }
+      html += "</section>";
+    });
+
+    html += '<div class="group-note result-hint">الترتيب ده أفضل نتيجة لقاها البرنامج من بين محاولات متعددة، مش مضمون إنه الأمثل رياضيًا. '
+      + "الخط البرتقالي على حرف القطعة = شريط حرف، والخط الغامق المتقطع = مفحار الظهر، والمربع المتقطع = فضلة مستطيلة. "
+      + "تقدر تمسك أي قطعة بالماوس أو اللمس وتنقلها، أو تدوس عليها لإظهار أدوات اللف ونقلها للوح جديد والتراجع، "
+      + "أو تدوس مرتين على الكمبيوتر عشان تلفها. راجع اتجاه عرق الخشب قبل التقطيع لو الاتجاه يفرق في الشغلانة.</div>";
+
+    root.innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // وضع القص: إظهار خط القص على اللوح خطوة بخطوة
+  // ---------------------------------------------------------------------------
+  function clearCutGuide(card) {
+    const scope = card || $("resultContent");
+    if (!scope) return;
+    scope.querySelectorAll(".cut-guide").forEach(el => el.remove());
+    scope.querySelectorAll(".step-card.step-active").forEach(el => el.classList.remove("step-active"));
+  }
+
+  function showCutStep(gi, si, no, opts) {
+    opts = opts || {};
+    if (!PLAN) return;
+    const group = PLAN.groups[gi];
+    const sheet = group && group.sheets[si];
+    const seq = sheet && P.sequenceForSheet(sheet);
+    if (!seq) return;
+    const noClamped = Math.max(1, Math.min(seq.steps.length, no));
+    const step = seq.steps[noClamped - 1];
+    const card = document.querySelector('.sheet-card[data-g="' + gi + '"][data-s="' + si + '"]');
+    if (!card) return;
+    clearCutGuide();
+    activeStep = { g: gi, s: si, no: noClamped };
+
+    const sheetEl = card.querySelector(".sheet");
+    if (sheetEl) {
+      const guide = document.createElement("div");
+      guide.className = "cut-guide";
+      const line = document.createElement("i");
+      line.className = "cut-line cut-line-" + (step.axis === "h" ? "h" : "v");
+      const { sheetL, sheetW, trim } = group;
+      if (step.axis === "h") {
+        line.style.top = ((trim + step.pos) / sheetW * 100) + "%";
+        line.style.right = ((trim + step.block.x) / sheetL * 100) + "%";
+        line.style.width = (step.block.l / sheetL * 100) + "%";
+      } else {
+        line.style.top = ((trim + step.block.y) / sheetW * 100) + "%";
+        line.style.height = (step.block.w / sheetW * 100) + "%";
+        line.style.right = ((trim + step.pos) / sheetL * 100) + "%";
+      }
+      guide.appendChild(line);
+      sheetEl.appendChild(guide);
+    }
+    const activeCard = card.querySelector('.step-card[data-step="' + noClamped + '"]');
+    if (activeCard) activeCard.classList.add("step-active");
+
+    const player = card.querySelector(".cut-player");
+    if (player) {
+      player.hidden = false;
+      player.dataset.step = String(noClamped);
+      const parts = stepParts(step);
+      const title = player.querySelector(".cut-player-title");
+      if (title) title.textContent = "خطوة " + noClamped + " من " + seq.steps.length + " — " + parts.kind;
+      const desc = player.querySelector(".cut-player-desc");
+      if (desc) desc.textContent = parts.plain;
+      const prev = player.querySelector('[data-cut-nav="prev"]');
+      const next = player.querySelector('[data-cut-nav="next"]');
+      if (prev) prev.disabled = noClamped <= 1;
+      if (next) next.disabled = noClamped >= seq.steps.length;
+    }
+    if (opts.scrollBoard) {
+      const board = card.querySelector(".board");
+      if (board && board.scrollIntoView) board.scrollIntoView({ block: "center", behavior: "smooth" });
+    } else if (opts.scrollStep && activeCard && activeCard.scrollIntoView) {
+      activeCard.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function exitPlay(card) {
+    if (!card) return;
+    const player = card.querySelector(".cut-player");
+    if (player) { player.hidden = true; delete player.dataset.step; }
+    card.classList.remove("cut-mode");
+    clearCutGuide(card);
+    activeStep = null;
+  }
+
+  function playSheet(gi, si) {
+    const card = document.querySelector('.sheet-card[data-g="' + gi + '"][data-s="' + si + '"]');
+    if (!card) return;
+    document.querySelectorAll(".sheet-card.cut-mode").forEach(other => { if (other !== card) exitPlay(other); });
+    card.classList.add("cut-mode");
+    showCutStep(gi, si, 1, { scrollBoard: true });
+  }
+
+  // ---------------------------------------------------------------------------
+  // التكبير
+  // ---------------------------------------------------------------------------
+  function zoomSheet(card) {
+    const source = card && card.querySelector(".board");
+    if (!source) return;
+    const titleEl = card.querySelector(".sheet-title h3");
+    const titleText = titleEl ? titleEl.textContent.trim() : "اللوح";
+    $("zoomTitle").textContent = titleText;
+    const target = $("zoomBoard");
+    target.textContent = "";
+    const clone = source.cloneNode(true);
+    clone.querySelectorAll(".cut-guide").forEach(el => el.remove());
+    clone.style.width = "100%";
+    clone.style.maxWidth = "none";
+    target.appendChild(clone);
+    const dlg = $("sheetZoom");
+    if (dlg && dlg.showModal) dlg.showModal();
+  }
+
+  function closeZoom() {
+    const dlg = $("sheetZoom");
+    if (dlg && dlg.open) dlg.close();
+  }
+
+  // ---------------------------------------------------------------------------
+  // تفاعل: وضع القص، التكبير، ربط التمييز بين الجدول واللوح
+  // ---------------------------------------------------------------------------
+  function init() {
+    const root = $("resultContent");
+    if (!root) return;
+
+    root.addEventListener("click", e => {
+      const sheetBtn = e.target.closest("[data-sheet-action]");
+      if (sheetBtn) {
+        const card = sheetBtn.closest(".sheet-card");
+        if (!card) return;
+        const gi = +card.dataset.g, si = +card.dataset.s;
+        if (sheetBtn.dataset.sheetAction === "zoom") zoomSheet(card);
+        else if (sheetBtn.dataset.sheetAction === "play") playSheet(gi, si);
+        return;
+      }
+      const navBtn = e.target.closest("[data-cut-nav]");
+      if (navBtn) {
+        const player = navBtn.closest(".cut-player");
+        const card = navBtn.closest(".sheet-card");
+        const gi = +card.dataset.g, si = +card.dataset.s;
+        const sheet = PLAN && PLAN.groups[gi] && PLAN.groups[gi].sheets[si];
+        const seq = sheet && P.sequenceForSheet(sheet);
+        if (!seq) return;
+        const cur = +(player.dataset.step || 1);
+        const nav = navBtn.dataset.cutNav;
+        if (nav === "exit") exitPlay(card);
+        else if (nav === "prev") showCutStep(gi, si, cur - 1, { scrollStep: true });
+        else if (nav === "next") showCutStep(gi, si, cur + 1, { scrollStep: true });
+        return;
+      }
+      const stepCard = e.target.closest(".step-card");
+      if (stepCard) {
+        showCutStep(+stepCard.dataset.g, +stepCard.dataset.s, +stepCard.dataset.step, { scrollBoard: true });
+      }
+    });
+
+    root.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const stepCard = e.target.closest(".step-card");
+      if (!stepCard) return;
+      e.preventDefault();
+      showCutStep(+stepCard.dataset.g, +stepCard.dataset.s, +stepCard.dataset.step, { scrollBoard: true });
+    });
+
+    // ربط قائمة القطع/خطوات القص بالقطع على اللوح (hover + focus)
+    const clear = () => root.querySelectorAll(".hl").forEach(el => el.classList.remove("hl"));
+    const mark = e => {
+      const host = e.target.closest("[data-g][data-s][data-i]");
+      clear();
+      if (!host) return;
+      const d = host.dataset;
+      root.querySelectorAll('[data-g="' + d.g + '"][data-s="' + d.s + '"][data-i="' + d.i + '"]')
+        .forEach(el => el.classList.add("hl"));
+    };
+    root.addEventListener("mouseover", mark);
+    root.addEventListener("focusin", mark);
+    root.addEventListener("mouseout", e => {
+      const host = e.target.closest("[data-g][data-s][data-i]");
+      if (!host || !host.contains(e.relatedTarget)) clear();
+    });
+    root.addEventListener("focusout", clear);
+
+    const dlg = $("sheetZoom");
+    if (dlg) dlg.addEventListener("click", e => { if (e.target === dlg) closeZoom(); });
+    document.addEventListener("click", e => {
+      if (e.target.closest && e.target.closest('[data-action="close-zoom"]')) closeZoom();
+    });
+  }
+
+  root.Herfa.render = {
+    init, renderPlan, showCutStep, closeZoom, zoomSheet,
+    // للاختبارات أو إعادة الاستخدام
+    _helpers: { pieceHtml, stepParts, describeSide, rotateSides, sideNames }
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);

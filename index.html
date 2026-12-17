@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3EDE2">
+  <title>حاسبة تقطيع الألواح — حرفة</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+  <!-- أيقونات SVG محلية (بدون إنترنت) -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 15h10v6H7z"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <header class="topbar no-print">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34">
+            <rect x="6" y="8" width="28" height="10" rx="2.5" fill="#FFF3DC" opacity=".95"/>
+            <rect x="6" y="22" width="17" height="10" rx="2.5" fill="#F3D39A"/>
+            <rect x="26" y="22" width="8" height="10" rx="2.5" fill="#FFF3DC" opacity=".8"/>
+            <path d="M22 22v10" stroke="#8A5527" stroke-width="1.6" stroke-dasharray="2 2" opacity=".55"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>حاسبة تقطيع الألواح</h1>
+          <p class="sub">حرفة <span lang="en">herfa woodwork</span> — شغّالة على جهازك من غير إنترنت.</p>
+        </div>
+      </div>
+
+      <nav class="project-bar" aria-label="إدارة الشغلانات">
+        <button type="button" class="btn btn-quiet btn-sm" data-action="save-local" title="حفظ الشغلانة في متصفحك">
+          <svg class="icon"><use href="#i-save"/></svg><span>حفظ في المتصفح</span>
+        </button>
+        <div class="project-pick">
+          <select id="projectList" aria-label="الشغلانات المحفوظة"><option value="">— شغلانات محفوظة —</option></select>
+          <button type="button" class="btn btn-quiet btn-sm" data-action="load-project">فتح</button>
+          <button type="button" class="btn btn-icon btn-quiet btn-sm danger" data-action="delete-project" title="حذف الشغلانة المحفوظة" aria-label="حذف الشغلانة المحفوظة">
+            <svg class="icon"><use href="#i-trash"/></svg>
+          </button>
+        </div>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <button type="button" class="btn btn-quiet btn-sm" data-action="save-file" title="تنزيل الشغلانة كملف JSON">
+          <svg class="icon"><use href="#i-file"/></svg><span>حفظ ملف</span>
+        </button>
+        <button type="button" class="btn btn-quiet btn-sm" data-action="open-file" title="فتح شغلانة من ملف JSON">
+          <svg class="icon"><use href="#i-folder"/></svg><span>فتح ملف</span>
+        </button>
+        <input id="projectFile" type="file" accept=".json,application/json" hidden>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="input-flow" aria-label="المدخلات">
+        <!-- الخطوة 1: القطع المطلوبة -->
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">الخطوة 1</span>
+            <h2>القطع المطلوبة</h2>
+            <p class="section-sub">اكتب مقاسات القطع المطلوبة بالسنتيمتر. تقدر تضيف شريط حرف ومفحار ظهر لكل قطعة من زر «الحواف».</p>
+          </div>
+          <div class="heading-tools no-print" aria-label="أدوات الجدول">
+            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>شغلانة جديدة</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
+            <button type="button" class="btn btn-quiet btn-sm" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
+          </div>
+        </div>
+
+        <div class="card pieces-card">
+          <div class="pieces-table" id="piecesTable" role="table" aria-label="جدول القطع المطلوبة">
+            <div class="pieces-head" role="row">
+              <span role="columnheader">اسم القطعة</span>
+              <span role="columnheader">الطول <small>سم</small></span>
+              <span role="columnheader">العرض <small>سم</small></span>
+              <span role="columnheader">العدد</span>
+              <span role="columnheader">الخامة</span>
+              <span role="columnheader">العرق</span>
+              <span role="columnheader">الحواف</span>
+              <span role="columnheader" class="sr-only">إجراءات</span>
+            </div>
+            <div id="piecesBody" role="rowgroup"></div>
+          </div>
+          <div class="pieces-footer">
+            <button type="button" class="btn btn-soft" id="addPieceBtn"><svg class="icon"><use href="#i-plus"/></svg>إضافة قطعة</button>
+            <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق «تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
+          </div>
+
+          <div id="exportBox" class="paste-box" hidden>
+            <label for="exportText">انسخ النص ده والصقه في إكسيل (هيتوزع على الأعمدة لوحده):</label>
+            <textarea id="exportText" readonly rows="5"></textarea>
+            <div class="paste-actions"><button type="button" class="btn btn-primary btn-sm" data-action="copy-export">نسخ النص</button></div>
+          </div>
+          <div id="importBox" class="paste-box" hidden>
+            <label for="importText">انسخ الصفوف من إكسيل والصقها هنا (الاسم، الطول، العرض، العدد، الخامة، العرق، شريط الحرف، مفحار ظهر):</label>
+            <textarea id="importText" rows="5" placeholder="الصق الصفوف هنا..."></textarea>
+            <div class="paste-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-action="do-import">استيراد</button>
+              <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import">إلغاء</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- الخطوة 2: الإعدادات -->
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">الخطوة 2</span>
+            <h2>إعدادات اللوح والتقطيع</h2>
+            <p class="section-sub">المقاسات بالسنتيمتر إلا المكتوب جنبه مم. «مقاس جاهز» بيغيّر مقاس اللوح بس، وتقدر تعدّل أي رقم بعده.</p>
+          </div>
+          <div class="size-presets" aria-label="مقاسات ألواح جاهزة">
+            <span class="presets-label">مقاس جاهز:</span>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="244,122">244 × 122</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="280,210">280 × 210</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="244,183">244 × 183</button>
+          </div>
+        </div>
+
+        <div class="card settings-card">
+          <div class="settings-grid">
+            <div class="field">
+              <label for="sheetL">طول اللوح <small>سم</small></label>
+              <input id="sheetL" type="text" inputmode="decimal" value="244" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="sheetW">عرض اللوح <small>سم</small></label>
+              <input id="sheetW" type="text" inputmode="decimal" value="122" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="kerf">سمك الشفرة <small>مم</small></label>
+              <input id="kerf" type="text" inputmode="decimal" value="3" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="trim">تطهير الحروف <small>سم من كل جهة</small></label>
+              <input id="trim" type="text" inputmode="decimal" value="1" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="price">سعر اللوح <small>جنيه — اختياري</small></label>
+              <input id="price" type="text" inputmode="decimal" placeholder="مثال: 3500" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="direction">اتجاه التقطيع العام</label>
+              <select id="direction">
+                <option value="auto">تلقائي — الأوفر</option>
+                <option value="length">العرق بالطول</option>
+                <option value="width">العرق بالعرض</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="grooveDist">بُعد مفحار الظهر عن الحرف <small>سم</small></label>
+              <input id="grooveDist" type="text" inputmode="decimal" value="1" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="grooveThick">تخانة المفحار <small>مم</small></label>
+              <input id="grooveThick" type="text" inputmode="decimal" value="6" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="materialSettingsCard" hidden>
+          <div class="card-title-row">
+            <div>
+              <span class="eyebrow">حسب الخامة</span>
+              <h3>إعدادات ألواح الخامات</h3>
+            </div>
+            <span class="card-sub">اترك الحقل فارغًا لاستخدام الإعداد العام</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="materialSettingsTable">
+              <thead><tr><th>الخامة</th><th>طول اللوح (سم)</th><th>عرض اللوح (سم)</th><th>سعر اللوح (جنيه)</th></tr></thead>
+              <tbody id="materialSettingsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="calc-bar no-print" id="calcBar">
+          <div class="calc-note">
+            <strong>جاهز تحسب؟</strong>
+            <span>هنوزّع القطع على أقل عدد ألواح، ونجهّز المخطط وقوائم القص وتسلسل التنفيذ.</span>
+          </div>
+          <div class="calc-actions">
+            <button type="button" class="btn btn-calc btn-lg" id="calcBtn">
+              <svg class="icon"><use href="#i-calc"/></svg>احسب التقطيع
+            </button>
+            <button type="button" class="btn btn-bar-outline" data-action="print-plan">
+              <svg class="icon"><use href="#i-print"/></svg>طباعة الخطة
+            </button>
+            <button type="button" class="btn btn-bar-outline" data-action="print-labels">
+              <svg class="icon"><use href="#i-tag"/></svg>طباعة الملصقات
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- الخطوة 3: النتيجة -->
+      <section class="result-section" id="resultSection" aria-label="نتيجة التقطيع">
+        <div class="section-heading result-heading">
+          <div>
+            <span class="eyebrow">الخطوة 3</span>
+            <h2>خطة التقطيع</h2>
+            <p class="section-sub">الملخص، ثم كل لوح بمخططه وخطوات قصه وقائمة قطعه. عدّل أي قطعة باليد وراجع تسلسل القص.</p>
+          </div>
+          <div class="heading-tools no-print" id="resultTools">
+            <button type="button" class="btn btn-soft btn-sm" data-action="print-plan"><svg class="icon"><use href="#i-print"/></svg>طباعة الخطة</button>
+            <button type="button" class="btn btn-soft btn-sm" data-action="print-labels"><svg class="icon"><use href="#i-tag"/></svg>طباعة الملصقات</button>
+          </div>
+        </div>
+        <div id="staleBanner" class="stale-banner" hidden>
+          <span class="stale-text"><svg class="icon"><use href="#i-alert"/></svg>المدخلات اتغيرت — النتيجة المعروضة من آخر حساب. اضغط «احسب التقطيع» عشان تتحدث.</span>
+          <button type="button" class="btn btn-primary btn-sm" data-action="recalc"><svg class="icon"><use href="#i-refresh"/></svg>حدّث الحساب</button>
+        </div>
+        <div id="resultContent" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="site-foot no-print">
+      <span>حاسبة تقطيع الألواح — حرفة</span>
+      <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
+    </footer>
+  </div>
+
+  <!-- مكان الطباعة: الصفحات بتتبني هنا عند الطباعة -->
+  <div id="printRoot" aria-hidden="true"></div>
+
+  <dialog id="sheetZoom" class="zoom-dialog" aria-label="تكبير مخطط اللوح">
+    <div class="zoom-head">
+      <strong id="zoomTitle">تكبير اللوح</strong>
+      <button type="button" class="btn btn-soft btn-sm" data-action="close-zoom"><svg class="icon"><use href="#i-close"/></svg>إغلاق</button>
+    </div>
+    <div id="zoomBoard" class="zoom-body"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ترتيب التحميل مهم: كل ملف بيضيف واجهة على Herfa -->
+  <script src="js/utils.js"></script>
+  <script src="js/packing.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/pieces-ui.js"></script>
+  <script src="js/io.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/manual-edit.js"></script>
+  <script src="js/print.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

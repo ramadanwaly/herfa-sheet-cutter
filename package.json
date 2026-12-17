@@ -1,0 +1,11 @@
+{
+  "name": "herfa-sheet-cutter",
+  "version": "3.0.0",
+  "private": true,
+  "description": "حاسبة تقطيع الألواح — حرفة (خشب / MDF) بواجهة عربية تعمل أوفلاين",
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node scripts/build-single.js"
+  },
+  "license": "UNLICENSED"
+}

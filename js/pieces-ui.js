@@ -1,0 +1,407 @@
+/* حاسبة تقطيع الألواح — حرفة
+ * pieces-ui.js: جدول القطع، محرر الحواف (شريط الحرف/مفحار الظهر)، إعدادات الخامات.
+ */
+(function (root) {
+  "use strict";
+  const U = root.Herfa.utils, V = root.Herfa.validation;
+  const $ = id => document.getElementById(id);
+  const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  let MATERIAL_SETTINGS = Object.create(null);
+  let suspend = 0;
+
+  function defaultMaterials() { return Object.create(null); }
+
+  // ---------------------------------------------------------------------------
+  // محرر الحواف
+  // ---------------------------------------------------------------------------
+  function sidePickerHtml(kind, sides) {
+    const isEdge = kind === "edge";
+    const title = isEdge ? "شريط الحرف" : "مفحار الظهر";
+    const hint = isEdge ? "اختار الحرف اللي عليه لزق الشريط" : "اختار الحرف اللي عليه المفحار";
+    const aria = isEdge ? "أطراف شريط الحرف: فوق وتحت للطول، ويمين وشمال للعرض"
+      : "أطراف مفحار الظهر: فوق وتحت للطول، ويمين وشمال للعرض";
+    return '<div class="side-picker" data-kind="' + kind + '" data-sides="' + U.esc(sides || "") + '">'
+      + '<div class="sp-head"><span class="sp-dot" aria-hidden="true"></span><strong>' + title + '</strong>'
+      + '<span class="sp-hint">' + hint + '</span></div>'
+      + '<div class="sp-diagram" role="group" aria-label="' + aria + '">'
+      + '<button type="button" class="sp-side sp-t" data-side="t" aria-pressed="false">فوق</button>'
+      + '<button type="button" class="sp-side sp-r" data-side="r" aria-pressed="false">يمين</button>'
+      + '<div class="sp-center"><span>الطول <b class="sp-dim-l">—</b> سم</span><span>العرض <b class="sp-dim-w">—</b> سم</span></div>'
+      + '<button type="button" class="sp-side sp-l" data-side="l" aria-pressed="false">شمال</button>'
+      + '<button type="button" class="sp-side sp-b" data-side="b" aria-pressed="false">تحت</button>'
+      + '</div></div>';
+  }
+
+  function markPickerSides(picker, sides) {
+    picker.dataset.sides = U.orderedSides(sides);
+    picker.querySelectorAll(".sp-side").forEach(btn => {
+      btn.setAttribute("aria-pressed", picker.dataset.sides.includes(btn.dataset.side) ? "true" : "false");
+    });
+  }
+
+  function pickerSides(row, kind) {
+    const p = row.querySelector('.side-picker[data-kind="' + kind + '"]');
+    return p ? p.dataset.sides || "" : "";
+  }
+
+  function updateEdgeSummary(row) {
+    const edge = pickerSides(row, "edge"), groove = pickerSides(row, "groove");
+    const chips = [];
+    if (edge) chips.push('<span class="chip chip-edge">شريط: ' + U.esc(U.sideNames(edge)) + '</span>');
+    if (groove) chips.push('<span class="chip chip-groove">مفحار: ' + U.esc(U.sideNames(groove)) + '</span>');
+    if (!chips.length) chips.push('<span class="chip chip-empty">بدون حواف</span>');
+    const btn = row.querySelector(".edge-summary");
+    if (btn) btn.innerHTML = chips.join("") + icon("chevron").replace('class="icon"', 'class="icon edge-caret"');
+  }
+
+  function updateRowDims(row) {
+    const l = row.querySelector(".len"), w = row.querySelector(".wid");
+    const dl = row.querySelector(".sp-dim-l"), dw = row.querySelector(".sp-dim-w");
+    if (dl) dl.textContent = (l && l.value.trim()) || "—";
+    if (dw) dw.textContent = (w && w.value.trim()) || "—";
+  }
+
+  function createRow(data, opts) {
+    data = data || {};
+    const row = document.createElement("div");
+    row.className = "piece-row";
+    row.setAttribute("role", "row");
+    const edge = U.normSides(data.edge || "");
+    const groove = U.normSides(data.groove || "");
+    row.innerHTML =
+      '<div class="pcell pcell-name" data-label="اسم القطعة" role="cell"><input class="name" type="text" placeholder="اسم القطعة" aria-label="اسم القطعة" autocomplete="off"></div>'
+      + '<div class="pcell pcell-len" data-label="الطول (سم)" role="cell"><input class="len" type="text" inputmode="decimal" placeholder="الطول" aria-label="الطول بالسنتيمتر" autocomplete="off"></div>'
+      + '<div class="pcell pcell-wid" data-label="العرض (سم)" role="cell"><input class="wid" type="text" inputmode="decimal" placeholder="العرض" aria-label="العرض بالسنتيمتر" autocomplete="off"></div>'
+      + '<div class="pcell pcell-qty" data-label="العدد" role="cell"><input class="qty" type="text" inputmode="numeric" value="1" aria-label="العدد" autocomplete="off"></div>'
+      + '<div class="pcell pcell-mat" data-label="الخامة" role="cell"><input class="mat" type="text" placeholder="خامة (اختياري)" aria-label="الخامة" autocomplete="off"></div>'
+      + '<div class="pcell pcell-grain" data-label="العرق" role="cell"><select class="grain" aria-label="اتجاه العرق"><option value="auto">تلقائي</option><option value="length">بالطول</option><option value="width">بالعرض</option></select></div>'
+      + '<div class="pcell pcell-edges" data-label="الحواف" role="cell"><button type="button" class="edge-summary" data-row-action="toggle-edges" aria-expanded="false" title="تعديل شريط الحرف ومفحار الظهر"></button></div>'
+      + '<div class="pcell pcell-actions" role="cell">'
+      + '<button type="button" class="btn btn-icon btn-sm btn-quiet" data-row-action="duplicate" title="تكرار الصف" aria-label="تكرار الصف">' + icon("copy") + '</button>'
+      + '<button type="button" class="btn btn-icon btn-sm btn-quiet danger" data-row-action="delete" title="حذف الصف" aria-label="حذف الصف">' + icon("trash") + '</button>'
+      + '</div>'
+      + '<div class="piece-edges-panel" hidden>'
+      + '<div class="edge-editor">' + sidePickerHtml("edge", edge) + sidePickerHtml("groove", groove) + '</div>'
+      + '<p class="edge-editor-note">الحواف هنا على القطعة نفسها: فوق وتحت بطول القطعة، ويمين وشمال بعرضها. لو القطعة اتلفّت على اللوح، البرنامج بيحرّك الحواف معاها تلقائيًا.</p>'
+      + '</div>';
+
+    if (data.name !== undefined || data.l !== undefined || data.w !== undefined) {
+      row.querySelector(".name").value = data.name === undefined ? "" : data.name;
+      row.querySelector(".len").value = data.l === undefined ? "" : data.l;
+      row.querySelector(".wid").value = data.w === undefined ? "" : data.w;
+      row.querySelector(".qty").value = data.n === undefined || data.n === null ? "1" : data.n;
+      row.querySelector(".mat").value = data.mat || "";
+      row.querySelector(".grain").value = V.GRAINS.includes(data.grain) ? data.grain : "auto";
+    }
+    markPickerSides(row.querySelector('.side-picker[data-kind="edge"]'), edge);
+    markPickerSides(row.querySelector('.side-picker[data-kind="groove"]'), groove);
+    updateEdgeSummary(row);
+    updateRowDims(row);
+    return row;
+  }
+
+  function addRow(name, l, w, n, mat, grain, edge, groove, internal) {
+    const row = createRow(
+      name === undefined ? {} : { name, l, w, n, mat, grain, edge, groove }
+    );
+    $("piecesBody").appendChild(row);
+    if (!internal && !suspend) afterRowsChanged();
+    return row;
+  }
+
+  function afterRowsChanged(extraTarget) {
+    if (suspend) return;
+    captureMaterialSettings();
+    syncMaterialSettings();
+    (extraTarget || $("piecesBody")).dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function duplicateRow(source) {
+    if (!source) return;
+    const data = {
+      name: source.querySelector(".name").value,
+      l: source.querySelector(".len").value,
+      w: source.querySelector(".wid").value,
+      n: source.querySelector(".qty").value,
+      mat: source.querySelector(".mat").value,
+      grain: source.querySelector(".grain").value,
+      edge: pickerSides(source, "edge"),
+      groove: pickerSides(source, "groove")
+    };
+    const copy = createRow(data);
+    source.parentNode.insertBefore(copy, source.nextSibling);
+    afterRowsChanged();
+    copy.querySelector(".name").focus();
+  }
+
+  function deleteRow(row) {
+    if (!row) return;
+    const body = $("piecesBody");
+    const next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    afterRowsChanged();
+    if (next) next.querySelector(".name").focus();
+  }
+
+  function toggleEdgePanel(row, forceOpen) {
+    const panel = row.querySelector(".piece-edges-panel");
+    const btn = row.querySelector(".edge-summary");
+    if (!panel || !btn) return;
+    const open = forceOpen === undefined ? panel.hidden : forceOpen;
+    panel.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      updateRowDims(row);
+      const first = panel.querySelector(".sp-side");
+      if (first) first.focus({ preventScroll: true });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // قراءة الصفوف وحفظها
+  // ---------------------------------------------------------------------------
+  // صف فاضي تمامًا بيتجاهل؛ ولو المستخدم بدأ يكتب لازم البيانات تكون كاملة وصحيحة.
+  function readRows() {
+    const rows = [], errors = [];
+    document.querySelectorAll("#piecesBody .piece-row").forEach((row, i) => {
+      const rowNo = i + 1;
+      const nameRaw = row.querySelector(".name").value.trim();
+      const lRaw = row.querySelector(".len").value;
+      const wRaw = row.querySelector(".wid").value;
+      const nRaw = row.querySelector(".qty").value;
+      const mat = row.querySelector(".mat").value.trim();
+      const grain = row.querySelector(".grain").value;
+      const edge = pickerSides(row, "edge");
+      const groove = pickerSides(row, "groove");
+      const nVal = U.num(nRaw);
+      const empty = !nameRaw && !lRaw.trim() && !wRaw.trim() && !mat && !edge && !groove
+        && (!nRaw.trim() || nVal === 1);
+      if (empty) return;
+      const name = nameRaw || "قطعة";
+      const l = U.num(lRaw), w = U.num(wRaw);
+      const errs = [];
+      if (!(l > 0)) errs.push(lRaw.trim() ? "الطول لازم يكون رقم أكبر من صفر" : "الطول فاضي");
+      if (!(w > 0)) errs.push(wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي");
+      if (!U.isPosInt(nVal)) errs.push(nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي");
+      if (errs.length) { errors.push("الصف " + rowNo + " («" + name + "»): " + errs.join("، ") + "."); return; }
+      rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, id: "p" + (rows.length + 1) });
+    });
+    return { rows, errors };
+  }
+
+  function snapshotRows() {
+    return Array.from(document.querySelectorAll("#piecesBody .piece-row")).map(row => [
+      row.querySelector(".name").value, row.querySelector(".len").value,
+      row.querySelector(".wid").value, row.querySelector(".qty").value,
+      row.querySelector(".mat").value, row.querySelector(".grain").value,
+      pickerSides(row, "edge"), pickerSides(row, "groove")
+    ]);
+  }
+
+  function restoreRows(snap) {
+    clearRows();
+    suspend++;
+    snap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true));
+    suspend--;
+    captureMaterialSettings();
+    syncMaterialSettings();
+  }
+
+  function clearRows() {
+    $("piecesBody").textContent = "";
+  }
+
+  // ---------------------------------------------------------------------------
+  // إعدادات الخامات
+  // ---------------------------------------------------------------------------
+  function materialSettingText(value) {
+    return value === undefined || value === null ? "" : String(value);
+  }
+
+  function captureMaterialSettings() {
+    const next = Object.assign(Object.create(null), MATERIAL_SETTINGS || {});
+    document.querySelectorAll("#materialSettingsBody tr[data-material]").forEach(row => {
+      const name = row.dataset.material;
+      next[name] = {
+        sheetL: row.querySelector(".material-sheet-l").value.trim(),
+        sheetW: row.querySelector(".material-sheet-w").value.trim(),
+        price: row.querySelector(".material-price").value.trim()
+      };
+    });
+    MATERIAL_SETTINGS = next;
+  }
+
+  function materialSettingsSnapshot() {
+    captureMaterialSettings();
+    return Object.keys(MATERIAL_SETTINGS).sort().map(name => {
+      const p = MATERIAL_SETTINGS[name] || {};
+      return [name, materialSettingText(p.sheetL), materialSettingText(p.sheetW), materialSettingText(p.price)];
+    });
+  }
+
+  function materialSettingsSnapshotObject() {
+    captureMaterialSettings();
+    const result = Object.create(null);
+    Object.keys(MATERIAL_SETTINGS).sort().forEach(name => {
+      const p = MATERIAL_SETTINGS[name] || {};
+      result[name] = {
+        sheetL: materialSettingText(p.sheetL),
+        sheetW: materialSettingText(p.sheetW),
+        price: materialSettingText(p.price)
+      };
+    });
+    return result;
+  }
+
+  function setMaterialSettings(obj) {
+    MATERIAL_SETTINGS = Object.create(null);
+    Object.keys(obj || {}).forEach(name => {
+      const p = obj[name] || {};
+      MATERIAL_SETTINGS[name] = {
+        sheetL: materialSettingText(p.sheetL), sheetW: materialSettingText(p.sheetW),
+        price: materialSettingText(p.price)
+      };
+    });
+    $("materialSettingsBody").textContent = "";
+    syncMaterialSettings();
+  }
+
+  function updateMaterialSettingPlaceholders() {
+    const globalValues = {
+      "material-sheet-l": $("sheetL").value,
+      "material-sheet-w": $("sheetW").value,
+      "material-price": $("price").value
+    };
+    document.querySelectorAll("#materialSettingsBody input").forEach(input => {
+      const value = globalValues[input.className];
+      input.placeholder = value !== "" ? value : "العام";
+    });
+  }
+
+  function renderMaterialSettings(names) {
+    const card = $("materialSettingsCard"), body = $("materialSettingsBody");
+    body.textContent = "";
+    names.forEach(name => {
+      const profile = MATERIAL_SETTINGS[name] || {};
+      const tr = document.createElement("tr");
+      tr.dataset.material = name;
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = name;
+      tr.appendChild(th);
+      [["sheetL", "material-sheet-l", "طول اللوح"], ["sheetW", "material-sheet-w", "عرض اللوح"], ["price", "material-price", "سعر اللوح"]]
+        .forEach(([key, className, label]) => {
+          const td = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.inputMode = "decimal";
+          input.className = className;
+          input.value = materialSettingText(profile[key]);
+          input.setAttribute("aria-label", name + " — " + label);
+          input.autocomplete = "off";
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+      body.appendChild(tr);
+    });
+    card.hidden = names.length === 0;
+    updateMaterialSettingPlaceholders();
+  }
+
+  function syncMaterialSettings() {
+    captureMaterialSettings();
+    const names = [...new Set([...document.querySelectorAll("#piecesBody .mat")]
+      .map(input => input.value.trim()).filter(Boolean))];
+    const current = [...document.querySelectorAll("#materialSettingsBody tr[data-material]")]
+      .map(row => row.dataset.material);
+    if (names.length !== current.length || names.some((name, i) => name !== current[i]))
+      renderMaterialSettings(names);
+    else updateMaterialSettingPlaceholders();
+  }
+
+  function loadDefaults() {
+    clearRows();
+    suspend++;
+    V.DEFAULT_PIECES.forEach(p => addRow(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], true));
+    suspend--;
+    captureMaterialSettings();
+    syncMaterialSettings();
+  }
+
+  function readSettingsRaw() {
+    const raw = {};
+    V.SETTING_IDS.forEach(id => {
+      const el = $(id);
+      raw[id] = el ? el.value : undefined;
+    });
+    return raw;
+  }
+
+  // ---------------------------------------------------------------------------
+  // التهيئة والأحداث
+  // ---------------------------------------------------------------------------
+  function init() {
+    const body = $("piecesBody");
+
+    $("addPieceBtn").addEventListener("click", () => {
+      const row = addRow();
+      row.querySelector(".name").focus();
+      row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+
+    body.addEventListener("click", e => {
+      const actionBtn = e.target.closest("[data-row-action]");
+      if (actionBtn) {
+        const row = actionBtn.closest(".piece-row");
+        const action = actionBtn.dataset.rowAction;
+        if (action === "duplicate") duplicateRow(row);
+        else if (action === "delete") deleteRow(row);
+        else if (action === "toggle-edges") toggleEdgePanel(row);
+        return;
+      }
+      const sideBtn = e.target.closest(".sp-side");
+      if (sideBtn) {
+        const picker = sideBtn.closest(".side-picker");
+        const pressed = sideBtn.getAttribute("aria-pressed") === "true";
+        sideBtn.setAttribute("aria-pressed", pressed ? "false" : "true");
+        const sides = Array.from(picker.querySelectorAll('.sp-side[aria-pressed="true"]'))
+          .map(b => b.dataset.side).join("");
+        picker.dataset.sides = U.orderedSides(sides);
+        const row = picker.closest(".piece-row");
+        updateEdgeSummary(row);
+        picker.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+
+    body.addEventListener("input", e => {
+      const row = e.target.closest(".piece-row");
+      if (!row) return;
+      if (e.target.matches(".len, .wid")) updateRowDims(row);
+      if (e.target.matches(".mat")) syncMaterialSettings();
+    });
+    body.addEventListener("change", e => {
+      if (e.target.matches(".mat")) syncMaterialSettings();
+    });
+
+    body.addEventListener("keydown", e => {
+      if (e.key !== "Enter" || !e.target.matches(".mat")) return;
+      e.preventDefault();
+      const row = addRow();
+      row.querySelector(".name").focus();
+    });
+
+    // إعدادات الخامة: تحديث الـ placeholders عند تغيير الإعداد العام
+    ["sheetL", "sheetW", "price"].forEach(id => {
+      $(id).addEventListener("input", updateMaterialSettingPlaceholders);
+    });
+
+    loadDefaults();
+  }
+
+  root.Herfa.piecesUI = {
+    init, addRow, duplicateRow, deleteRow, readRows, snapshotRows, restoreRows, clearRows,
+    loadDefaults, syncMaterialSettings, captureMaterialSettings,
+    materialSettingsSnapshot, materialSettingsSnapshotObject, setMaterialSettings,
+    updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);
