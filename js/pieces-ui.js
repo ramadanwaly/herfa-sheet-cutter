@@ -46,12 +46,30 @@
 
   function updateEdgeSummary(row) {
     const edge = pickerSides(row, "edge"), groove = pickerSides(row, "groove");
+    const edgeTypeSel = row.querySelector(".edge-type");
+    const edgeType = edgeTypeSel ? edgeTypeSel.value : "";
+    const noteInput = row.querySelector(".piece-note");
+    const note = noteInput ? noteInput.value.trim() : (row.dataset.note || "");
+    row.dataset.note = note;
     const chips = [];
-    if (edge) chips.push('<span class="chip chip-edge">شريط: ' + U.esc(U.sideNames(edge)) + '</span>');
+    if (edge) {
+      const prefix = edgeType === "body" ? "شريط بدن" : edgeType === "door" ? "شريط ضلف" : "شريط";
+      chips.push('<span class="chip chip-edge">' + prefix + ': ' + U.esc(U.sideNames(edge)) + '</span>');
+    }
     if (groove) chips.push('<span class="chip chip-groove">مفحار: ' + U.esc(U.sideNames(groove)) + '</span>');
+    if (note) chips.push('<span class="chip chip-note" title="' + U.esc(note) + '">' + U.esc(note) + '</span>');
     if (!chips.length) chips.push('<span class="chip chip-empty">بدون حواف</span>');
     const btn = row.querySelector(".edge-summary");
     if (btn) btn.innerHTML = chips.join("") + icon("chevron").replace('class="icon"', 'class="icon edge-caret"');
+  }
+
+  function updateUnitBadge(row) {
+    const tag = row.querySelector(".unit-tag");
+    if (!tag) return;
+    const uid = row.dataset.unitId || "";
+    tag.hidden = !uid;
+    tag.textContent = uid ? "تلقائي" : "";
+    tag.title = uid ? "قطعة مولّدة تلقائياً من وحدة — أي تعديل يدوي هنا بيفك ارتباطها بالوحدة" : "";
   }
 
   function updateRowDims(row) {
@@ -68,8 +86,13 @@
     row.setAttribute("role", "row");
     const edge = U.normSides(data.edge || "");
     const groove = U.normSides(data.groove || "");
+    const edgeType = V.EDGE_TYPES && V.EDGE_TYPES.includes(data.edgeType) ? data.edgeType : "";
+    const unitId = data.unitId ? String(data.unitId) : "";
+    const note = data.note ? String(data.note) : "";
+    row.dataset.unitId = unitId;
+    row.dataset.note = note;
     row.innerHTML =
-      '<div class="pcell pcell-name" data-label="اسم القطعة" role="cell"><input class="name" type="text" placeholder="اسم القطعة" aria-label="اسم القطعة" autocomplete="off"></div>'
+      '<div class="pcell pcell-name" data-label="اسم القطعة" role="cell"><div class="name-wrap"><input class="name" type="text" placeholder="اسم القطعة" aria-label="اسم القطعة" autocomplete="off"><span class="unit-tag" hidden>تلقائي</span></div></div>'
       + '<div class="pcell pcell-len" data-label="الطول (سم)" role="cell"><input class="len" type="text" inputmode="decimal" placeholder="الطول" aria-label="الطول بالسنتيمتر" autocomplete="off"></div>'
       + '<div class="pcell pcell-wid" data-label="العرض (سم)" role="cell"><input class="wid" type="text" inputmode="decimal" placeholder="العرض" aria-label="العرض بالسنتيمتر" autocomplete="off"></div>'
       + '<div class="pcell pcell-qty" data-label="العدد" role="cell"><input class="qty" type="text" inputmode="numeric" value="1" aria-label="العدد" autocomplete="off"></div>'
@@ -81,6 +104,10 @@
       + '<button type="button" class="btn btn-icon btn-sm btn-quiet danger" data-row-action="delete" title="حذف الصف" aria-label="حذف الصف">' + icon("trash") + '</button>'
       + '</div>'
       + '<div class="piece-edges-panel" hidden>'
+      + '<div class="edge-meta-row">'
+      + '<div class="field"><label>نوع شريط الحرف</label><select class="edge-type" aria-label="نوع شريط الحرف"><option value="">عام / غير محدد</option><option value="body">شريط بدن (0.4 مم)</option><option value="door">شريط ضلف (2 مم)</option></select></div>'
+      + '<div class="field"><label>ملاحظة القطعة <small>(اختياري)</small></label><input class="piece-note" type="text" placeholder="مثال: تفريغ زاوية L" aria-label="ملاحظة القطعة" autocomplete="off"></div>'
+      + '</div>'
       + '<div class="edge-editor">' + sidePickerHtml("edge", edge) + sidePickerHtml("groove", groove) + '</div>'
       + '<p class="edge-editor-note">الحواف هنا على القطعة نفسها: فوق وتحت بطول القطعة، ويمين وشمال بعرضها. لو القطعة اتلفّت على اللوح، البرنامج بيحرّك الحواف معاها تلقائيًا.</p>'
       + '</div>';
@@ -93,16 +120,25 @@
       row.querySelector(".mat").value = data.mat || "";
       row.querySelector(".grain").value = V.GRAINS.includes(data.grain) ? data.grain : "auto";
     }
+    row.querySelector(".edge-type").value = edgeType;
+    row.querySelector(".piece-note").value = note;
     markPickerSides(row.querySelector('.side-picker[data-kind="edge"]'), edge);
     markPickerSides(row.querySelector('.side-picker[data-kind="groove"]'), groove);
+    updateUnitBadge(row);
     updateEdgeSummary(row);
     updateRowDims(row);
     return row;
   }
 
-  function addRow(name, l, w, n, mat, grain, edge, groove, internal) {
+  function addRow(name, l, w, n, mat, grain, edge, groove, internal, extra) {
+    extra = extra || {};
     const row = createRow(
-      name === undefined ? {} : { name, l, w, n, mat, grain, edge, groove }
+      name === undefined ? {} : {
+        name, l, w, n, mat, grain, edge, groove,
+        edgeType: extra.edgeType || "",
+        unitId: extra.unitId || "",
+        note: extra.note || ""
+      }
     );
     $("piecesBody").appendChild(row);
     if (!internal && !suspend) afterRowsChanged();
@@ -126,7 +162,10 @@
       mat: source.querySelector(".mat").value,
       grain: source.querySelector(".grain").value,
       edge: pickerSides(source, "edge"),
-      groove: pickerSides(source, "groove")
+      groove: pickerSides(source, "groove"),
+      edgeType: source.querySelector(".edge-type") ? source.querySelector(".edge-type").value : "",
+      unitId: "",
+      note: source.dataset.note || ""
     };
     const copy = createRow(data);
     source.parentNode.insertBefore(copy, source.nextSibling);
@@ -173,8 +212,13 @@
       const grain = row.querySelector(".grain").value;
       const edge = pickerSides(row, "edge");
       const groove = pickerSides(row, "groove");
+      const edgeTypeEl = row.querySelector(".edge-type");
+      const edgeType = edgeTypeEl ? edgeTypeEl.value : "";
+      const unitId = row.dataset.unitId || "";
+      const noteEl = row.querySelector(".piece-note");
+      const note = noteEl ? noteEl.value.trim() : (row.dataset.note || "");
       const nVal = U.num(nRaw);
-      const empty = !nameRaw && !lRaw.trim() && !wRaw.trim() && !mat && !edge && !groove
+      const empty = !nameRaw && !lRaw.trim() && !wRaw.trim() && !mat && !edge && !groove && !edgeType && !note
         && (!nRaw.trim() || nVal === 1);
       if (empty) return;
       const name = nameRaw || "قطعة";
@@ -184,27 +228,60 @@
       if (!(w > 0)) errs.push(wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي");
       if (!U.isPosInt(nVal)) errs.push(nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي");
       if (errs.length) { errors.push("الصف " + rowNo + " («" + name + "»): " + errs.join("، ") + "."); return; }
-      rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, id: "p" + (rows.length + 1) });
+      rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, edgeType, unitId, note, id: "p" + (rows.length + 1) });
     });
     return { rows, errors };
   }
 
   function snapshotRows() {
-    return Array.from(document.querySelectorAll("#piecesBody .piece-row")).map(row => [
-      row.querySelector(".name").value, row.querySelector(".len").value,
-      row.querySelector(".wid").value, row.querySelector(".qty").value,
-      row.querySelector(".mat").value, row.querySelector(".grain").value,
-      pickerSides(row, "edge"), pickerSides(row, "groove")
-    ]);
+    return Array.from(document.querySelectorAll("#piecesBody .piece-row")).map(row => {
+      const edgeType = row.querySelector(".edge-type") ? row.querySelector(".edge-type").value : "";
+      const unitId = row.dataset.unitId || "";
+      const note = row.querySelector(".piece-note") ? row.querySelector(".piece-note").value.trim() : (row.dataset.note || "");
+      const base = [
+        row.querySelector(".name").value, row.querySelector(".len").value,
+        row.querySelector(".wid").value, row.querySelector(".qty").value,
+        row.querySelector(".mat").value, row.querySelector(".grain").value,
+        pickerSides(row, "edge"), pickerSides(row, "groove")
+      ];
+      if (edgeType || unitId || note) base.push(edgeType, unitId, note);
+      return base;
+    });
   }
 
   function restoreRows(snap) {
     clearRows();
     suspend++;
-    snap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true));
+    snap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
     suspend--;
     captureMaterialSettings();
     syncMaterialSettings();
+  }
+
+  function syncUnitRows(unitRows, opts) {
+    opts = opts || {};
+    const manualSnap = opts.clearAll
+      ? []
+      : snapshotRows().filter(r => !r[9]);
+    clearRows();
+    suspend++;
+    (unitRows || []).forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
+    manualSnap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
+    suspend--;
+    captureMaterialSettings();
+    syncMaterialSettings();
+    updateMaterialSettingPlaceholders();
+  }
+
+  function isDefaultSampleTable() {
+    const snap = snapshotRows();
+    if (snap.length !== V.DEFAULT_PIECES.length) return false;
+    return snap.every((r, i) => {
+      const d = V.DEFAULT_PIECES[i];
+      return !r[9] && r[0] === d[0] && String(r[1]) === String(d[1]) && String(r[2]) === String(d[2])
+        && String(r[3]) === String(d[3]) && (r[4] || "") === (d[4] || "") && (r[5] || "auto") === (d[5] || "auto")
+        && (r[6] || "") === (d[6] || "") && (r[7] || "") === (d[7] || "");
+    });
   }
 
   function clearRows() {
@@ -368,6 +445,10 @@
           .map(b => b.dataset.side).join("");
         picker.dataset.sides = U.orderedSides(sides);
         const row = picker.closest(".piece-row");
+        if (row.dataset.unitId) {
+          row.dataset.unitId = "";
+          updateUnitBadge(row);
+        }
         updateEdgeSummary(row);
         picker.dispatchEvent(new Event("input", { bubbles: true }));
       }
@@ -376,11 +457,22 @@
     body.addEventListener("input", e => {
       const row = e.target.closest(".piece-row");
       if (!row) return;
+      if (row.dataset.unitId && !e.target.closest(".piece-edges-panel .edge-summary")) {
+        row.dataset.unitId = "";
+        updateUnitBadge(row);
+      }
       if (e.target.matches(".len, .wid")) updateRowDims(row);
       if (e.target.matches(".mat")) syncMaterialSettings();
+      if (e.target.matches(".piece-note")) updateEdgeSummary(row);
     });
     body.addEventListener("change", e => {
+      const row = e.target.closest(".piece-row");
+      if (row && row.dataset.unitId) {
+        row.dataset.unitId = "";
+        updateUnitBadge(row);
+      }
       if (e.target.matches(".mat")) syncMaterialSettings();
+      if (row && e.target.matches(".edge-type")) updateEdgeSummary(row);
     });
 
     body.addEventListener("keydown", e => {
@@ -402,6 +494,7 @@
     init, addRow, duplicateRow, deleteRow, readRows, snapshotRows, restoreRows, clearRows,
     loadDefaults, syncMaterialSettings, captureMaterialSettings,
     materialSettingsSnapshot, materialSettingsSnapshotObject, setMaterialSettings,
-    updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary
+    updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
+    syncUnitRows, isDefaultSampleTable
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

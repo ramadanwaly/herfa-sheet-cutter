@@ -87,14 +87,32 @@
 
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 
+  function pieceEdgeCm(r) {
+    const sd = r.edge || "";
+    return (((sd.includes("t") ? 1 : 0) + (sd.includes("b") ? 1 : 0)) * r.l
+      + ((sd.includes("r") ? 1 : 0) + (sd.includes("l") ? 1 : 0)) * r.w) * r.n;
+  }
+
   function edgeMeters(rows) {
     let cm = 0;
-    rows.forEach(r => {
-      const sd = r.edge || "";
-      cm += (((sd.includes("t") ? 1 : 0) + (sd.includes("b") ? 1 : 0)) * r.l
-        + ((sd.includes("r") ? 1 : 0) + (sd.includes("l") ? 1 : 0)) * r.w) * r.n;
-    });
+    rows.forEach(r => { cm += pieceEdgeCm(r); });
     return cm / 100;
+  }
+
+  function edgeMetersByType(rows) {
+    let body = 0, door = 0, other = 0;
+    rows.forEach(r => {
+      const cm = pieceEdgeCm(r);
+      if (r.edgeType === "body") body += cm;
+      else if (r.edgeType === "door") door += cm;
+      else other += cm;
+    });
+    return {
+      body: body / 100,
+      door: door / 100,
+      other: other / 100,
+      total: (body + door + other) / 100
+    };
   }
 
   function formatEGP(value) {
@@ -105,6 +123,6 @@
   return {
     EPS, num, isPosInt, esc, isSides, normSides, parseSides,
     orderedSides, sideNames, rotateSides, fmt, fmtDown, m2, clamp,
-    edgeMeters, formatEGP
+    edgeMeters, edgeMetersByType, formatEGP
   };
 });

@@ -83,7 +83,8 @@
       + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
     const tip = p.name + " — " + dims(p.l, p.w) + " سم" + (p.rot ? " (مُدوّرة)" : "")
       + (p.edge ? " • شريط: " + sideNames(physEdge) : "")
-      + (p.groove ? " • مفحار: " + sideNames(physGroove) : "");
+      + (p.groove ? " • مفحار: " + sideNames(physGroove) : "")
+      + (p.note ? " • " + p.note : "");
     return '<div class="piece fit-' + fit + (p.rot ? " rot" : "") + '" tabindex="-1"'
       + ' data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '"'
       + ' title="' + U.esc(tip) + '" aria-label="' + U.esc(tip) + '"'
@@ -129,9 +130,13 @@
     if (!sheet.items.length) return '<li class="cut-none">مفيش قطع على اللوح ده.</li>';
     return sheet.items.map((p, ii) => {
       const tags = [];
-      if (p.edge) tags.push('<span class="tag tag-edge">شريط: ' + U.esc(sideNames(rotateSides(p.edge, p.rot))) + "</span>");
+      if (p.edge) {
+        const prefix = p.edgeType === "body" ? "شريط بدن" : p.edgeType === "door" ? "شريط ضلف" : "شريط";
+        tags.push('<span class="tag tag-edge">' + prefix + ': ' + U.esc(sideNames(rotateSides(p.edge, p.rot))) + "</span>");
+      }
       if (p.groove) tags.push('<span class="tag tag-groove">مفحار: ' + U.esc(sideNames(rotateSides(p.groove, p.rot))) + "</span>");
       if (p.rot) tags.push('<span class="tag tag-rot">مُدوّرة ↻</span>');
+      if (p.note) tags.push('<span class="tag tag-note">' + U.esc(p.note) + "</span>");
       return '<li class="cut-row" tabindex="0" data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '">'
         + '<span class="cut-no">' + (ii + 1) + "</span>"
         + '<span class="cut-main"><span class="cut-name">' + U.esc(p.name) + "</span>"
@@ -324,9 +329,84 @@
     const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
     const priced = plan.groups.filter(g => g.price !== null);
     const cost = priced.reduce((s, g) => s + g.sheets.length * g.price, 0);
-    const em = U.edgeMeters(plan.rows);
+    const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
+    const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
-    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, cost, em, grooveCount };
+    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, cost, em, emByType, grooveCount };
+  }
+
+  function edgeBreakdownText(t, plan) {
+    const eb = t.emByType || { body: 0, door: 0, other: 0 };
+    const ws = plan.workshop || {};
+    const parts = [];
+    if (eb.body > 0) parts.push((ws.bodyEdgeLabel || "شريط بدن") + ": " + eb.body.toFixed(2) + " م");
+    if (eb.door > 0) parts.push((ws.doorEdgeLabel || "شريط ضلف") + ": " + eb.door.toFixed(2) + " م");
+    if (eb.other > 0 && parts.length) parts.push("عام: " + eb.other.toFixed(2) + " م");
+    return parts.length ? parts.join(" · ") : "مجموع أطوال الحروف المشرّطة";
+  }
+
+  function accessoriesItemsList(acc) {
+    if (!acc) return [];
+    const items = [];
+    if (acc.hinges > 0) items.push(["مفصلات عادية", acc.hinges + " مفصلة"]);
+    if (acc.cornerHinges > 0) items.push(["مفصلات زاوية 165°", acc.cornerHinges + " مفصلة"]);
+    if (acc.bifoldHinges > 0) items.push(["مفصلات بي-فولد (زاوية مزدوجة)", acc.bifoldHinges + " مفصلة"]);
+    if (acc.flipStays > 0) items.push(["طقم باكم / قلاب علوي", acc.flipStays + " طقم"]);
+    if (acc.slidingSets > 0) items.push(["طقم مجاري جرار", acc.slidingSets + " طقم"]);
+    Object.keys(acc.runnersByDepth || {}).sort((a, b) => +a - +b).forEach(depth => {
+      const cnt = acc.runnersByDepth[depth];
+      if (cnt > 0) items.push(["طقم مجرى درج مقاس " + depth + " سم", cnt + " طقم"]);
+    });
+    if (acc.legs > 0) items.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
+    if (acc.handles > 0) items.push(["مقابض (ضلف وأدراج)", acc.handles + " مقبض"]);
+    if (acc.shelfPins > 0) items.push(["دعامات أرفف (خوابير)", acc.shelfPins + " دعامة"]);
+    if (acc.rods > 0) items.push(["مواسير شماعة دولاب", acc.rods + " ماسورة"]);
+    if (acc.sinkProtectorCm > 0) items.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
+    return items;
+  }
+
+  function unitsReportHtml(plan, t) {
+    const units = plan.units || [];
+    const hasUnits = units.length > 0;
+    const accItems = plan.showAccessories ? accessoriesItemsList(plan.accessories) : [];
+    if (!hasUnits && !accItems.length) return "";
+
+    const matRows = plan.groups.map(g => {
+      const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
+      return "<tr><td><b>" + U.esc(g.name) + "</b></td><td dir=\"ltr\">" + fmt(g.sheetL) + "×" + fmt(g.sheetW) + " سم</td>"
+        + "<td><b>" + g.sheets.length + "</b> لوح</td><td>" + m2(area) + " م²</td><td>"
+        + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
+    }).join("");
+
+    const UE = root.Herfa && root.Herfa.unitsEngine;
+    const unitsList = units.map((u, idx) => {
+      const label = UE && UE.UNIT_CATALOG[u.type] ? UE.UNIT_CATALOG[u.type].short : u.type;
+      const dTxt = u.type === "corner_l" ? fmt(u.w) + "×" + fmt(u.wLeft) + "×" + fmt(u.h) : fmt(u.w) + "×" + fmt(u.h) + "×" + fmt(u.d);
+      return '<li><span class="unit-badge">ع' + (idx + 1) + "</span><b>" + U.esc(u.name) + "</b>"
+        + '<span class="muted">(' + U.esc(label) + ")</span>"
+        + '<span dir="ltr">' + dTxt + " سم</span>"
+        + (u.qty > 1 ? '<span class="pill pill-amber">×' + u.qty + "</span>" : "") + "</li>";
+    }).join("");
+
+    const accHtml = accItems.length
+      ? '<div class="rep-col"><h4>الإكسسوارات والخردوات المطلوبة</h4><ul class="acc-list">'
+        + accItems.map(([k, v]) => "<li><span>" + U.esc(k) + "</span><b>" + U.esc(v) + "</b></li>").join("")
+        + "</ul></div>"
+      : "";
+
+    return '<section class="card units-report-card">'
+      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخامات والوحدات والإكسسوارات</h3>'
+      + '<div class="summary-badges">'
+      + (hasUnits ? '<span class="pill pill-wood">' + units.length + " وحدة</span>" : "")
+      + (t.em > 0 ? '<span class="pill pill-amber">شريط حرف: ' + t.em.toFixed(2) + " م</span>" : "")
+      + "</div></div></div>"
+      + '<div class="rep-grid">'
+      + '<div class="rep-col"><h4>ألواح الخشب المطلوبة</h4><div class="table-scroll"><table class="data-table rep-table"><thead><tr><th>الخامة</th><th>مقاس اللوح</th><th>العدد</th><th>صافي القطع</th><th>التكلفة</th></tr></thead><tbody>'
+      + matRows + "</tbody></table></div>"
+      + (unitsList ? '<h4 class="rep-subhead">الوحدات في الشغلانة</h4><ul class="rep-units-list">' + unitsList + "</ul>" : "")
+      + "</div>"
+      + accHtml
+      + "</div></section>";
   }
 
   function summaryHtml(plan, t, sheetCount) {
@@ -373,7 +453,7 @@
       + '<span class="kpi-sub">شامل التطهير والشفرة والفضلات</span></div>'
       + costHtml
       + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
-        + ' <small>متر</small></span><span class="kpi-sub">مجموع أطوال الحروف المشرّطة</span></div>' : "")
+        + ' <small>متر</small></span><span class="kpi-sub">' + U.esc(edgeBreakdownText(t, plan)) + "</span></div>" : "")
       + (t.grooveCount > 0 ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
         + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + fmt(plan.grooveDist) + " سم من الحرف · تخانة "
         + fmt(plan.grooveThick * 10) + " مم</span></div>" : "")
@@ -417,6 +497,7 @@
     const t = totals(PLAN);
 
     let html = summaryHtml(PLAN, t, t.totalSheets);
+    html += unitsReportHtml(PLAN, t);
 
     if (PLAN.manual) {
       html += '<div class="notice notice-info manual-banner no-print"><span>' + icon("alert") + "</span>"

@@ -5,6 +5,7 @@
 (function (root) {
   "use strict";
   const LS_KEY = "herfa-cutter-projects";
+  const WS_KEY = "herfa-cutter-workshop-defaults";
   let ctx = {};
 
   function init(context) {
@@ -106,8 +107,28 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  function getWorkshopDefaults() {
+    if (!storageWorks()) return null;
+    try {
+      const raw = localStorage.getItem(WS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function saveWorkshopDefaults(ws) {
+    if (!storageWorks()) return { ok: false, error: "التخزين المحلي مش متاح في المتصفح." };
+    try {
+      localStorage.setItem(WS_KEY, JSON.stringify(ws));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: "فشل حفظ إعدادات الورشة: " + e.message };
+    }
+  }
+
   root.Herfa.storage = {
-    LS_KEY, init, storageWorks, getProjects, getProject, putProject, removeProject,
-    refreshProjectList, downloadJSON
+    LS_KEY, WS_KEY, init, storageWorks, getProjects, getProject, putProject, removeProject,
+    refreshProjectList, downloadJSON, getWorkshopDefaults, saveWorkshopDefaults
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
