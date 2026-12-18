@@ -5,6 +5,7 @@
 (function (root) {
   "use strict";
   const U = root.Herfa.utils, V = root.Herfa.validation, P = root.Herfa.packing;
+  const UE = root.Herfa.unitsEngine, UnitsUI = root.Herfa.unitsUI;
   const UI = root.Herfa.piecesUI, IO = root.Herfa.io, Store = root.Herfa.storage;
   const R = root.Herfa.render, ME = root.Herfa.manualEdit, Print = root.Herfa.print;
   const $ = id => document.getElementById(id);
@@ -49,10 +50,11 @@
 
   function projectSignature() {
     const materials = UI.materialSettingsSnapshot();
+    const uState = UnitsUI ? UnitsUI.getState() : null;
     return JSON.stringify([
       $("sheetL").value, $("sheetW").value, $("kerf").value, $("trim").value,
       $("price").value, $("direction").value, $("grooveDist").value, $("grooveThick").value,
-      UI.snapshotRows(), materials
+      UI.snapshotRows(), materials, uState
     ]);
   }
 
@@ -83,6 +85,13 @@
     PLAN.rows = rows;
     PLAN.grooveDist = s.grooveDist;
     PLAN.grooveThick = s.grooveThick;
+    if (UnitsUI) {
+      const st = UnitsUI.getState();
+      PLAN.workshop = st.workshop;
+      PLAN.units = st.units;
+      PLAN.showAccessories = st.showAccessories;
+      PLAN.accessories = UE ? UE.generateAllUnits(st.units, st.workshop, { grooveDist: s.grooveDist, grooveThick: s.grooveThickMm }).accessories : null;
+    }
     PLAN.groups.forEach(group => {
       const profile = profiles[group.name];
       if (profile) Object.assign(group, profile);
@@ -94,6 +103,8 @@
       piece.name = row.name;
       piece.edge = row.edge;
       piece.groove = row.groove;
+      piece.edgeType = row.edgeType || "";
+      piece.note = row.note || "";
     })));
     PLAN.layoutSignature = layoutSignature();
     PLAN.signature = projectSignature();
@@ -166,17 +177,26 @@
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(r);
     });
+    const uState = UnitsUI ? UnitsUI.getState() : { workshop: null, units: [], showAccessories: false };
+    const unitAcc = (UE && uState.units && uState.units.length)
+      ? UE.generateAllUnits(uState.units, uState.workshop, { grooveDist: s.grooveDist, grooveThick: s.grooveThickMm }).accessories
+      : null;
     PLAN = {
       sheetL: s.sheetL, sheetW: s.sheetW, trim: s.trim, usableL: s.usableL, usableW: s.usableW,
       price: s.price, kerf: s.kerf, grooveDist: s.grooveDist, grooveThick: s.grooveThick,
       direction: s.direction, rows, groups: [], manual: false,
+      workshop: uState.workshop, units: uState.units, showAccessories: uState.showAccessories, accessories: unitAcc,
       signature: projectSignature(), layoutSignature: layoutSignature(), history: []
     };
     groups.forEach((groupRows, gname) => {
       const pieces = [];
       groupRows.forEach(r => {
         for (let k = 0; k < r.n; k++) {
-          pieces.push({ id: r.id + "-" + (k + 1), name: r.name, l: r.l, w: r.w, grain: r.grain, edge: r.edge, groove: r.groove });
+          pieces.push({
+            id: r.id + "-" + (k + 1), name: r.name, l: r.l, w: r.w,
+            grain: r.grain, edge: r.edge, groove: r.groove,
+            edgeType: r.edgeType || "", note: r.note || ""
+          });
         }
       });
       const profile = profiles[gname];
@@ -187,6 +207,7 @@
         tooBig: res.tooBig, runs: res.runs, ...profile
       });
     });
+    if (UnitsUI) UnitsUI.updateTabBadges();
     R.renderPlan(PLAN);
     clearStaleUi();
     if (opts.scroll) scrollToResult();
@@ -204,7 +225,7 @@
 
   function fillRows(rows, internal) {
     UI.clearRows();
-    rows.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], internal !== false));
+    rows.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], internal !== false, { edgeType: r[8], unitId: r[9], note: r[10] }));
     UI.captureMaterialSettings();
     UI.syncMaterialSettings();
     UI.updateMaterialSettingPlaceholders();
@@ -213,7 +234,8 @@
   function applyProject(p) {
     const snap = {
       settings: UI.readSettingsRaw(), rows: UI.snapshotRows(),
-      material: UI.materialSettingsSnapshotObject(), plan: PLAN
+      material: UI.materialSettingsSnapshotObject(), plan: PLAN,
+      unitsState: UnitsUI ? UnitsUI.getState() : null
     };
     try {
       setSettingsValues(p);
@@ -221,6 +243,7 @@
       UI.setMaterialSettings(p.materialSettings || {});
       UI.syncMaterialSettings();
       UI.updateMaterialSettingPlaceholders();
+      if (UnitsUI) UnitsUI.setState({ workshop: p.workshop, units: p.units, showAccessories: p.showAccessories });
       IO.clearUndo();
       const box = $("importBox"); if (box) box.hidden = true;
       const exp = $("exportBox"); if (exp) exp.hidden = true;
@@ -247,6 +270,7 @@
       UI.setMaterialSettings(snap.material);
       UI.syncMaterialSettings();
       UI.updateMaterialSettingPlaceholders();
+      if (UnitsUI && snap.unitsState) UnitsUI.setState(snap.unitsState, { keepTab: true });
       PLAN = snap.plan;
       if (PLAN) R.renderPlan(PLAN);
       else $("resultContent").innerHTML = "";
@@ -261,6 +285,7 @@
   // تجميع/حفظ/فتح/حذف الشغلانات
   // ---------------------------------------------------------------------------
   function collectProject(name) {
+    const uState = UnitsUI ? UnitsUI.getState() : {};
     const proj = {
       app: "herfa-sheet-cutter", v: V.PROJECT_VERSION, name: name || "شغلانة",
       sheetL: $("sheetL").value, sheetW: $("sheetW").value,
@@ -268,6 +293,9 @@
       direction: $("direction").value, grooveDist: $("grooveDist").value,
       grooveThick: $("grooveThick").value,
       materialSettings: UI.materialSettingsSnapshotObject(),
+      workshop: uState.workshop || undefined,
+      units: uState.units && uState.units.length ? uState.units : [],
+      showAccessories: !!uState.showAccessories,
       rows: UI.snapshotRows()
     };
     // نحفظ الترتيب اليدوي كذلك بشرط إن مفيش حاجة اتغيرت بعد الحساب
@@ -350,6 +378,7 @@
     UI.setMaterialSettings({});
     UI.syncMaterialSettings();
     UI.updateMaterialSettingPlaceholders();
+    if (UnitsUI) UnitsUI.resetToDefaults();
     IO.clearUndo();
     const imp = $("importBox"); if (imp) imp.hidden = true;
     const exp = $("exportBox"); if (exp) exp.hidden = true;
@@ -382,9 +411,50 @@
     app.addEventListener("change", handler);
   }
 
+  function openPrintOptions() {
+    const dlg = $("printOptionsDialog");
+    if (!dlg || !dlg.showModal) {
+      Print.printPlan();
+      return;
+    }
+    dlg.showModal();
+    const confirmBtn = $("confirmPrintBtn");
+    if (confirmBtn) confirmBtn.focus({ preventScroll: true });
+  }
+
+  function closePrintOptions() {
+    const dlg = $("printOptionsDialog");
+    if (dlg && dlg.open) dlg.close();
+  }
+
+  function bindPrintOptionsDialog() {
+    const dlg = $("printOptionsDialog");
+    if (!dlg) return;
+    const packWrap = $("printPackOptWrap");
+    const updatePackVisibility = () => {
+      const checked = dlg.querySelector('input[name="printMode"]:checked');
+      if (packWrap) packWrap.hidden = !(checked && checked.value === "sheets_only");
+    };
+    dlg.addEventListener("change", updatePackVisibility);
+    dlg.addEventListener("click", e => { if (e.target === dlg) closePrintOptions(); });
+    if ($("printOptCloseBtn")) $("printOptCloseBtn").addEventListener("click", closePrintOptions);
+    if ($("printOptCancelBtn")) $("printOptCancelBtn").addEventListener("click", closePrintOptions);
+    if ($("confirmPrintBtn")) {
+      $("confirmPrintBtn").addEventListener("click", () => {
+        const checked = dlg.querySelector('input[name="printMode"]:checked');
+        const mode = checked ? checked.value : "full";
+        const packMultiple = !!($("printPackMultiple") && $("printPackMultiple").checked);
+        closePrintOptions();
+        Print.printPlan({ mode, packMultiple });
+      });
+    }
+    updatePackVisibility();
+  }
+
   function bindActions() {
     const calcBtn = $("calcBtn");
     if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true }));
+    bindPrintOptionsDialog();
 
     document.addEventListener("click", e => {
       const preset = e.target.closest("[data-preset]");
@@ -416,7 +486,7 @@
             calc({ scroll: true });
             break;
           }
-          Print.printPlan();
+          openPrintOptions();
           break;
         case "print-labels": Print.printLabels(); break;
         case "recalc": calc({ scroll: true }); break;
@@ -443,8 +513,30 @@
       render: () => R.renderPlan(PLAN),
       toast: showToast
     });
-    IO.init({ toast: showToast, rowsReplaced: () => calc() });
+    IO.init({ toast: showToast, rowsReplaced: () => { if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
     Store.init({ toast: showToast });
+    if (UnitsUI) {
+      UnitsUI.init({
+        toast: showToast,
+        getSettingsRaw: () => UI.readSettingsRaw(),
+        onUnitsChanged: opts => {
+          if (opts && opts.recalc) calc({ scroll: false });
+          else if (PLAN) markStale();
+        },
+        onWorkshopChanged: () => {
+          if (PLAN) {
+            refreshPlanMetadata();
+            R.renderPlan(PLAN);
+          }
+        },
+        onAccessoriesToggled: () => {
+          if (PLAN) {
+            PLAN.showAccessories = UnitsUI.getState().showAccessories;
+            R.renderPlan(PLAN);
+          }
+        }
+      });
+    }
     Print.init({
       getPlan: () => PLAN,
       readRows: () => UI.readRows(),

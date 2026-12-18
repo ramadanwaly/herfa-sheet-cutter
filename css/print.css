@@ -244,6 +244,11 @@
     overflow: hidden;
   }
   .pp-board-svg { display: block; max-width: 100%; max-height: 100%; }
+  .pp-sheet-only-block + .pp-sheet-only-block {
+    margin-top: 4mm;
+    padding-top: 4mm;
+    border-top: 0.35mm dashed #C9B293;
+  }
 
   .pp-legend {
     display: flex;

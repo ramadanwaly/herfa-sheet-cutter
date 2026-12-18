@@ -158,3 +158,40 @@ test("إحصائيات الشجرة: الطول والمساحة", () => {
   assert.equal(st.wasteCount, 1);
   assert.ok(Math.abs(st.wasteArea - 4970) < 1e-6);
 });
+
+test("ملف شغلانة الإصدار 4 (v4) بالوحدات وإعدادات الورشة وأنواع شريط الحرف", () => {
+  const project = {
+    app: "herfa-sheet-cutter", v: 4, name: "مطبخ كامل",
+    sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
+    direction: "auto", grooveDist: "1", grooveThick: "6",
+    materialSettings: {},
+    workshop: { tBodyMm: 18, backThickPreset: "8" },
+    units: [{ id: "u1", type: "base_cabinet", name: "سفلية 80", w: 80, h: 72, d: 56, doors: 2, shelves: 1 }],
+    showAccessories: true,
+    rows: [
+      ["قاعدة", 80, 56, 1, "بدن 18مم", "auto", "trl", "b", "body", "u1", ""],
+      ["ضلفة", 71.6, 39.6, 2, "ضلف 18مم", "auto", "tbrl", "", "door", "u1", ""]
+    ]
+  };
+  const { project: clean, error } = V.validateProject(project);
+  assert.equal(error, undefined);
+  assert.equal(clean.workshop.tBackMm, 8);
+  assert.equal(clean.units.length, 1);
+  assert.equal(clean.units[0].type, "base_cabinet");
+  assert.equal(clean.showAccessories, true);
+  assert.equal(clean.rows[0][8], "body");
+  assert.equal(clean.rows[1][8], "door");
+
+  const exp = V.expandRows(clean.rows);
+  assert.equal(exp[0].pieces[0].edgeType, "body");
+  assert.equal(exp[1].pieces[0].unitId, "u1");
+
+  // رفض نوع شريط غير معروف أو وحدات تالفة
+  const badEdge = JSON.parse(JSON.stringify(project));
+  badEdge.rows[0][8] = "weird";
+  assert.match(V.validateProject(badEdge).error, /نوع شريط الحرف/);
+
+  const badUnits = JSON.parse(JSON.stringify(project));
+  badUnits.units = "not-array";
+  assert.match(V.validateProject(badUnits).error, /قائمة الوحدات/);
+});

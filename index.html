@@ -32,6 +32,8 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17h.01"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M8 4v6M4 17h16M16 14v6M4 12h16M12 9v6"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
   </svg>
 
   <div class="app" id="app">
@@ -75,12 +77,12 @@
 
     <main class="page">
       <section class="input-flow" aria-label="المدخلات">
-        <!-- الخطوة 1: القطع المطلوبة -->
+        <!-- الخطوة 1: الوحدات والقطع المطلوبة -->
         <div class="section-heading">
           <div>
             <span class="eyebrow">الخطوة 1</span>
-            <h2>القطع المطلوبة</h2>
-            <p class="section-sub">اكتب مقاسات القطع المطلوبة بالسنتيمتر. تقدر تضيف شريط حرف ومفحار ظهر لكل قطعة من زر «الحواف».</p>
+            <h2>الوحدات والقطع المطلوبة</h2>
+            <p class="section-sub">ابني وحداتك بالمقاسات (مطابخ، دواليب، موبيليا) وتطلع قطعها وشريط الحرف والمفحار والإكسسوارات أوتوماتيك، أو عدّل وأضف في جدول القطع مباشرة.</p>
           </div>
           <div class="heading-tools no-print" aria-label="أدوات الجدول">
             <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>شغلانة جديدة</button>
@@ -90,6 +92,184 @@
           </div>
         </div>
 
+        <div class="step-tabs-bar no-print">
+          <div class="step-tabs" role="tablist" aria-label="طريقة إدخال القطع">
+            <button type="button" class="step-tab is-active" id="tabUnitsBtn" role="tab" aria-selected="true" aria-controls="unitsTabPanel">
+              <svg class="icon"><use href="#i-cube"/></svg>
+              <span>وحدات المشروع (تلقائي)</span>
+              <span class="tab-count" id="tabUnitsCount">0</span>
+            </button>
+            <button type="button" class="step-tab" id="tabPiecesBtn" role="tab" aria-selected="false" aria-controls="piecesTabPanel">
+              <svg class="icon"><use href="#i-tag"/></svg>
+              <span>جدول القطع التفصيلي</span>
+              <span class="tab-count" id="tabPiecesCount">0</span>
+            </button>
+          </div>
+          <div class="step-tabs-tools">
+            <label class="acc-toggle" title="تفعيل حساب المفصلات والمجاري والأرجل والمقابض في النتيجة والطباعة">
+              <input type="checkbox" id="showAccessoriesToggle" checked>
+              <span>حساب الإكسسوارات</span>
+            </label>
+            <button type="button" class="btn btn-soft btn-sm" id="openWorkshopBtn">
+              <svg class="icon"><use href="#i-sliders"/></svg>إعدادات الورشة للوحدات
+            </button>
+          </div>
+        </div>
+
+        <div id="unitsTabPanel" class="units-panel" role="tabpanel" aria-labelledby="tabUnitsBtn">
+          <div class="card units-list-card" id="unitsListCard">
+            <div class="card-title-row">
+              <div>
+                <span class="eyebrow">وحدات الشغلانة</span>
+                <h3>الوحدات المضافة</h3>
+              </div>
+              <div class="units-summary-strip" id="unitsSummaryStrip" hidden></div>
+            </div>
+            <div id="unitsListContainer"></div>
+          </div>
+
+          <div class="card unit-builder-card" id="unitBuilderCard">
+            <div class="card-title-row">
+              <div>
+                <span class="eyebrow">حاسبة الوحدة</span>
+                <h3 id="unitEditorTitle">إضافة وحدة جديدة</h3>
+              </div>
+              <div class="cat-pills" role="group" aria-label="تصنيف الوحدات">
+                <button type="button" class="cat-pill is-active" data-unit-cat="all">الكل</button>
+                <button type="button" class="cat-pill" data-unit-cat="kitchen">وحدات مطابخ</button>
+                <button type="button" class="cat-pill" data-unit-cat="furniture">دواليب وموبيليا</button>
+              </div>
+            </div>
+
+            <div class="unit-builder-grid">
+              <div class="unit-form-col">
+                <div class="unit-form-grid">
+                  <div class="field field-span-2">
+                    <label for="uf_type">نوع الوحدة</label>
+                    <select id="uf_type"></select>
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="uf_name">اسم / كود الوحدة</label>
+                    <input id="uf_name" type="text" placeholder="مثال: علبة سفلية 1" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_qty">العدد</label>
+                    <input id="uf_qty" type="text" inputmode="numeric" value="1" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_w">العرض <small>سم</small></label>
+                    <input id="uf_w" type="text" inputmode="decimal" value="80" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_h">الارتفاع <small>سم</small></label>
+                    <input id="uf_h" type="text" inputmode="decimal" value="72" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_d">العمق <small>سم</small></label>
+                    <input id="uf_d" type="text" inputmode="decimal" value="56" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_heightMode">طريقة إدخال الارتفاع</label>
+                    <select id="uf_heightMode">
+                      <option value="net">صافي العلبة</option>
+                      <option value="total">شامل الأرجل / الوزرة</option>
+                    </select>
+                  </div>
+                  <div class="field" id="uf_legField" hidden>
+                    <label for="uf_legHeight">ارتفاع الأرجل المخصوم <small>سم</small></label>
+                    <input id="uf_legHeight" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_depthMode">طريقة إدخال العمق</label>
+                    <select id="uf_depthMode">
+                      <option value="carcass">عمق العلبة فقط</option>
+                      <option value="total">شامل الضلفة</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="unit-form-grid unit-specific-grid" id="unitSpecificFields"></div>
+
+                <details class="unit-advanced">
+                  <summary>خيارات التجميع والخامات المخصصة للوحدة</summary>
+                  <div class="unit-form-grid unit-advanced-grid">
+                    <div class="field">
+                      <label for="uf_assembly">أسلوب تجميع البدن</label>
+                      <select id="uf_assembly">
+                        <option value="base">سفلية: قاعدة كاملة + أجناب فوقها</option>
+                        <option value="upper">علوية/دولاب: أجناب كاملة + قاعدة وسقف بالداخل</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="uf_topType">سقف العلبة السفلية</label>
+                      <select id="uf_topType">
+                        <option value="stretchers">عوارض أمامية وخلفية</option>
+                        <option value="full">سقف لوح كامل</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_stretcherField">
+                      <label for="uf_stretcherW">عرض العارضة <small>سم</small></label>
+                      <input id="uf_stretcherW" type="text" inputmode="decimal" placeholder="8" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_backMode">تركيب الضهر</label>
+                      <select id="uf_backMode">
+                        <option value="groove">داخل مفحار الضهر</option>
+                        <option value="partial">ضهر نصفي (للحوض)</option>
+                        <option value="flush">لطش خلف العلبة</option>
+                        <option value="inset">داخل العلبة بدون مفحار</option>
+                        <option value="none">بدون ضهر</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="uf_sideEdgeMode">شريط حروف الأجناب</label>
+                      <select id="uf_sideEdgeMode">
+                        <option value="auto">تلقائي (سفلية وش+مخ / علوية وش+مخين)</option>
+                        <option value="front_top">وش + مخ فوق</option>
+                        <option value="front_top_bottom">وش + مخين</option>
+                        <option value="front">وش فقط</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="uf_matBody">خامة البدن <small>(فارغ = الافتراضي)</small></label>
+                      <input id="uf_matBody" type="text" placeholder="بدن 18مم" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_matDoor">خامة الضلف <small>(فارغ = الافتراضي)</small></label>
+                      <input id="uf_matDoor" type="text" placeholder="ضلف 18مم" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_matBack">خامة الضهر <small>(فارغ = الافتراضي)</small></label>
+                      <input id="uf_matBack" type="text" placeholder="ضهر 5مم" autocomplete="off">
+                    </div>
+                  </div>
+                </details>
+
+                <div class="unit-builder-actions">
+                  <button type="button" class="btn btn-primary" id="saveUnitBtn">
+                    <svg class="icon"><use href="#i-plus"/></svg>إضافة الوحدة للمشروع
+                  </button>
+                  <button type="button" class="btn btn-soft" id="cancelUnitBtn" hidden>إلغاء التعديل</button>
+                  <button type="button" class="btn btn-quiet btn-sm" id="resetUnitFormBtn">إعادة ضبط</button>
+                </div>
+              </div>
+
+              <div class="unit-preview-col">
+                <div class="unit-preview-box">
+                  <div class="unit-preview-head">
+                    <strong>معاينة الوحدة والقطع الناتجة</strong>
+                    <div class="unit-preview-kpis" id="unitPreviewKpis"></div>
+                  </div>
+                  <div id="unitPreviewAlerts"></div>
+                  <div class="unit-svg-wrap" id="unitPreviewSvg"></div>
+                  <div class="unit-mini-scroll" id="unitPreviewPieces"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="piecesTabPanel" role="tabpanel" aria-labelledby="tabPiecesBtn" hidden>
         <div class="card pieces-card">
           <div class="pieces-table" id="piecesTable" role="table" aria-label="جدول القطع المطلوبة">
             <div class="pieces-head" role="row">
@@ -122,6 +302,7 @@
               <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import">إلغاء</button>
             </div>
           </div>
+        </div>
         </div>
 
         <!-- الخطوة 2: الإعدادات -->
@@ -253,15 +434,112 @@
     <div id="zoomBoard" class="zoom-body"></div>
   </dialog>
 
+  <dialog id="workshopDialog" class="zoom-dialog workshop-dialog" aria-label="إعدادات الورشة للوحدات">
+    <div class="zoom-head">
+      <div>
+        <strong>إعدادات الورشة الافتراضية للوحدات</strong>
+        <p class="dialog-sub">تخانات الألواح، الخلوصات، المفحار، والمجاري المستخدمة في حساب الوحدات.</p>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm" id="wsCloseBtn"><svg class="icon"><use href="#i-close"/></svg>إغلاق</button>
+    </div>
+    <div class="ws-body">
+      <div class="ws-section">
+        <h4>التخانات والمفحار</h4>
+        <div class="ws-grid">
+          <div class="field"><label for="ws_tBodyMm">تخانة ألواح البدن <small>مم</small></label><input id="ws_tBodyMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_tDoorMm">تخانة الضلف والوشوش <small>مم</small></label><input id="ws_tDoorMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_backThickPreset">تخانة الضهر <small>مم</small></label><select id="ws_backThickPreset"><option value="5">5 مم</option><option value="8">8 مم</option><option value="custom">مخصص</option></select></div>
+          <div class="field" id="ws_tBackMmWrap" hidden><label for="ws_tBackMm">تخانة الضهر المخصصة <small>مم</small></label><input id="ws_tBackMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerBottomPreset">تخانة قاع الدرج <small>مم</small></label><select id="ws_drawerBottomPreset"><option value="5">5 مم</option><option value="8">8 مم</option><option value="custom">مخصص</option></select></div>
+          <div class="field" id="ws_tDrawerBottomWrap" hidden><label for="ws_tDrawerBottomMm">قاع الدرج المخصص <small>مم</small></label><input id="ws_tDrawerBottomMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_grooveDepthMm">عمق مفحار الضهر <small>مم</small></label><input id="ws_grooveDepthMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_backClearanceMm">خلوص الضهر <small>مم</small></label><input id="ws_backClearanceMm" type="text" inputmode="decimal" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="ws-section">
+        <h4>التجميع والخلوصات والأدراج</h4>
+        <div class="ws-grid">
+          <div class="field"><label for="ws_stretcherW">عرض عوارض السقف (سفلية) <small>سم</small></label><input id="ws_stretcherW" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_legHeight">ارتفاع الأرجل الافتراضي <small>سم</small></label><input id="ws_legHeight" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_doorGapMm">خلوص الضلفة من كل اتجاه <small>مم</small></label><input id="ws_doorGapMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_shelfWidthGapMm">خلوص عرض الرف <small>مم إجمالي</small></label><input id="ws_shelfWidthGapMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_shelfDepthSetback">ارتداد عمق الرف عن الوش <small>سم</small></label><input id="ws_shelfDepthSetback" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerRunnerPreset">مجرى الأدراج الافتراضي</label><select id="ws_drawerRunnerPreset"><option value="telescopic">تلسكوبي جانبي (خصم 26 مم)</option><option value="tandem">مخفي تندم (خصم 10 مم)</option><option value="custom">مخصص</option></select></div>
+          <div class="field" id="ws_runnerDedWrap" hidden><label for="ws_drawerRunnerDeductionMm">إجمالي خصم المجرى <small>مم</small></label><input id="ws_drawerRunnerDeductionMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerBoxBackGap">ارتداد عمق صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxBackGap" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerBoxHeightClearance">خلوص ارتفاع صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxHeightClearance" type="text" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <label class="ws-check"><input type="checkbox" id="ws_includeToeKick"><span>إضافة لوح وزرة أمامي تلقائياً عند اختيار ارتفاع شامل الأرجل</span></label>
+      </div>
+
+      <div class="ws-section">
+        <h4>الخامات وشريط الحرف والعرق</h4>
+        <div class="ws-grid">
+          <div class="field"><label for="ws_matBody">خامة البدن الافتراضية</label><input id="ws_matBody" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_matDoor">خامة الضلف الافتراضية</label><input id="ws_matDoor" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_matBack">خامة الضهر الافتراضية</label><input id="ws_matBack" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_bodyEdgeLabel">وصف شريط البدن</label><input id="ws_bodyEdgeLabel" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_doorEdgeLabel">وصف شريط الضلف</label><input id="ws_doorEdgeLabel" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_grainMode">توجيه عرق الوحدات</label><select id="ws_grainMode"><option value="auto">تلقائي — الأوفر بدون تقييد</option><option value="matched">مطابقة اتجاه العرق (أجناب وضلف بالطول)</option></select></div>
+        </div>
+      </div>
+
+      <div class="ws-actions">
+        <button type="button" class="btn btn-primary" id="wsSaveDefaultBtn">حفظ كافتراضي للورشة وتطبيق</button>
+        <button type="button" class="btn btn-soft" id="wsApplyBtn">تطبيق على الشغلانة الحالية فقط</button>
+        <button type="button" class="btn btn-quiet btn-sm" id="wsResetBtn">استعادة الافتراضي القياسي</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="printOptionsDialog" class="zoom-dialog print-options-dialog" aria-label="خيارات الطباعة">
+    <div class="zoom-head">
+      <div>
+        <strong>خيارات طباعة الخطة</strong>
+        <p class="dialog-sub">اختار محتوى الصفحات المطلوب طباعتها أو حفظها PDF.</p>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm" id="printOptCloseBtn"><svg class="icon"><use href="#i-close"/></svg>إغلاق</button>
+    </div>
+    <div class="po-body">
+      <label class="po-option">
+        <input type="radio" name="printMode" value="full" checked>
+        <span class="po-text">
+          <strong>الخطة الكاملة</strong>
+          <small>الملخص، الوحدات والإكسسوارات، قوائم القطع، رسمة كل لوح، وتسلسل القص خطوة بخطوة.</small>
+        </span>
+      </label>
+      <label class="po-option">
+        <input type="radio" name="printMode" value="sheets_only">
+        <span class="po-text">
+          <strong>رسمة الألواح فقط</strong>
+          <small>مخطط تقطيع كل لوح مع أرقام القطع ومقاساتها ومفتاح الألوان، بدون جداول القطع أو تسلسل القص أو الملخص.</small>
+        </span>
+      </label>
+      <label class="ws-check po-pack-opt" id="printPackOptWrap" hidden>
+        <input type="checkbox" id="printPackMultiple">
+        <span>اجمع لوحين في الصفحة الواحدة لو المقاس يسمح (لتوفير الورق)</span>
+      </label>
+      <div class="ws-actions">
+        <button type="button" class="btn btn-primary" id="confirmPrintBtn">
+          <svg class="icon"><use href="#i-print"/></svg>اطبع الآن
+        </button>
+        <button type="button" class="btn btn-quiet btn-sm" id="printOptCancelBtn">إلغاء</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- ترتيب التحميل مهم: كل ملف بيضيف واجهة على Herfa -->
   <script src="js/utils.js"></script>
+  <script src="js/units-engine.js"></script>
   <script src="js/packing.js"></script>
   <script src="js/validation.js"></script>
   <script src="js/pieces-ui.js"></script>
   <script src="js/io.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/units-ui.js"></script>
   <script src="js/render.js"></script>
   <script src="js/manual-edit.js"></script>
   <script src="js/print.js"></script>

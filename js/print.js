@@ -73,7 +73,8 @@
     const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
     const priced = groupStats.filter(x => x.cost !== null);
     const cost = priced.reduce((s, x) => s + x.cost, 0);
-    const em = U.edgeMeters(plan.rows);
+    const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
+    const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
     let cutCount = 0, cutLength = 0, hasAllTrees = true;
     plan.groups.forEach(g => g.sheets.forEach(sh => {
@@ -82,7 +83,7 @@
     }));
     return {
       totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct,
-      priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, grooveCount,
+      priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, emByType, grooveCount,
       cutCount, cutLength, hasAllTrees
     };
   }
@@ -305,7 +306,15 @@
       ["اتجاه التقطيع العام", dirNames[plan.direction] || plan.direction],
       ["بُعد مفحار الظهر", fmt(plan.grooveDist) + " سم من الحرف"],
       ["تخانة المفحار", fmt(plan.grooveThick * 10) + " مم"],
-      ["شريط الحرف المطلوب", t.em > 0 ? t.em.toFixed(2) + " متر" : "لا يوجد"],
+      ["شريط الحرف المطلوب", (() => {
+        if (!(t.em > 0)) return "لا يوجد";
+        const eb = t.emByType || {};
+        const parts = [];
+        if (eb.body > 0) parts.push("بدن " + eb.body.toFixed(2) + " م");
+        if (eb.door > 0) parts.push("ضلف " + eb.door.toFixed(2) + " م");
+        if (eb.other > 0 && parts.length) parts.push("عام " + eb.other.toFixed(2) + " م");
+        return t.em.toFixed(2) + " متر" + (parts.length ? " (" + parts.join(" · ") + ")" : "");
+      })()],
       ["مفحار الظهر", t.grooveCount > 0 ? t.grooveCount + " " + piecesWord(t.grooveCount) : "لا يوجد"],
       ["إجمالي القصات", t.hasAllTrees && t.totalSheets > 0 ? t.cutCount + " قصة · طول القص " + fmt(t.cutLength) + " سم" : "غير متاح بعد التعديل اليدوي"]
     ];
@@ -331,11 +340,15 @@
 
   function requiredRows(plan) {
     return plan.rows.map((r, i) => {
+      const edgeTxt = r.edge
+        ? ((r.edgeType === "body" ? "بدن: " : r.edgeType === "door" ? "ضلف: " : "") + sideNames(r.edge))
+        : "—";
+      const grooveTxt = (r.groove ? sideNames(r.groove) : "") + (r.note ? (r.groove ? " · " : "") + r.note : "") || "—";
       const cells = [
         r.name, fmt(r.l), fmt(r.w), String(r.n), r.mat || "—",
         GRAIN_NAMES[r.grain] || "تلقائي",
-        r.edge ? sideNames(r.edge) : "—",
-        r.groove ? sideNames(r.groove) : "—"
+        edgeTxt,
+        grooveTxt
       ];
       const caps = [28, 5, 5, 4, 13, 8, 15, 12];
       const lines = Math.max(...cells.map((c, ci) => linesOf(c, caps[ci])));
@@ -428,6 +441,54 @@
       }
     }
 
+    // جدول الوحدات والإكسسوارات (لو موجودة)
+    if (plan.units && plan.units.length) {
+      const UE = root.Herfa && root.Herfa.unitsEngine;
+      const uRows = plan.units.map((u, idx) => {
+        const label = UE && UE.UNIT_CATALOG[u.type] ? UE.UNIT_CATALOG[u.type].short : u.type;
+        const dTxt = u.type === "corner_l" ? fmt(u.w) + "×" + fmt(u.wLeft) + "×" + fmt(u.h) : fmt(u.w) + "×" + fmt(u.h) + "×" + fmt(u.d);
+        return {
+          h: 6.8,
+          html: "<tr><td class=\"pp-c\"><b>ع" + (idx + 1) + "</b></td><td><b>" + esc(u.name) + "</b></td><td>" + esc(label)
+            + '</td><td class="pp-c" dir="ltr">' + esc(dTxt) + " سم</td><td class=\"pp-c\">" + (u.qty || 1) + "</td></tr>"
+        };
+      });
+      appendTable(pager, {
+        title: "وحدات المشروع (" + plan.units.length + ")",
+        cls: "pp-units-table",
+        headers: ["الكود", "اسم الوحدة", "النوع", "المقاس (سم)", "العدد"],
+        widths: ["10%", "34%", "22%", "24%", "10%"],
+        rows: uRows
+      }, "وحدات المشروع — تكملة");
+    }
+
+    if (plan.showAccessories && plan.accessories) {
+      const acc = plan.accessories;
+      const accPairs = [];
+      if (acc.hinges > 0) accPairs.push(["مفصلات عادية", acc.hinges + " مفصلة"]);
+      if (acc.cornerHinges > 0) accPairs.push(["مفصلات زاوية 165°", acc.cornerHinges + " مفصلة"]);
+      if (acc.bifoldHinges > 0) accPairs.push(["مفصلات بي-فولد", acc.bifoldHinges + " مفصلة"]);
+      if (acc.flipStays > 0) accPairs.push(["طقم باكم / قلاب", acc.flipStays + " طقم"]);
+      if (acc.slidingSets > 0) accPairs.push(["طقم مجاري جرار", acc.slidingSets + " طقم"]);
+      Object.keys(acc.runnersByDepth || {}).sort((a, b) => +a - +b).forEach(d => {
+        if (acc.runnersByDepth[d] > 0) accPairs.push(["طقم مجرى درج " + d + " سم", acc.runnersByDepth[d] + " طقم"]);
+      });
+      if (acc.legs > 0) accPairs.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
+      if (acc.handles > 0) accPairs.push(["مقابض", acc.handles + " مقبض"]);
+      if (acc.shelfPins > 0) accPairs.push(["دعامات أرفف", acc.shelfPins + " دعامة"]);
+      if (acc.rods > 0) accPairs.push(["مواسير شماعة", acc.rods + " ماسورة"]);
+      if (acc.sinkProtectorCm > 0) accPairs.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
+      if (accPairs.length) {
+        appendTable(pager, {
+          title: "الإكسسوارات والخردوات المطلوبة",
+          cls: "pp-acc-table",
+          headers: ["البند", "الكمية المطلوبة"],
+          widths: ["65%", "35%"],
+          rows: accPairs.map(([k, v]) => ({ h: 6.6, html: "<tr><td><b>" + esc(k) + "</b></td><td class=\"pp-c\">" + esc(v) + "</td></tr>" }))
+        }, "الإكسسوارات — تكملة");
+      }
+    }
+
     // دليل الألواح: صف لكل لوح
     if (t.totalSheets > 0) appendTable(pager, sheetIndexRows(plan), "دليل الألواح — تكملة");
 
@@ -501,9 +562,10 @@
   function cutTableSpec(sheet, tone) {
     const rows = sheet.items.map((p, ii) => {
       const notes = [];
-      if (p.edge) notes.push("شريط: " + sideNames(rotateSides(p.edge, p.rot)));
+      if (p.edge) notes.push((p.edgeType === "body" ? "شريط بدن: " : p.edgeType === "door" ? "شريط ضلف: " : "شريط: ") + sideNames(rotateSides(p.edge, p.rot)));
       if (p.groove) notes.push("مفحار: " + sideNames(rotateSides(p.groove, p.rot)));
       if (p.rot) notes.push("مُدوّرة");
+      if (p.note) notes.push(p.note);
       const noteText = notes.join(" · ") || "—";
       const dims = fmt(p.l) + "×" + fmt(p.w) + " سم";
       const cells = [String(ii + 1), p.name, dims, noteText];
@@ -554,12 +616,14 @@
     pager.push(close, 0);
   }
 
-  function buildSheetPages(sheet, gi, si, sheetNo, group, plan, tone, multi) {
+  function buildSheetPages(sheet, gi, si, sheetNo, group, plan, tone, multi, opts) {
+    opts = opts || {};
+    const sheetsOnly = opts.mode === "sheets_only";
     const seq = P.sequenceForSheet(sheet);
     const an = P.analyzeSheet(sheet, group);
     const board = buildBoardSvg(sheet, group, plan, tone);
     const head = sheetHeadHtml(sheetNo, sheet, gi, si, group, multi, seq);
-    const boardWrap = '<div class="pp-board-wrap" style="height:' + (board.heightMm + 5).toFixed(2) + 'mm">' + board.svg + "</div>";
+    const boardWrap = '<div class="pp-board-wrap" style="height:' + (board.heightMm + (sheetsOnly ? 1 : 5)).toFixed(2) + 'mm">' + board.svg + "</div>";
     const legend = '<div class="pp-legend"><span><i class="pp-lg pp-lg-piece"></i>قطعة موزعة</span>'
       + '<span><i class="pp-lg pp-lg-edge"></i>شريط حرف</span>'
       + '<span><i class="pp-lg pp-lg-groove"></i>مفحار ظهر</span>'
@@ -567,6 +631,12 @@
       + '<span>الأرقام على اللوح = ترتيب القطع في قائمة القص</span></div>';
     const stats = sheetStatsHtml(sheet, group, seq, an);
     const firstUsed = 14 + 2 + (board.heightMm + 5) + 8 + 13; // هيدر + مخطط + ليجند + إحصائيات (تقديري)
+    if (sheetsOnly) {
+      return {
+        h: Math.ceil(board.heightMm + 38),
+        html: '<div class="pp-sheet-only-block">' + head + boardWrap + stats + legend + "</div>"
+      };
+    }
     const pager = new Pager([head, boardWrap, stats, legend], firstUsed);
     const cont = contHead("لوح " + sheetNo + (multi ? " — " + esc(group.name) : "") + " · تكملة");
 
@@ -604,13 +674,14 @@
         const idx = p + i + 1;
         let meta = "";
         if (r.mat) meta += '<div class="pp-label-row"><span>الخامة</span><b>' + esc(r.mat) + "</b></div>";
-        if (r.edge) meta += '<div class="pp-label-row pp-label-edge"><span>شريط حرف</span><b>' + esc(sideNames(r.edge)) + "</b></div>";
+        if (r.edge) meta += '<div class="pp-label-row pp-label-edge"><span>' + (r.edgeType === "door" ? "شريط ضلف" : r.edgeType === "body" ? "شريط بدن" : "شريط حرف") + "</span><b>" + esc(sideNames(r.edge)) + "</b></div>";
         if (r.groove) {
           const gd = isFinite(grooveDist) ? fmt(grooveDist) + " سم" : "—";
           const gt = isFinite(grooveThickMm) ? fmt(grooveThickMm) + " مم" : "—";
           meta += '<div class="pp-label-row pp-label-groove"><span>مفحار ظهر (' + esc(sideNames(r.groove)) + ")</span><b>بعد "
             + gd + " · تخانة " + gt + "</b></div>";
         }
+        if (r.note) meta += '<div class="pp-label-row"><span>ملاحظة</span><b>' + esc(r.note) + "</b></div>";
         html += '<div class="pp-label">'
           + '<div class="pp-label-top"><b class="pp-label-name">' + esc(r.name) + "</b>"
           + '<span class="pp-label-seq">' + (r.total > 1 ? iso(r.copy + " / " + r.total) : "قطعة") + " · " + iso("#" + idx) + "</span></div>"
@@ -624,20 +695,53 @@
   }
 
   // ---------------------------------------------------------------------------
-  // تجميع الخطة الكاملة
+  // تجميع الخطة الكاملة أو رسمة الألواح فقط
   // ---------------------------------------------------------------------------
-  function buildPlanHtml(plan) {
+  let lastPrintOpts = { mode: "full", packMultiple: false };
+
+  function buildPlanHtml(plan, opts) {
+    opts = opts || {};
+    const mode = opts.mode === "sheets_only" ? "sheets_only" : "full";
+    const packMultiple = !!opts.packMultiple;
     const t = planTotals(plan);
     const tone = makeTone();
     const multi = plan.groups.length > 1;
-    let html = '';
+    let html = "";
+
+    if (mode === "sheets_only") {
+      const blocks = [];
+      let sheetNo = 0;
+      plan.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => {
+        sheetNo++;
+        blocks.push(buildSheetPages(sh, gi, si, sheetNo, g, plan, tone, multi, { mode: "sheets_only" }));
+      }));
+      if (!blocks.length) {
+        return '<section class="print-page"><p class="pp-note">مفيش ألواح موزعة لطباعتها.</p></section>';
+      }
+      if (!packMultiple) {
+        return blocks.map(b => '<section class="print-page pp-board-page pp-sheets-only-page">' + b.html + "</section>").join("");
+      }
+      const pager = new Pager([], 0);
+      blocks.forEach((b, idx) => {
+        const gap = pager.cur.parts.length ? 8 : 0;
+        if (idx > 0 && pager.cur.used + gap + b.h > PAGE_H) {
+          pager.newPage([], 0);
+          pager.push(b.html, b.h);
+        } else {
+          pager.push(b.html, gap + b.h);
+        }
+      });
+      pager.finish();
+      return pager.html("pp-board-page pp-sheets-only-page");
+    }
+
     const summaryPager = buildSummaryPages(plan, t);
     summaryPager.finish();
     html += summaryPager.html("pp-summary-page");
     let sheetNo = 0;
     plan.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => {
       sheetNo++;
-      html += buildSheetPages(sh, gi, si, sheetNo, g, plan, tone, multi);
+      html += buildSheetPages(sh, gi, si, sheetNo, g, plan, tone, multi, { mode: "full" });
     }));
     return html;
   }
@@ -652,16 +756,17 @@
         const rootEl = document.getElementById("printRoot");
         if (!rootEl || rootEl.innerHTML.trim()) return;
         const plan = ctx.getPlan && ctx.getPlan();
-        if (plan) rootEl.innerHTML = buildPlanHtml(plan);
+        if (plan) rootEl.innerHTML = buildPlanHtml(plan, lastPrintOpts);
       });
     }
   }
 
-  function printPlan() {
+  function printPlan(opts) {
     const plan = ctx.getPlan && ctx.getPlan();
     if (!plan) { alert("احسب التقطيع الأول عشان نجهّز الخطة للطباعة."); return; }
+    lastPrintOpts = opts ? { mode: opts.mode || "full", packMultiple: !!opts.packMultiple } : { mode: "full", packMultiple: false };
     const rootEl = document.getElementById("printRoot");
-    rootEl.innerHTML = buildPlanHtml(plan);
+    rootEl.innerHTML = buildPlanHtml(plan, lastPrintOpts);
     window.print();
   }
 

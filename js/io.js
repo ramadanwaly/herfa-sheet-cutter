@@ -6,6 +6,7 @@
   const U = root.Herfa.utils, UI = root.Herfa.piecesUI;
   const $ = id => document.getElementById(id);
   const GRAIN_NAMES = { auto: "تلقائي", length: "بالطول", width: "بالعرض" };
+  const EDGE_TYPE_NAMES = { "": "", body: "شريط بدن", door: "شريط ضلف" };
   let ctx = {};
   let undoSnapshot = null;
 
@@ -21,16 +22,17 @@
   // التصدير
   // ---------------------------------------------------------------------------
   function buildExport(rows) {
-    let tsv = "اسم القطعة\tالطول (سم)\tالعرض (سم)\tالعدد\tالخامة\tالعرق\tشريط الحرف\tمفحار ظهر\n";
+    let tsv = "اسم القطعة\tالطول (سم)\tالعرض (سم)\tالعدد\tالخامة\tالعرق\tشريط الحرف\tمفحار ظهر\tنوع الشريط\tملاحظات\n";
     rows.forEach(r => {
       tsv += [cell(r.name), r.l, r.w, r.n, cell(r.mat), GRAIN_NAMES[r.grain] || "تلقائي",
-        U.sideNames(r.edge), U.sideNames(r.groove)].join("\t") + "\n";
+        U.sideNames(r.edge), U.sideNames(r.groove), EDGE_TYPE_NAMES[r.edgeType || ""] || "", cell(r.note || "")].join("\t") + "\n";
     });
     const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
-    let csv = "اسم القطعة,الطول (سم),العرض (سم),العدد,الخامة,العرق,شريط الحرف,مفحار ظهر\n";
+    let csv = "اسم القطعة,الطول (سم),العرض (سم),العدد,الخامة,العرق,شريط الحرف,مفحار ظهر,نوع الشريط,ملاحظات\n";
     rows.forEach(r => {
       csv += [esc(r.name), r.l, r.w, r.n, esc(r.mat),
-        esc(GRAIN_NAMES[r.grain] || "تلقائي"), esc(U.sideNames(r.edge)), esc(U.sideNames(r.groove))].join(",") + "\n";
+        esc(GRAIN_NAMES[r.grain] || "تلقائي"), esc(U.sideNames(r.edge)), esc(U.sideNames(r.groove)),
+        esc(EDGE_TYPE_NAMES[r.edgeType || ""] || ""), esc(r.note || "")].join(",") + "\n";
     });
     return { tsv, csv };
   }
@@ -134,8 +136,12 @@
       if (errs.length) { rejected.push("السطر " + (li + 1) + " («" + name + "»): " + errs.join("، ")); return; }
       const grainRaw = (cells[5] || "").trim();
       const grain = { "بالطول": "length", "بالعرض": "width", length: "length", width: "width", auto: "auto" }[grainRaw] || "auto";
+      const etRaw = (cells[8] || "").trim();
+      const edgeType = (etRaw === "body" || etRaw.includes("بدن")) ? "body"
+        : (etRaw === "door" || etRaw.includes("ضلف")) ? "door" : "";
+      const note = (cells[9] || "").trim();
       parsed.push([name, l, w, n, (cells[4] || "").trim(), grain,
-        U.parseSides(cells[6]), U.parseSides(cells[7])]);
+        U.parseSides(cells[6]), U.parseSides(cells[7]), edgeType, "", note]);
     });
     return { parsed, rejected, total };
   }
@@ -153,8 +159,9 @@
     if (!confirm(report)) return;
     undoSnapshot = UI.snapshotRows();
     UI.clearRows();
-    parsed.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true));
+    parsed.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
     UI.syncMaterialSettings();
+    if (root.Herfa.unitsUI) root.Herfa.unitsUI.updateTabBadges();
     $("undoBtn").hidden = false;
     $("importBox").hidden = true;
     $("importText").value = "";

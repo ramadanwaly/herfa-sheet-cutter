@@ -5,16 +5,18 @@
 (function (root, factory) {
   const U = (root.Herfa && root.Herfa.utils) || (typeof require === "function" ? require("./utils.js") : null);
   const P = (root.Herfa && root.Herfa.packing) || (typeof require === "function" ? require("./packing.js") : null);
-  const api = factory(U, P);
+  const UE = (root.Herfa && root.Herfa.unitsEngine) || (typeof require === "function" ? require("./units-engine.js") : null);
+  const api = factory(U, P, UE);
   root.Herfa = root.Herfa || {};
   root.Herfa.validation = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (U, P) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (U, P, UE) {
   "use strict";
   const { num, isPosInt, fmt, isSides, normSides, parseSides } = U;
 
   const GRAINS = ["auto", "length", "width"];
-  const PROJECT_VERSION = 3;
+  const EDGE_TYPES = ["", "body", "door"];
+  const PROJECT_VERSION = 4;
   const DEFAULT_PIECES = [
     ["جنب", 80, 55, 2, "", "auto", "", "t"],
     ["قاعدة", 76, 55, 1, "", "auto", "", "t"],
@@ -131,7 +133,10 @@
     const q = String(r[3] == null ? "" : r[3]).trim();
     const mat = String(r[4] == null ? "" : r[4]).trim();
     const grain = r[5], edge = String(r[6] == null ? "" : r[6]).trim(), groove = String(r[7] == null ? "" : r[7]).trim();
-    return !name && !l && !w && !mat && !edge && !groove && (!q || num(q) === 1)
+    const edgeType = String(r[8] == null ? "" : r[8]).trim();
+    const unitId = String(r[9] == null ? "" : r[9]).trim();
+    const note = String(r[10] == null ? "" : r[10]).trim();
+    return !name && !l && !w && !mat && !edge && !groove && !edgeType && !unitId && !note && (!q || num(q) === 1)
       && (grain === undefined || grain === null || grain === "" || grain === "auto");
   }
 
@@ -139,11 +144,15 @@
   function expandRows(rows) {
     const map = new Map();
     rows.forEach((r, ri) => {
-      const [name, l, w, n, mat, grain, edge, groove] = r;
+      const [name, l, w, n, mat, grain, edge, groove, edgeType, unitId, note] = r;
       const key = mat || "بدون خامة";
       if (!map.has(key)) map.set(key, []);
       for (let k = 0; k < n; k++) {
-        map.get(key).push({ id: "p" + (ri + 1) + "-" + (k + 1), name, l, w, grain, edge, groove });
+        map.get(key).push({
+          id: "p" + (ri + 1) + "-" + (k + 1),
+          name, l, w, grain, edge, groove,
+          edgeType: edgeType || "", unitId: unitId || "", note: note || ""
+        });
       }
     });
     return [...map.entries()].map(([name, pieces]) => ({ name, pieces }));
@@ -304,7 +313,16 @@
         if (!isSides(r[7])) return { error: "الصف " + (i + 1) + " («" + name + "»): مفحار الظهر غير صالح." };
         groove = r[7];
       }
-      rows.push([name, l, w, n, String(r[4] == null ? "" : r[4]).trim(), grain, edge, groove]);
+      let edgeType = "", unitId = "", note = "";
+      if (r[8] !== undefined && r[8] !== null && r[8] !== "") {
+        if (!EDGE_TYPES.includes(r[8])) return { error: "الصف " + (i + 1) + " («" + name + "»): نوع شريط الحرف غير صالح." };
+        edgeType = r[8];
+      }
+      if (r[9] !== undefined && r[9] !== null) unitId = String(r[9]).trim();
+      if (r[10] !== undefined && r[10] !== null) note = String(r[10]).trim();
+      const row = [name, l, w, n, String(r[4] == null ? "" : r[4]).trim(), grain, edge, groove];
+      if (edgeType || unitId || note) row.push(edgeType, unitId, note);
+      rows.push(row);
     }
     const raw = {
       sheetL: p.sheetL, sheetW: p.sheetW,
@@ -322,13 +340,33 @@
     const expected = expandRows(rows);
     const profiles = Object.create(null);
     expected.forEach(g => { profiles[g.name] = parseMaterialProfile(g.name, materialSettings[g.name], s).profile; });
+    const rawWorkshop = p.workshop;
+    if (rawWorkshop !== undefined && rawWorkshop !== null && (typeof rawWorkshop !== "object" || Array.isArray(rawWorkshop))) {
+      return { error: "إعدادات الورشة في الملف تالفة." };
+    }
+    const workshop = UE ? UE.normalizeWorkshop(rawWorkshop) : (rawWorkshop || {});
+    if (p.units !== undefined && p.units !== null && !Array.isArray(p.units)) {
+      return { error: "قائمة الوحدات في الملف تالفة." };
+    }
+    const units = [];
+    if (Array.isArray(p.units)) {
+      for (let ui = 0; ui < p.units.length; ui++) {
+        const u = p.units[ui];
+        if (!u || typeof u !== "object" || Array.isArray(u)) {
+          return { error: "الوحدة رقم " + (ui + 1) + " في الملف تالفة." };
+        }
+        units.push(UE ? UE.normalizeUnit(u, workshop) : u);
+      }
+    }
+
     const project = {
       name: (typeof p.name === "string" && p.name.trim()) ? p.name : "شغلانة",
       sheetL: String(raw.sheetL), sheetW: String(raw.sheetW),
       kerf: String(raw.kerf), trim: String(raw.trim),
       price: String(raw.price), direction: String(raw.direction),
       grooveDist: String(raw.grooveDist), grooveThick: String(raw.grooveThick),
-      materialSettings, rows, manual: !!p.manual
+      materialSettings, rows, manual: !!p.manual,
+      workshop, units, showAccessories: !!p.showAccessories
     };
     if (p.manualPlan !== undefined && p.manualPlan !== null) {
       const groups = sanitizeManualGroups(p.manualPlan);
@@ -341,7 +379,7 @@
   }
 
   return {
-    GRAINS, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
+    GRAINS, EDGE_TYPES, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
     parseSettings, parseMaterialProfile, validateMaterialSettings, materialSettingText,
     rowIsEmpty, expandRows, sanitizeManualGroups, validateManualGroups, validateProject
   };

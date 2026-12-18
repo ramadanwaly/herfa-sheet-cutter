@@ -1,0 +1,824 @@
+/* حاسبة تقطيع الألواح — حرفة
+ * units-ui.js: واجهة مصمم الوحدات، إعدادات الورشة، المعاينة 2D، ومزامنة القطع مع جدول التقطيع.
+ */
+(function (root) {
+  "use strict";
+  const U = root.Herfa.utils;
+  const UE = root.Herfa.unitsEngine;
+  const UI = root.Herfa.piecesUI;
+  const Store = root.Herfa.storage;
+  const $ = id => document.getElementById(id);
+
+  let ctx = {};
+  let WORKSHOP = UE.normalizeWorkshop(UE.DEFAULT_WORKSHOP);
+  let UNITS = [];
+  let activeCategory = "all";
+  let editingId = null;
+  let draft = makeInitialDraft("base_cabinet");
+  let nextUnitSeq = 1;
+  let showAccessories = true;
+
+  function makeInitialDraft(type) {
+    const meta = UE.UNIT_CATALOG[type] || UE.UNIT_CATALOG.base_cabinet;
+    const countOfType = UNITS.filter(u => u.type === type).length + 1;
+    return UE.normalizeUnit({
+      ...meta.defaults,
+      type,
+      name: meta.defaultName + " " + countOfType,
+      qty: 1
+    }, WORKSHOP);
+  }
+
+  function nextId() {
+    let id;
+    const used = new Set(UNITS.map(u => u.id));
+    do { id = "u" + (nextUnitSeq++); } while (used.has(id));
+    return id;
+  }
+
+  function readGlobalSettingsSafe() {
+    if (ctx.getSettingsRaw) {
+      const raw = ctx.getSettingsRaw();
+      return {
+        grooveDist: U.num(raw.grooveDist),
+        grooveThick: U.num(raw.grooveThick)
+      };
+    }
+    const gd = $("grooveDist"), gt = $("grooveThick");
+    return {
+      grooveDist: gd ? U.num(gd.value) : 1,
+      grooveThick: gt ? U.num(gt.value) : 6
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // التبويبات وشارة العدد
+  // ---------------------------------------------------------------------------
+  function switchTab(tab) {
+    const isUnits = tab === "units";
+    const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
+    const uPanel = $("unitsTabPanel"), pPanel = $("piecesTabPanel");
+    if (uBtn) { uBtn.classList.toggle("is-active", isUnits); uBtn.setAttribute("aria-selected", isUnits ? "true" : "false"); }
+    if (pBtn) { pBtn.classList.toggle("is-active", !isUnits); pBtn.setAttribute("aria-selected", !isUnits ? "true" : "false"); }
+    if (uPanel) uPanel.hidden = !isUnits;
+    if (pPanel) pPanel.hidden = isUnits;
+  }
+
+  function updateTabBadges() {
+    const uBadge = $("tabUnitsCount");
+    if (uBadge) uBadge.textContent = String(UNITS.length);
+    const pBadge = $("tabPiecesCount");
+    if (pBadge) {
+      const count = document.querySelectorAll("#piecesBody .piece-row").length;
+      pBadge.textContent = String(count);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // حقول المحرر الديناميكية
+  // ---------------------------------------------------------------------------
+  function fieldNumber(name, label, val, attrs) {
+    attrs = attrs || "";
+    return '<div class="field"><label for="uf_' + name + '">' + label + "</label>"
+      + '<input id="uf_' + name + '" data-uf="' + name + '" type="text" inputmode="decimal" value="' + U.esc(val === undefined || val === null ? "" : val) + '" ' + attrs + ' autocomplete="off"></div>';
+  }
+
+  function fieldSelect(name, label, val, options) {
+    const opts = options.map(([v, t]) => '<option value="' + U.esc(v) + '"' + (String(val) === String(v) ? " selected" : "") + ">" + U.esc(t) + "</option>").join("");
+    return '<div class="field"><label for="uf_' + name + '">' + label + "</label>"
+      + '<select id="uf_' + name + '" data-uf="' + name + '">' + opts + "</select></div>";
+  }
+
+  function populateTypeSelect() {
+    const sel = $("uf_type");
+    if (!sel) return;
+    const prev = draft.type;
+    const entries = Object.values(UE.UNIT_CATALOG).filter(m => activeCategory === "all" || m.category === activeCategory);
+    sel.innerHTML = entries.map(m => '<option value="' + m.id + '">' + U.esc(m.label) + "</option>").join("");
+    if (entries.some(m => m.id === prev)) sel.value = prev;
+    else if (entries.length) {
+      draft = makeInitialDraft(entries[0].id);
+      sel.value = draft.type;
+    }
+  }
+
+  function renderDrawerFields(u) {
+    const isCustom = u.drawerMode === "custom";
+    const isRunnerCustom = u.runnerPreset === "custom";
+    const isDepthCustom = u.drawerBoxDMode === "custom";
+    const isHCustom = u.drawerBoxHMode === "custom";
+    let html = "";
+    if (u.type === "chest_komod") {
+      html += fieldNumber("openShelfH", "فتحة رف مفتوح أعلى الأدراج <small>سم (0 = بدون)</small>", u.openShelfH);
+    }
+    html += fieldNumber("drawerCount", "عدد الأدراج", u.drawerCount);
+    html += fieldSelect("drawerMode", "ارتفاع وشوش الأدراج", u.drawerMode, [
+      ["equal", "أدراج متساوية"],
+      ["custom", "مقاسات مخصصة لكل درج"]
+    ]);
+    if (isCustom) {
+      html += '<div class="field field-span-2"><label for="uf_customHeights">ارتفاع كل وش درج بالترتيب <small>سم مفصولة بفاصلة</small></label>'
+        + '<input id="uf_customHeights" data-uf="customHeights" type="text" value="' + U.esc(u.customHeights) + '" placeholder="مثال: 16, 28, 28" autocomplete="off"></div>';
+    }
+    html += fieldSelect("runnerPreset", "نوع وخصم مجرى الدرج", u.runnerPreset, [
+      ["workshop", "افتراضي الورشة (" + WORKSHOP.drawerRunnerDeductionMm + " مم)"],
+      ["telescopic", "تلسكوبي جانبي (خصم 26 مم)"],
+      ["tandem", "مخفي تندم (خصم 10 مم)"],
+      ["custom", "خصم مخصص بالمللي"]
+    ]);
+    if (isRunnerCustom) {
+      html += fieldNumber("runnerDeductionMm", "إجمالي خصم المجرى <small>مم</small>", u.runnerDeductionMm || WORKSHOP.drawerRunnerDeductionMm);
+    }
+    html += fieldSelect("drawerBoxDMode", "عمق صندوق الدرج", u.drawerBoxDMode, [
+      ["auto", "تلقائي حسب العمق"],
+      ["30", "30 سم"], ["35", "35 سم"], ["40", "40 سم"], ["45", "45 سم"], ["50", "50 سم"], ["55", "55 سم"],
+      ["custom", "عمق مخصص (سم)"]
+    ]);
+    if (isDepthCustom) {
+      html += fieldNumber("drawerBoxD", "عمق صندوق الدرج <small>سم</small>", u.drawerBoxD || 45);
+    }
+    if (u.drawerBoxHMode !== undefined) {
+      html += fieldSelect("drawerBoxHMode", "ارتفاع صندوق الدرج", u.drawerBoxHMode, [
+        ["auto", "تلقائي (وش الدرج − " + WORKSHOP.drawerBoxHeightClearance + " سم)"],
+        ["custom", "ارتفاع مخصص (سم)"]
+      ]);
+      if (isHCustom) {
+        html += fieldNumber("drawerBoxH", "ارتفاع صندوق الدرج <small>سم</small>", u.drawerBoxH || 14);
+      }
+    }
+    html += fieldSelect("drawerBottomMode", "تركيب قاع الدرج", u.drawerBottomMode, [
+      ["groove", "بمفحار داخل الصندوق"],
+      ["flush", "لطش من الأسفل"]
+    ]);
+    return html;
+  }
+
+  function renderUnitForm() {
+    const u = draft;
+    populateTypeSelect();
+    $("uf_name").value = u.name;
+    $("uf_qty").value = u.qty;
+    $("uf_w").value = u.w;
+    $("uf_h").value = u.h;
+    $("uf_d").value = u.d;
+    $("uf_heightMode").value = u.heightMode;
+    $("uf_legHeight").value = u.legHeight === "" ? "" : u.legHeight;
+    $("uf_legHeight").placeholder = String(WORKSHOP.legHeight);
+    $("uf_legField").hidden = u.heightMode !== "total";
+    $("uf_depthMode").value = u.depthMode;
+
+    // خيارات متقدمة
+    $("uf_assembly").value = u.assembly;
+    $("uf_topType").value = u.topType;
+    $("uf_topType").disabled = u.assembly !== "base";
+    $("uf_stretcherW").value = u.stretcherW === "" ? "" : u.stretcherW;
+    $("uf_stretcherW").placeholder = String(WORKSHOP.stretcherW);
+    $("uf_stretcherField").hidden = !(u.assembly === "base" && u.topType === "stretchers");
+    $("uf_backMode").value = u.backMode;
+    $("uf_sideEdgeMode").value = u.sideEdgeMode;
+    $("uf_matBody").value = u.matBody;
+    $("uf_matBody").placeholder = WORKSHOP.matBody;
+    $("uf_matDoor").value = u.matDoor;
+    $("uf_matDoor").placeholder = WORKSHOP.matDoor;
+    $("uf_matBack").value = u.matBack;
+    $("uf_matBack").placeholder = WORKSHOP.matBack;
+
+    // الحقول الخاصة بكل نوع وحدة
+    let spec = "";
+    switch (u.type) {
+      case "base_cabinet":
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "upper_cabinet":
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldSelect("doorType", "نوع الضلف", u.doorType, [
+          ["hinged", "ضلف مفصلية عادية"],
+          ["flip", "ضلف قلاب أفقي"]
+        ]);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "sink_cabinet":
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        if (u.backMode === "partial") {
+          spec += fieldNumber("partialBackH", "ارتفاع الضهر النصفي <small>سم</small>", u.partialBackH);
+        }
+        break;
+      case "drawer_unit":
+      case "chest_komod":
+        spec += renderDrawerFields(u);
+        break;
+      case "oven_unit":
+        spec += fieldNumber("ovenOpeningH", "ارتفاع فتحة الفرن <small>سم</small>", u.ovenOpeningH);
+        spec += fieldSelect("runnerPreset", "مجرى الدرج السفلي", u.runnerPreset, [
+          ["workshop", "افتراضي الورشة (" + WORKSHOP.drawerRunnerDeductionMm + " مم)"],
+          ["telescopic", "تلسكوبي (26 مم)"],
+          ["tandem", "مخفي تندم (10 مم)"],
+          ["custom", "مخصص"]
+        ]);
+        if (u.runnerPreset === "custom") {
+          spec += fieldNumber("runnerDeductionMm", "خصم المجرى <small>مم</small>", u.runnerDeductionMm || WORKSHOP.drawerRunnerDeductionMm);
+        }
+        spec += fieldSelect("drawerBoxDMode", "عمق صندوق الدرج", u.drawerBoxDMode, [
+          ["auto", "تلقائي حسب العمق"], ["35", "35 سم"], ["40", "40 سم"], ["45", "45 سم"], ["50", "50 سم"], ["custom", "مخصص"]
+        ]);
+        if (u.drawerBoxDMode === "custom") spec += fieldNumber("drawerBoxD", "عمق الدرج <small>سم</small>", u.drawerBoxD || 45);
+        break;
+      case "tall_cabinet":
+        spec += fieldSelect("tallLayout", "تقسيم الدولاب الطولي", u.tallLayout, [
+          ["pantry", "بانتري تخزين (سفلي + علوي)"],
+          ["oven_tall", "دولاب فرن وميكروويف"],
+          ["fridge", "وحدة فوق الثلاجة"]
+        ]);
+        spec += fieldNumber("doors", "عدد الضلف بالعرض", u.doors);
+        if (u.tallLayout === "fridge") {
+          spec += fieldNumber("fridgeH", "ارتفاع مكان الثلاجة <small>سم</small>", u.fridgeH);
+        } else if (u.tallLayout === "oven_tall") {
+          spec += fieldNumber("lowerH", "ارتفاع الجزء السفلي <small>سم</small>", u.lowerH);
+          spec += fieldNumber("ovenH", "ارتفاع فتحة الفرن <small>سم</small>", u.ovenH);
+          spec += fieldNumber("microH", "فتحة الميكروويف <small>سم (0 = بدون)</small>", u.microH);
+          spec += fieldNumber("shelvesLower", "أرفف سفلي", u.shelvesLower);
+          spec += fieldNumber("shelvesUpper", "أرفف علوي", u.shelvesUpper);
+        } else {
+          spec += fieldNumber("lowerH", "ارتفاع الجزء السفلي <small>سم</small>", u.lowerH);
+          spec += fieldNumber("shelvesLower", "أرفف سفلي", u.shelvesLower);
+          spec += fieldNumber("shelvesUpper", "أرفف علوي", u.shelvesUpper);
+        }
+        break;
+      case "corner_l":
+        spec += fieldNumber("wLeft", "العرض الشمال <small>سم</small>", u.wLeft);
+        spec += fieldNumber("dLeft", "العمق الشمال <small>سم</small>", u.dLeft);
+        spec += fieldNumber("doors", "عدد ضلف الزاوية (1 أو 2)", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "corner_blind":
+        spec += fieldNumber("blindW", "عرض السُدّة الميتة <small>سم</small>", u.blindW);
+        spec += fieldNumber("fillerW", "عرض الفيلر <small>سم</small>", u.fillerW);
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "wardrobe":
+        spec += fieldNumber("baysCount", "عدد الأقسام الرأسية", u.baysCount);
+        spec += fieldSelect("doorType", "نوع الضلف", u.doorType, [
+          ["hinged", "ضلف مفصلية"],
+          ["sliding", "ضلف جرار"]
+        ]);
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelvesPerBay", "أرفف لكل قسم", u.shelvesPerBay);
+        spec += fieldNumber("rodsCount", "عدد مواسير الشماعة", u.rodsCount);
+        spec += fieldNumber("internalDrawers", "أدراج داخلية", u.internalDrawers);
+        if (u.internalDrawers > 0) {
+          spec += fieldSelect("runnerPreset", "مجرى الأدراج الداخلية", u.runnerPreset, [
+            ["workshop", "افتراضي الورشة (" + WORKSHOP.drawerRunnerDeductionMm + " مم)"],
+            ["telescopic", "تلسكوبي (26 مم)"],
+            ["tandem", "مخفي تندم (10 مم)"],
+            ["custom", "مخصص"]
+          ]);
+          if (u.runnerPreset === "custom") {
+            spec += fieldNumber("runnerDeductionMm", "خصم المجرى <small>مم</small>", u.runnerDeductionMm || WORKSHOP.drawerRunnerDeductionMm);
+          }
+        }
+        break;
+      case "bookcase_tv":
+        spec += fieldNumber("baysCount", "عدد الأقسام الرأسية", u.baysCount);
+        spec += fieldNumber("shelvesPerBay", "أرفف لكل قسم", u.shelvesPerBay);
+        spec += fieldNumber("bottomDoors", "عدد الضلف", u.bottomDoors);
+        spec += fieldNumber("bottomDrawers", "عدد الأدراج", u.bottomDrawers);
+        break;
+    }
+    $("unitSpecificFields").innerHTML = spec;
+
+    // أزرار الحفظ/التعديل
+    const titleEl = $("unitEditorTitle");
+    const saveBtn = $("saveUnitBtn");
+    const cancelBtn = $("cancelUnitBtn");
+    if (editingId) {
+      if (titleEl) titleEl.textContent = "تعديل الوحدة: " + u.name;
+      if (saveBtn) saveBtn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>حفظ تعديل الوحدة';
+      if (cancelBtn) cancelBtn.hidden = false;
+    } else {
+      if (titleEl) titleEl.textContent = "إضافة وحدة جديدة";
+      if (saveBtn) saveBtn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>إضافة الوحدة للمشروع';
+      if (cancelBtn) cancelBtn.hidden = true;
+    }
+
+    renderUnitPreview();
+  }
+
+  function readDraftFromDom() {
+    const raw = { ...draft };
+    raw.type = $("uf_type").value;
+    raw.name = $("uf_name").value;
+    raw.qty = $("uf_qty").value;
+    raw.w = $("uf_w").value;
+    raw.h = $("uf_h").value;
+    raw.d = $("uf_d").value;
+    raw.heightMode = $("uf_heightMode").value;
+    raw.legHeight = $("uf_legHeight").value;
+    raw.depthMode = $("uf_depthMode").value;
+    raw.assembly = $("uf_assembly").value;
+    raw.topType = $("uf_topType").value;
+    raw.stretcherW = $("uf_stretcherW").value;
+    raw.backMode = $("uf_backMode").value;
+    raw.sideEdgeMode = $("uf_sideEdgeMode").value;
+    raw.matBody = $("uf_matBody").value;
+    raw.matDoor = $("uf_matDoor").value;
+    raw.matBack = $("uf_matBack").value;
+    document.querySelectorAll("#unitSpecificFields [data-uf]").forEach(el => {
+      raw[el.dataset.uf] = el.value;
+    });
+    return UE.normalizeUnit(raw, WORKSHOP);
+  }
+
+  // ---------------------------------------------------------------------------
+  // معاينة الوحدة الحالية (SVG + قائمة القطع)
+  // ---------------------------------------------------------------------------
+  function renderUnitPreview() {
+    const gs = readGlobalSettingsSafe();
+    const res = UE.generateUnitPieces(draft, WORKSHOP, gs);
+
+    const alertsEl = $("unitPreviewAlerts");
+    let alertHtml = "";
+    if (res.errors.length) {
+      alertHtml += '<div class="unit-alert unit-alert-err">' + res.errors.map(U.esc).join("<br>") + "</div>";
+    }
+    if (res.warnings.length) {
+      const needGrooveSync = res.warnings.some(w => w.includes("تخانة المفحار"));
+      alertHtml += '<div class="unit-alert unit-alert-warn">' + res.warnings.map(U.esc).join("<br>")
+        + (needGrooveSync ? ' <button type="button" class="btn btn-quiet btn-xs" data-unit-action="sync-groove">اضبط تخانة المفحار لـ ' + WORKSHOP.tBackMm + ' مم</button>' : "")
+        + "</div>";
+    }
+    if (alertsEl) alertsEl.innerHTML = alertHtml;
+
+    const svgEl = $("unitPreviewSvg");
+    if (svgEl) svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+
+    const kpisEl = $("unitPreviewKpis");
+    const piecesEl = $("unitPreviewPieces");
+    if (!res.pieces.length) {
+      if (kpisEl) kpisEl.innerHTML = "";
+      if (piecesEl) piecesEl.innerHTML = '<p class="muted">لا توجد قطع صالحة للمعاينة.</p>';
+      return;
+    }
+
+    const totalCount = res.pieces.reduce((s, p) => s + p.n, 0);
+    const totalArea = res.pieces.reduce((s, p) => s + p.l * p.w * p.n, 0);
+    const edges = U.edgeMetersByType(res.pieces);
+
+    if (kpisEl) {
+      kpisEl.innerHTML = '<span class="pill">' + totalCount + " قطعة</span>"
+        + '<span class="pill">' + U.m2(totalArea) + " م²</span>"
+        + (edges.body > 0 ? '<span class="pill pill-amber">شريط بدن: ' + edges.body.toFixed(2) + " م</span>" : "")
+        + (edges.door > 0 ? '<span class="pill pill-wood">شريط ضلف: ' + edges.door.toFixed(2) + " م</span>" : "")
+        + (res.accessories.hinges > 0 ? '<span class="pill">مفصلات: ' + res.accessories.hinges + "</span>" : "")
+        + (res.accessories.runners.length > 0 ? '<span class="pill">مجاري: ' + res.accessories.runners.reduce((s, r) => s + r.count, 0) + " طقم</span>" : "");
+    }
+
+    if (piecesEl) {
+      piecesEl.innerHTML = '<table class="unit-mini-table"><thead><tr><th>القطعة</th><th>المقاس (سم)</th><th>العدد</th><th>الخامة</th><th>الحواف / الملاحظات</th></tr></thead><tbody>'
+        + res.pieces.map(p => {
+          const tags = [];
+          if (p.edge) tags.push((p.edgeType === "door" ? "شريط ضلف: " : "شريط: ") + U.sideNames(p.edge));
+          if (p.groove) tags.push("مفحار: " + U.sideNames(p.groove));
+          if (p.note) tags.push(p.note);
+          return "<tr><td><b>" + U.esc(p.name) + '</b></td><td dir="ltr" class="tabular">'
+            + U.fmt(p.l) + " × " + U.fmt(p.w) + '</td><td class="tabular">' + p.n + "</td><td>"
+            + U.esc(p.mat) + "</td><td>" + U.esc(tags.join(" · ") || "—") + "</td></tr>";
+        }).join("") + "</tbody></table>";
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // قائمة وحدات المشروع والمزامنة مع جدول القطع
+  // ---------------------------------------------------------------------------
+  function renderUnitsList() {
+    const host = $("unitsListContainer");
+    const strip = $("unitsSummaryStrip");
+    if (!host) return;
+    updateTabBadges();
+
+    if (!UNITS.length) {
+      host.innerHTML = '<div class="units-empty">لسه مفيش وحدات مضافة في المشروع. اختار نوع الوحدة واكتب مقاساتها تحت واضغط <b>«إضافة الوحدة للمشروع»</b>، وهيتولّد جدول القطع وحساب الخامات والإكسسوارات أوتوماتيك.</div>';
+      if (strip) strip.hidden = true;
+      return;
+    }
+
+    const gs = readGlobalSettingsSafe();
+    const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+    let totalPieces = 0;
+    const cards = UNITS.map((u, idx) => {
+      const res = all.unitResults[idx];
+      const count = res.pieces.reduce((s, p) => s + p.n, 0);
+      totalPieces += count;
+      const meta = UE.UNIT_CATALOG[u.type] || {};
+      const dimsLabel = u.type === "corner_l"
+        ? U.fmt(u.w) + "×" + U.fmt(u.wLeft) + " × ارتفاع " + U.fmt(res.dim.netH)
+        : U.fmt(u.w) + " × " + U.fmt(res.dim.netH) + " × " + U.fmt(res.dim.netD);
+      const isEditing = editingId === u.id;
+      return '<article class="unit-card' + (isEditing ? " is-editing" : "") + '" data-uid="' + U.esc(u.id) + '">'
+        + '<div class="unit-card-main">'
+        + '<div class="unit-card-head"><span class="unit-badge">ع' + (idx + 1) + "</span>"
+        + "<strong>" + U.esc(u.name) + "</strong>"
+        + (u.qty > 1 ? '<span class="pill pill-amber">×' + u.qty + "</span>" : "")
+        + '<span class="unit-type-tag">' + U.esc(meta.short || meta.label || u.type) + "</span>"
+        + "</div>"
+        + '<div class="unit-card-meta"><span dir="ltr">' + dimsLabel + " سم</span>"
+        + "<span>" + count + " قطعة</span>"
+        + (u.heightMode === "total" ? "<span>صافي بعد خصم الأرجل</span>" : "")
+        + "</div></div>"
+        + '<div class="unit-card-actions">'
+        + '<button type="button" class="btn btn-soft btn-sm" data-unit-item="edit">تعديل</button>'
+        + '<button type="button" class="btn btn-quiet btn-sm" data-unit-item="duplicate" title="تكرار الوحدة">تكرار</button>'
+        + '<button type="button" class="btn btn-icon btn-quiet btn-sm danger" data-unit-item="delete" title="حذف الوحدة" aria-label="حذف الوحدة"><svg class="icon"><use href="#i-trash"/></svg></button>'
+        + "</div></article>";
+    }).join("");
+
+    host.innerHTML = '<div class="units-grid">' + cards + "</div>";
+
+    if (strip) {
+      const fakeRows = all.rows.map(r => ({ l: r[1], w: r[2], n: r[3], edge: r[6], edgeType: r[8] }));
+      const em = U.edgeMetersByType(fakeRows);
+      strip.hidden = false;
+      strip.innerHTML = '<span class="pill pill-wood">' + UNITS.length + " وحدة</span>"
+        + '<span class="pill">' + totalPieces + " قطعة مولّدة</span>"
+        + (em.body > 0 ? '<span class="pill pill-amber">' + U.esc(WORKSHOP.bodyEdgeLabel) + ": <b>" + em.body.toFixed(2) + " م</b></span>" : "")
+        + (em.door > 0 ? '<span class="pill pill-wood">' + U.esc(WORKSHOP.doorEdgeLabel) + ": <b>" + em.door.toFixed(2) + " م</b></span>" : "");
+    }
+  }
+
+  function syncUnitsToPiecesAndCalc(opts) {
+    opts = opts || {};
+    const gs = readGlobalSettingsSafe();
+    const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+    UI.syncUnitRows(all.rows, { clearAll: opts.clearSamples });
+    renderUnitsList();
+    updateTabBadges();
+    if (ctx.onUnitsChanged) ctx.onUnitsChanged({ recalc: opts.recalc !== false });
+  }
+
+  function saveUnitFromForm() {
+    draft = readDraftFromDom();
+    const gs = readGlobalSettingsSafe();
+    const v = UE.validateUnit(draft, WORKSHOP, gs);
+    if (!v.ok) {
+      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      return;
+    }
+
+    let clearSamples = false;
+    if (!editingId && UNITS.length === 0 && UI.isDefaultSampleTable()) {
+      clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحدتك الجديدة؟");
+    }
+
+    if (editingId) {
+      const idx = UNITS.findIndex(u => u.id === editingId);
+      if (idx >= 0) UNITS[idx] = { ...v.unit, id: editingId };
+      editingId = null;
+      if (ctx.toast) ctx.toast("اتحدّثت الوحدة وتم تحديث جدول التقطيع ✅");
+    } else {
+      const newUnit = { ...v.unit, id: nextId() };
+      UNITS.push(newUnit);
+      if (ctx.toast) ctx.toast("اتضافت «" + newUnit.name + "» إلى المشروع ✅");
+    }
+
+    draft = makeInitialDraft(v.unit.type);
+    renderUnitForm();
+    syncUnitsToPiecesAndCalc({ clearSamples, recalc: true });
+  }
+
+  // ---------------------------------------------------------------------------
+  // نافذة إعدادات الورشة
+  // ---------------------------------------------------------------------------
+  function populateWorkshopDialog() {
+    const ws = WORKSHOP;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+    set("ws_tBodyMm", ws.tBodyMm);
+    set("ws_tDoorMm", ws.tDoorMm);
+    set("ws_backThickPreset", ws.backThickPreset);
+    set("ws_tBackMm", ws.tBackMm);
+    if ($("ws_tBackMmWrap")) $("ws_tBackMmWrap").hidden = ws.backThickPreset !== "custom";
+    set("ws_drawerBottomPreset", ws.drawerBottomPreset);
+    set("ws_tDrawerBottomMm", ws.tDrawerBottomMm);
+    if ($("ws_tDrawerBottomWrap")) $("ws_tDrawerBottomWrap").hidden = ws.drawerBottomPreset !== "custom";
+    set("ws_grooveDepthMm", ws.grooveDepthMm);
+    set("ws_backClearanceMm", ws.backClearanceMm);
+    set("ws_stretcherW", ws.stretcherW);
+    set("ws_legHeight", ws.legHeight);
+    set("ws_doorGapMm", ws.doorGapMm);
+    set("ws_shelfWidthGapMm", ws.shelfWidthGapMm);
+    set("ws_shelfDepthSetback", ws.shelfDepthSetback);
+    set("ws_drawerRunnerPreset", ws.drawerRunnerPreset);
+    set("ws_drawerRunnerDeductionMm", ws.drawerRunnerDeductionMm);
+    if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = ws.drawerRunnerPreset !== "custom";
+    set("ws_drawerBoxBackGap", ws.drawerBoxBackGap);
+    set("ws_drawerBoxHeightClearance", ws.drawerBoxHeightClearance);
+    set("ws_matBody", ws.matBody);
+    set("ws_matDoor", ws.matDoor);
+    set("ws_matBack", ws.matBack);
+    set("ws_bodyEdgeLabel", ws.bodyEdgeLabel);
+    set("ws_doorEdgeLabel", ws.doorEdgeLabel);
+    set("ws_grainMode", ws.grainMode);
+    const tk = $("ws_includeToeKick");
+    if (tk) tk.checked = !!ws.includeToeKick;
+  }
+
+  function readWorkshopFromDialog() {
+    const val = id => ($(id) ? $(id).value : "");
+    const raw = {
+      tBodyMm: val("ws_tBodyMm"),
+      tDoorMm: val("ws_tDoorMm"),
+      backThickPreset: val("ws_backThickPreset"),
+      tBackMm: val("ws_tBackMm"),
+      drawerBottomPreset: val("ws_drawerBottomPreset"),
+      tDrawerBottomMm: val("ws_tDrawerBottomMm"),
+      grooveDepthMm: val("ws_grooveDepthMm"),
+      backClearanceMm: val("ws_backClearanceMm"),
+      stretcherW: val("ws_stretcherW"),
+      legHeight: val("ws_legHeight"),
+      doorGapMm: val("ws_doorGapMm"),
+      shelfWidthGapMm: val("ws_shelfWidthGapMm"),
+      shelfDepthSetback: val("ws_shelfDepthSetback"),
+      drawerRunnerPreset: val("ws_drawerRunnerPreset"),
+      drawerRunnerDeductionMm: val("ws_drawerRunnerDeductionMm"),
+      drawerBoxBackGap: val("ws_drawerBoxBackGap"),
+      drawerBoxHeightClearance: val("ws_drawerBoxHeightClearance"),
+      matBody: val("ws_matBody"),
+      matDoor: val("ws_matDoor"),
+      matBack: val("ws_matBack"),
+      bodyEdgeLabel: val("ws_bodyEdgeLabel"),
+      doorEdgeLabel: val("ws_doorEdgeLabel"),
+      grainMode: val("ws_grainMode"),
+      includeToeKick: $("ws_includeToeKick") ? $("ws_includeToeKick").checked : false
+    };
+    return UE.normalizeWorkshop(raw);
+  }
+
+  function openWorkshopDialog() {
+    populateWorkshopDialog();
+    const dlg = $("workshopDialog");
+    if (dlg && dlg.showModal) dlg.showModal();
+  }
+
+  function closeWorkshopDialog() {
+    const dlg = $("workshopDialog");
+    if (dlg && dlg.open) dlg.close();
+  }
+
+  function applyWorkshop(saveAsDefault) {
+    WORKSHOP = readWorkshopFromDialog();
+    renderUnitForm();
+    if (UNITS.length) syncUnitsToPiecesAndCalc({ recalc: true });
+    else if (ctx.onWorkshopChanged) ctx.onWorkshopChanged();
+    if (saveAsDefault) {
+      const res = Store.saveWorkshopDefaults(WORKSHOP);
+      if (ctx.toast) ctx.toast(res.ok ? "اتحفظت إعدادات الورشة كافتراضي واتطبقت ✅" : res.error);
+    } else if (ctx.toast) {
+      ctx.toast("اتطبقت إعدادات الورشة على الشغلانة ✅");
+    }
+    closeWorkshopDialog();
+  }
+
+  // ---------------------------------------------------------------------------
+  // الحالة العامة للمشروع (حفظ/تحميل/تهيئة)
+  // ---------------------------------------------------------------------------
+  function getState() {
+    return {
+      workshop: JSON.parse(JSON.stringify(WORKSHOP)),
+      units: JSON.parse(JSON.stringify(UNITS)),
+      showAccessories: !!showAccessories
+    };
+  }
+
+  function setState(state, opts) {
+    opts = opts || {};
+    state = state || {};
+    const savedDefaults = Store.getWorkshopDefaults();
+    WORKSHOP = UE.normalizeWorkshop(state.workshop || savedDefaults || UE.DEFAULT_WORKSHOP);
+    UNITS = Array.isArray(state.units) ? state.units.map(u => UE.normalizeUnit(u, WORKSHOP)) : [];
+    showAccessories = state.showAccessories === undefined ? true : !!state.showAccessories;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = showAccessories;
+    nextUnitSeq = UNITS.reduce((m, u) => {
+      const match = /^u(\d+)$/.exec(u.id || "");
+      return match ? Math.max(m, +match[1] + 1) : m;
+    }, 1);
+    editingId = null;
+    draft = makeInitialDraft(draft.type);
+    renderUnitForm();
+    renderUnitsList();
+    if (!opts.keepTab) {
+      switchTab(UNITS.length > 0 ? "units" : "pieces");
+    }
+  }
+
+  function resetToDefaults() {
+    const savedDefaults = Store.getWorkshopDefaults();
+    WORKSHOP = UE.normalizeWorkshop(savedDefaults || UE.DEFAULT_WORKSHOP);
+    UNITS = [];
+    editingId = null;
+    nextUnitSeq = 1;
+    showAccessories = true;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = true;
+    draft = makeInitialDraft("base_cabinet");
+    renderUnitForm();
+    renderUnitsList();
+  }
+
+  function setShowAccessories(val) {
+    showAccessories = !!val;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = showAccessories;
+  }
+
+  function init(context) {
+    ctx = context || {};
+    const savedDefaults = Store.getWorkshopDefaults();
+    if (savedDefaults) WORKSHOP = UE.normalizeWorkshop(savedDefaults);
+    draft = makeInitialDraft("base_cabinet");
+
+    // التبويبات
+    const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
+    if (uBtn) uBtn.addEventListener("click", () => switchTab("units"));
+    if (pBtn) pBtn.addEventListener("click", () => switchTab("pieces"));
+
+    // تصنيفات الوحدات
+    document.querySelectorAll("[data-unit-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.unitCat;
+        document.querySelectorAll("[data-unit-cat]").forEach(b => b.classList.toggle("is-active", b === btn));
+        populateTypeSelect();
+        renderUnitForm();
+      });
+    });
+
+    // مراقبة تغيرات فورم الوحدة للمعاينة الفورية
+    const card = $("unitBuilderCard");
+    if (card) {
+      card.addEventListener("change", e => {
+        if (e.target.id === "uf_type") {
+          const prevId = draft.id;
+          draft = makeInitialDraft(e.target.value);
+          if (editingId) draft.id = prevId;
+          renderUnitForm();
+          return;
+        }
+        draft = readDraftFromDom();
+        if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
+          "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout"].includes(e.target.id)) {
+          renderUnitForm();
+        } else {
+          renderUnitPreview();
+        }
+      });
+      card.addEventListener("input", e => {
+        if (e.target.id === "uf_type") return;
+        draft = readDraftFromDom();
+        renderUnitPreview();
+      });
+      card.addEventListener("click", e => {
+        const act = e.target.closest("[data-unit-action]");
+        if (!act) return;
+        if (act.dataset.unitAction === "sync-groove") {
+          const gt = $("grooveThick");
+          if (gt) {
+            gt.value = String(WORKSHOP.tBackMm);
+            gt.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          renderUnitPreview();
+        }
+      });
+    }
+
+    if ($("saveUnitBtn")) $("saveUnitBtn").addEventListener("click", saveUnitFromForm);
+    if ($("cancelUnitBtn")) $("cancelUnitBtn").addEventListener("click", () => {
+      editingId = null;
+      draft = makeInitialDraft(draft.type);
+      renderUnitForm();
+      renderUnitsList();
+    });
+    if ($("resetUnitFormBtn")) $("resetUnitFormBtn").addEventListener("click", () => {
+      editingId = null;
+      draft = makeInitialDraft(draft.type);
+      renderUnitForm();
+      renderUnitsList();
+    });
+
+    // أحداث قائمة الوحدات
+    const listHost = $("unitsListContainer");
+    if (listHost) {
+      listHost.addEventListener("click", e => {
+        const btn = e.target.closest("[data-unit-item]");
+        if (!btn) return;
+        const itemCard = btn.closest("[data-uid]");
+        if (!itemCard) return;
+        const uid = itemCard.dataset.uid;
+        const idx = UNITS.findIndex(u => u.id === uid);
+        if (idx < 0) return;
+        const action = btn.dataset.unitItem;
+        if (action === "edit") {
+          editingId = uid;
+          draft = UE.normalizeUnit({ ...UNITS[idx] }, WORKSHOP);
+          activeCategory = "all";
+          document.querySelectorAll("[data-unit-cat]").forEach(b => b.classList.toggle("is-active", b.dataset.unitCat === "all"));
+          renderUnitForm();
+          renderUnitsList();
+          if ($("unitBuilderCard")) $("unitBuilderCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } else if (action === "duplicate") {
+          const src = UNITS[idx];
+          const copy = UE.normalizeUnit({ ...src, id: nextId(), name: src.name + " (نسخة)" }, WORKSHOP);
+          UNITS.splice(idx + 1, 0, copy);
+          syncUnitsToPiecesAndCalc({ recalc: true });
+          if (ctx.toast) ctx.toast("اتكررت الوحدة ✅");
+        } else if (action === "delete") {
+          const name = UNITS[idx].name;
+          if (!confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟")) return;
+          UNITS.splice(idx, 1);
+          if (editingId === uid) {
+            editingId = null;
+            draft = makeInitialDraft(draft.type);
+            renderUnitForm();
+          }
+          syncUnitsToPiecesAndCalc({ recalc: true });
+          if (ctx.toast) ctx.toast("اتمسحت «" + name + "».");
+        }
+      });
+    }
+
+    // نافذة إعدادات الورشة
+    if ($("openWorkshopBtn")) $("openWorkshopBtn").addEventListener("click", openWorkshopDialog);
+    if ($("wsCloseBtn")) $("wsCloseBtn").addEventListener("click", closeWorkshopDialog);
+    if ($("wsApplyBtn")) $("wsApplyBtn").addEventListener("click", () => applyWorkshop(false));
+    if ($("wsSaveDefaultBtn")) $("wsSaveDefaultBtn").addEventListener("click", () => applyWorkshop(true));
+    if ($("wsResetBtn")) $("wsResetBtn").addEventListener("click", () => {
+      WORKSHOP = UE.normalizeWorkshop(UE.DEFAULT_WORKSHOP);
+      populateWorkshopDialog();
+    });
+    const wsDlg = $("workshopDialog");
+    if (wsDlg) {
+      wsDlg.addEventListener("click", e => { if (e.target === wsDlg) closeWorkshopDialog(); });
+      wsDlg.addEventListener("change", e => {
+        if (e.target.id === "ws_backThickPreset") {
+          const p = e.target.value;
+          if ($("ws_tBackMmWrap")) $("ws_tBackMmWrap").hidden = p !== "custom";
+          if (p === "5" || p === "8") {
+            $("ws_tBackMm").value = p;
+            const mb = $("ws_matBack").value.trim();
+            if (mb === "ضهر 5مم" || mb === "ضهر 8مم") $("ws_matBack").value = "ضهر " + p + "مم";
+          }
+        }
+        if (e.target.id === "ws_drawerBottomPreset") {
+          const p = e.target.value;
+          if ($("ws_tDrawerBottomWrap")) $("ws_tDrawerBottomWrap").hidden = p !== "custom";
+          if (p === "5" || p === "8") $("ws_tDrawerBottomMm").value = p;
+        }
+        if (e.target.id === "ws_drawerRunnerPreset") {
+          const p = e.target.value;
+          if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = p !== "custom";
+          if (UE.RUNNER_PRESETS[p]) $("ws_drawerRunnerDeductionMm").value = UE.RUNNER_PRESETS[p].deductionMm;
+        }
+      });
+    }
+
+    // زر تفعيل/إخفاء الإكسسوارات
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) {
+      accToggle.checked = showAccessories;
+      accToggle.addEventListener("change", () => {
+        showAccessories = accToggle.checked;
+        if (ctx.onAccessoriesToggled) ctx.onAccessoriesToggled(showAccessories);
+      });
+    }
+
+    // تحديث شارة جدول القطع لما الجدول يتغير
+    const piecesBody = $("piecesBody");
+    if (piecesBody) {
+      piecesBody.addEventListener("input", updateTabBadges);
+      piecesBody.addEventListener("change", updateTabBadges);
+    }
+
+    // عند تغير إعدادات المفحار العامة: حدث معاينة الوحدة والوحدات
+    ["grooveDist", "grooveThick"].forEach(id => {
+      const el = $(id);
+      if (el) el.addEventListener("input", () => {
+        renderUnitPreview();
+        if (UNITS.length) {
+          const gs = readGlobalSettingsSafe();
+          const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+          UI.syncUnitRows(all.rows);
+          renderUnitsList();
+        }
+      });
+    });
+
+    renderUnitForm();
+    renderUnitsList();
+    switchTab("units");
+  }
+
+  root.Herfa.unitsUI = {
+    init, getState, setState, resetToDefaults, setShowAccessories,
+    switchTab, updateTabBadges, renderUnitPreview, renderUnitsList, syncUnitsToPiecesAndCalc
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);

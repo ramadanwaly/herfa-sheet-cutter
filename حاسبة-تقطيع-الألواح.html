@@ -1566,6 +1566,380 @@ label small { font-weight: 500; }
   .pcell-edges { grid-row: 5; grid-column: 1 / 7; }
   .kpi-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================ تبويبات وباني الوحدات ============================ */
+.step-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.step-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(255, 253, 249, .8);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow-xs);
+}
+.step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.step-tab:hover { color: var(--wood-deep); background: var(--surface-2); }
+.step-tab.is-active {
+  background: linear-gradient(180deg, #835029, #5C361A);
+  color: #FFF6E8;
+  box-shadow: 0 8px 18px -12px rgba(76, 45, 23, .8);
+}
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(110, 67, 35, .12);
+  color: var(--wood-deep);
+}
+.step-tab.is-active .tab-count {
+  background: rgba(255, 255, 255, .22);
+  color: #FFF6E8;
+}
+.step-tabs-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.acc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 5px 12px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.acc-toggle input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--wood); }
+
+.units-panel { display: flex; flex-direction: column; gap: 14px; }
+.units-summary-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.units-empty {
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.units-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+}
+.unit-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  transition: border-color .15s ease, background .15s ease;
+}
+.unit-card.is-editing { border-color: var(--amber); background: #FFF8EA; box-shadow: 0 0 0 3px rgba(185, 120, 43, .14); }
+.unit-card-main { min-width: 0; flex: 1; }
+.unit-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.unit-card-head strong { font-size: 14.5px; color: var(--ink); }
+.unit-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--wood);
+  color: #FFF4E4;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.unit-type-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.unit-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.unit-card-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+
+.cat-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.cat-pill {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cat-pill:hover { border-color: var(--amber); color: var(--wood-deep); }
+.cat-pill.is-active { background: var(--wood); border-color: var(--wood); color: #FFF6E8; }
+
+.unit-builder-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+.unit-form-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.unit-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 10px;
+}
+.unit-form-grid .field-span-2 { grid-column: span 2; }
+.unit-specific-grid {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.unit-specific-grid:empty { display: none; }
+
+.unit-advanced {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  padding: 9px 12px;
+}
+.unit-advanced summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--wood-deep);
+}
+.unit-advanced-grid { margin-top: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.unit-builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.unit-preview-col { min-width: 0; }
+.unit-preview-box {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.unit-preview-head { display: flex; flex-direction: column; gap: 6px; }
+.unit-preview-head strong { font-size: 14.5px; color: var(--wood-deep); }
+.unit-preview-kpis { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.unit-alert {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+.unit-alert-err { background: var(--red-soft); border: 1px solid var(--red-line); color: var(--red); }
+.unit-alert-warn { background: #FFF4DB; border: 1px solid var(--amber-line); color: #6E480C; }
+.btn-xs { min-height: 28px; padding: 3px 9px; font-size: 12px; border-radius: 7px; }
+
+.unit-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.unit-svg { width: 100%; max-width: 300px; height: auto; display: block; }
+.unit-svg-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
+
+.unit-mini-scroll { overflow-x: auto; max-height: 280px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.unit-mini-table { width: 100%; font-size: 12.5px; min-width: 410px; }
+.unit-mini-table th {
+  position: sticky; top: 0;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-weight: 800;
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.unit-mini-table td { padding: 5px 8px; border-top: 1px solid var(--line); color: var(--ink); vertical-align: top; }
+.unit-mini-table tbody tr:first-child td { border-top: 0; }
+
+/* إضافات جدول القطع والنتيجة */
+.name-wrap { display: flex; align-items: center; gap: 5px; }
+.name-wrap input { flex: 1; min-width: 0; }
+.unit-tag {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--wood-deep);
+  border: 1px solid var(--amber-line);
+}
+.edge-meta-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.chip-note { color: var(--wood-deep); background: var(--surface-3); border-color: var(--line-strong); }
+.tag-note { color: var(--wood-deep); background: var(--surface-3); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; font-size: 11px; }
+
+.units-report-card { padding: 18px 20px; }
+.rep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+.rep-col h4 { font-size: 14.5px; color: var(--wood-deep); margin-bottom: 8px; }
+.rep-subhead { margin-top: 14px; }
+.rep-table { min-width: 0; }
+.rep-units-list { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.rep-units-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 7px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.acc-list { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.acc-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+}
+.acc-list li b { color: var(--wood-deep); }
+
+/* نافذة إعدادات الورشة */
+.workshop-dialog { max-width: min(94vw, 860px); }
+.dialog-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.ws-body { display: flex; flex-direction: column; gap: 16px; margin-top: 10px; }
+.ws-section {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.ws-section h4 { font-size: 14px; color: var(--wood-deep); margin-bottom: 10px; }
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.ws-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.ws-check input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--wood); }
+.ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+
+/* نافذة خيارات الطباعة */
+.print-options-dialog { max-width: min(94vw, 520px); }
+.po-body { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.po-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  margin: 0;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.po-option:hover { border-color: var(--amber); background: #FFFBF3; }
+.po-option:has(input:checked) {
+  border-color: var(--wood);
+  background: #FFF7E8;
+  box-shadow: 0 0 0 3px rgba(110, 67, 35, .12);
+}
+.po-option input { width: 18px; height: 18px; min-height: 0; margin-top: 3px; flex: none; accent-color: var(--wood); }
+.po-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.po-text strong { font-size: 14.5px; color: var(--wood-deep); }
+.po-text small { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+.po-pack-opt { margin-top: 2px; padding: 6px 4px; }
+
+@media (max-width: 1020px) {
+  .unit-builder-grid { grid-template-columns: 1fr; }
+  .ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .unit-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .unit-advanced-grid { grid-template-columns: 1fr; }
+  .edge-meta-row { grid-template-columns: 1fr; }
+  .ws-grid { grid-template-columns: 1fr; }
+}
 </style>
 <style>
 /* ===== css/print.css ===== */
@@ -1815,6 +2189,11 @@ label small { font-weight: 500; }
     overflow: hidden;
   }
   .pp-board-svg { display: block; max-width: 100%; max-height: 100%; }
+  .pp-sheet-only-block + .pp-sheet-only-block {
+    margin-top: 4mm;
+    padding-top: 4mm;
+    border-top: 0.35mm dashed #C9B293;
+  }
 
   .pp-legend {
     display: flex;
@@ -1963,6 +2342,8 @@ label small { font-weight: 500; }
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17h.01"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M8 4v6M4 17h16M16 14v6M4 12h16M12 9v6"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
   </svg>
 
   <div class="app" id="app">
@@ -2006,12 +2387,12 @@ label small { font-weight: 500; }
 
     <main class="page">
       <section class="input-flow" aria-label="المدخلات">
-        <!-- الخطوة 1: القطع المطلوبة -->
+        <!-- الخطوة 1: الوحدات والقطع المطلوبة -->
         <div class="section-heading">
           <div>
             <span class="eyebrow">الخطوة 1</span>
-            <h2>القطع المطلوبة</h2>
-            <p class="section-sub">اكتب مقاسات القطع المطلوبة بالسنتيمتر. تقدر تضيف شريط حرف ومفحار ظهر لكل قطعة من زر «الحواف».</p>
+            <h2>الوحدات والقطع المطلوبة</h2>
+            <p class="section-sub">ابني وحداتك بالمقاسات (مطابخ، دواليب، موبيليا) وتطلع قطعها وشريط الحرف والمفحار والإكسسوارات أوتوماتيك، أو عدّل وأضف في جدول القطع مباشرة.</p>
           </div>
           <div class="heading-tools no-print" aria-label="أدوات الجدول">
             <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>شغلانة جديدة</button>
@@ -2021,6 +2402,184 @@ label small { font-weight: 500; }
           </div>
         </div>
 
+        <div class="step-tabs-bar no-print">
+          <div class="step-tabs" role="tablist" aria-label="طريقة إدخال القطع">
+            <button type="button" class="step-tab is-active" id="tabUnitsBtn" role="tab" aria-selected="true" aria-controls="unitsTabPanel">
+              <svg class="icon"><use href="#i-cube"/></svg>
+              <span>وحدات المشروع (تلقائي)</span>
+              <span class="tab-count" id="tabUnitsCount">0</span>
+            </button>
+            <button type="button" class="step-tab" id="tabPiecesBtn" role="tab" aria-selected="false" aria-controls="piecesTabPanel">
+              <svg class="icon"><use href="#i-tag"/></svg>
+              <span>جدول القطع التفصيلي</span>
+              <span class="tab-count" id="tabPiecesCount">0</span>
+            </button>
+          </div>
+          <div class="step-tabs-tools">
+            <label class="acc-toggle" title="تفعيل حساب المفصلات والمجاري والأرجل والمقابض في النتيجة والطباعة">
+              <input type="checkbox" id="showAccessoriesToggle" checked>
+              <span>حساب الإكسسوارات</span>
+            </label>
+            <button type="button" class="btn btn-soft btn-sm" id="openWorkshopBtn">
+              <svg class="icon"><use href="#i-sliders"/></svg>إعدادات الورشة للوحدات
+            </button>
+          </div>
+        </div>
+
+        <div id="unitsTabPanel" class="units-panel" role="tabpanel" aria-labelledby="tabUnitsBtn">
+          <div class="card units-list-card" id="unitsListCard">
+            <div class="card-title-row">
+              <div>
+                <span class="eyebrow">وحدات الشغلانة</span>
+                <h3>الوحدات المضافة</h3>
+              </div>
+              <div class="units-summary-strip" id="unitsSummaryStrip" hidden></div>
+            </div>
+            <div id="unitsListContainer"></div>
+          </div>
+
+          <div class="card unit-builder-card" id="unitBuilderCard">
+            <div class="card-title-row">
+              <div>
+                <span class="eyebrow">حاسبة الوحدة</span>
+                <h3 id="unitEditorTitle">إضافة وحدة جديدة</h3>
+              </div>
+              <div class="cat-pills" role="group" aria-label="تصنيف الوحدات">
+                <button type="button" class="cat-pill is-active" data-unit-cat="all">الكل</button>
+                <button type="button" class="cat-pill" data-unit-cat="kitchen">وحدات مطابخ</button>
+                <button type="button" class="cat-pill" data-unit-cat="furniture">دواليب وموبيليا</button>
+              </div>
+            </div>
+
+            <div class="unit-builder-grid">
+              <div class="unit-form-col">
+                <div class="unit-form-grid">
+                  <div class="field field-span-2">
+                    <label for="uf_type">نوع الوحدة</label>
+                    <select id="uf_type"></select>
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="uf_name">اسم / كود الوحدة</label>
+                    <input id="uf_name" type="text" placeholder="مثال: علبة سفلية 1" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_qty">العدد</label>
+                    <input id="uf_qty" type="text" inputmode="numeric" value="1" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_w">العرض <small>سم</small></label>
+                    <input id="uf_w" type="text" inputmode="decimal" value="80" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_h">الارتفاع <small>سم</small></label>
+                    <input id="uf_h" type="text" inputmode="decimal" value="72" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_d">العمق <small>سم</small></label>
+                    <input id="uf_d" type="text" inputmode="decimal" value="56" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_heightMode">طريقة إدخال الارتفاع</label>
+                    <select id="uf_heightMode">
+                      <option value="net">صافي العلبة</option>
+                      <option value="total">شامل الأرجل / الوزرة</option>
+                    </select>
+                  </div>
+                  <div class="field" id="uf_legField" hidden>
+                    <label for="uf_legHeight">ارتفاع الأرجل المخصوم <small>سم</small></label>
+                    <input id="uf_legHeight" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="uf_depthMode">طريقة إدخال العمق</label>
+                    <select id="uf_depthMode">
+                      <option value="carcass">عمق العلبة فقط</option>
+                      <option value="total">شامل الضلفة</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="unit-form-grid unit-specific-grid" id="unitSpecificFields"></div>
+
+                <details class="unit-advanced">
+                  <summary>خيارات التجميع والخامات المخصصة للوحدة</summary>
+                  <div class="unit-form-grid unit-advanced-grid">
+                    <div class="field">
+                      <label for="uf_assembly">أسلوب تجميع البدن</label>
+                      <select id="uf_assembly">
+                        <option value="base">سفلية: قاعدة كاملة + أجناب فوقها</option>
+                        <option value="upper">علوية/دولاب: أجناب كاملة + قاعدة وسقف بالداخل</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="uf_topType">سقف العلبة السفلية</label>
+                      <select id="uf_topType">
+                        <option value="stretchers">عوارض أمامية وخلفية</option>
+                        <option value="full">سقف لوح كامل</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_stretcherField">
+                      <label for="uf_stretcherW">عرض العارضة <small>سم</small></label>
+                      <input id="uf_stretcherW" type="text" inputmode="decimal" placeholder="8" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_backMode">تركيب الضهر</label>
+                      <select id="uf_backMode">
+                        <option value="groove">داخل مفحار الضهر</option>
+                        <option value="partial">ضهر نصفي (للحوض)</option>
+                        <option value="flush">لطش خلف العلبة</option>
+                        <option value="inset">داخل العلبة بدون مفحار</option>
+                        <option value="none">بدون ضهر</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="uf_sideEdgeMode">شريط حروف الأجناب</label>
+                      <select id="uf_sideEdgeMode">
+                        <option value="auto">تلقائي (سفلية وش+مخ / علوية وش+مخين)</option>
+                        <option value="front_top">وش + مخ فوق</option>
+                        <option value="front_top_bottom">وش + مخين</option>
+                        <option value="front">وش فقط</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="uf_matBody">خامة البدن <small>(فارغ = الافتراضي)</small></label>
+                      <input id="uf_matBody" type="text" placeholder="بدن 18مم" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_matDoor">خامة الضلف <small>(فارغ = الافتراضي)</small></label>
+                      <input id="uf_matDoor" type="text" placeholder="ضلف 18مم" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_matBack">خامة الضهر <small>(فارغ = الافتراضي)</small></label>
+                      <input id="uf_matBack" type="text" placeholder="ضهر 5مم" autocomplete="off">
+                    </div>
+                  </div>
+                </details>
+
+                <div class="unit-builder-actions">
+                  <button type="button" class="btn btn-primary" id="saveUnitBtn">
+                    <svg class="icon"><use href="#i-plus"/></svg>إضافة الوحدة للمشروع
+                  </button>
+                  <button type="button" class="btn btn-soft" id="cancelUnitBtn" hidden>إلغاء التعديل</button>
+                  <button type="button" class="btn btn-quiet btn-sm" id="resetUnitFormBtn">إعادة ضبط</button>
+                </div>
+              </div>
+
+              <div class="unit-preview-col">
+                <div class="unit-preview-box">
+                  <div class="unit-preview-head">
+                    <strong>معاينة الوحدة والقطع الناتجة</strong>
+                    <div class="unit-preview-kpis" id="unitPreviewKpis"></div>
+                  </div>
+                  <div id="unitPreviewAlerts"></div>
+                  <div class="unit-svg-wrap" id="unitPreviewSvg"></div>
+                  <div class="unit-mini-scroll" id="unitPreviewPieces"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="piecesTabPanel" role="tabpanel" aria-labelledby="tabPiecesBtn" hidden>
         <div class="card pieces-card">
           <div class="pieces-table" id="piecesTable" role="table" aria-label="جدول القطع المطلوبة">
             <div class="pieces-head" role="row">
@@ -2053,6 +2612,7 @@ label small { font-weight: 500; }
               <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import">إلغاء</button>
             </div>
           </div>
+        </div>
         </div>
 
         <!-- الخطوة 2: الإعدادات -->
@@ -2184,6 +2744,101 @@ label small { font-weight: 500; }
     <div id="zoomBoard" class="zoom-body"></div>
   </dialog>
 
+  <dialog id="workshopDialog" class="zoom-dialog workshop-dialog" aria-label="إعدادات الورشة للوحدات">
+    <div class="zoom-head">
+      <div>
+        <strong>إعدادات الورشة الافتراضية للوحدات</strong>
+        <p class="dialog-sub">تخانات الألواح، الخلوصات، المفحار، والمجاري المستخدمة في حساب الوحدات.</p>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm" id="wsCloseBtn"><svg class="icon"><use href="#i-close"/></svg>إغلاق</button>
+    </div>
+    <div class="ws-body">
+      <div class="ws-section">
+        <h4>التخانات والمفحار</h4>
+        <div class="ws-grid">
+          <div class="field"><label for="ws_tBodyMm">تخانة ألواح البدن <small>مم</small></label><input id="ws_tBodyMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_tDoorMm">تخانة الضلف والوشوش <small>مم</small></label><input id="ws_tDoorMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_backThickPreset">تخانة الضهر <small>مم</small></label><select id="ws_backThickPreset"><option value="5">5 مم</option><option value="8">8 مم</option><option value="custom">مخصص</option></select></div>
+          <div class="field" id="ws_tBackMmWrap" hidden><label for="ws_tBackMm">تخانة الضهر المخصصة <small>مم</small></label><input id="ws_tBackMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerBottomPreset">تخانة قاع الدرج <small>مم</small></label><select id="ws_drawerBottomPreset"><option value="5">5 مم</option><option value="8">8 مم</option><option value="custom">مخصص</option></select></div>
+          <div class="field" id="ws_tDrawerBottomWrap" hidden><label for="ws_tDrawerBottomMm">قاع الدرج المخصص <small>مم</small></label><input id="ws_tDrawerBottomMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_grooveDepthMm">عمق مفحار الضهر <small>مم</small></label><input id="ws_grooveDepthMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_backClearanceMm">خلوص الضهر <small>مم</small></label><input id="ws_backClearanceMm" type="text" inputmode="decimal" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="ws-section">
+        <h4>التجميع والخلوصات والأدراج</h4>
+        <div class="ws-grid">
+          <div class="field"><label for="ws_stretcherW">عرض عوارض السقف (سفلية) <small>سم</small></label><input id="ws_stretcherW" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_legHeight">ارتفاع الأرجل الافتراضي <small>سم</small></label><input id="ws_legHeight" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_doorGapMm">خلوص الضلفة من كل اتجاه <small>مم</small></label><input id="ws_doorGapMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_shelfWidthGapMm">خلوص عرض الرف <small>مم إجمالي</small></label><input id="ws_shelfWidthGapMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_shelfDepthSetback">ارتداد عمق الرف عن الوش <small>سم</small></label><input id="ws_shelfDepthSetback" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerRunnerPreset">مجرى الأدراج الافتراضي</label><select id="ws_drawerRunnerPreset"><option value="telescopic">تلسكوبي جانبي (خصم 26 مم)</option><option value="tandem">مخفي تندم (خصم 10 مم)</option><option value="custom">مخصص</option></select></div>
+          <div class="field" id="ws_runnerDedWrap" hidden><label for="ws_drawerRunnerDeductionMm">إجمالي خصم المجرى <small>مم</small></label><input id="ws_drawerRunnerDeductionMm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerBoxBackGap">ارتداد عمق صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxBackGap" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerBoxHeightClearance">خلوص ارتفاع صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxHeightClearance" type="text" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <label class="ws-check"><input type="checkbox" id="ws_includeToeKick"><span>إضافة لوح وزرة أمامي تلقائياً عند اختيار ارتفاع شامل الأرجل</span></label>
+      </div>
+
+      <div class="ws-section">
+        <h4>الخامات وشريط الحرف والعرق</h4>
+        <div class="ws-grid">
+          <div class="field"><label for="ws_matBody">خامة البدن الافتراضية</label><input id="ws_matBody" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_matDoor">خامة الضلف الافتراضية</label><input id="ws_matDoor" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_matBack">خامة الضهر الافتراضية</label><input id="ws_matBack" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_bodyEdgeLabel">وصف شريط البدن</label><input id="ws_bodyEdgeLabel" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_doorEdgeLabel">وصف شريط الضلف</label><input id="ws_doorEdgeLabel" type="text" autocomplete="off"></div>
+          <div class="field"><label for="ws_grainMode">توجيه عرق الوحدات</label><select id="ws_grainMode"><option value="auto">تلقائي — الأوفر بدون تقييد</option><option value="matched">مطابقة اتجاه العرق (أجناب وضلف بالطول)</option></select></div>
+        </div>
+      </div>
+
+      <div class="ws-actions">
+        <button type="button" class="btn btn-primary" id="wsSaveDefaultBtn">حفظ كافتراضي للورشة وتطبيق</button>
+        <button type="button" class="btn btn-soft" id="wsApplyBtn">تطبيق على الشغلانة الحالية فقط</button>
+        <button type="button" class="btn btn-quiet btn-sm" id="wsResetBtn">استعادة الافتراضي القياسي</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="printOptionsDialog" class="zoom-dialog print-options-dialog" aria-label="خيارات الطباعة">
+    <div class="zoom-head">
+      <div>
+        <strong>خيارات طباعة الخطة</strong>
+        <p class="dialog-sub">اختار محتوى الصفحات المطلوب طباعتها أو حفظها PDF.</p>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm" id="printOptCloseBtn"><svg class="icon"><use href="#i-close"/></svg>إغلاق</button>
+    </div>
+    <div class="po-body">
+      <label class="po-option">
+        <input type="radio" name="printMode" value="full" checked>
+        <span class="po-text">
+          <strong>الخطة الكاملة</strong>
+          <small>الملخص، الوحدات والإكسسوارات، قوائم القطع، رسمة كل لوح، وتسلسل القص خطوة بخطوة.</small>
+        </span>
+      </label>
+      <label class="po-option">
+        <input type="radio" name="printMode" value="sheets_only">
+        <span class="po-text">
+          <strong>رسمة الألواح فقط</strong>
+          <small>مخطط تقطيع كل لوح مع أرقام القطع ومقاساتها ومفتاح الألوان، بدون جداول القطع أو تسلسل القص أو الملخص.</small>
+        </span>
+      </label>
+      <label class="ws-check po-pack-opt" id="printPackOptWrap" hidden>
+        <input type="checkbox" id="printPackMultiple">
+        <span>اجمع لوحين في الصفحة الواحدة لو المقاس يسمح (لتوفير الورق)</span>
+      </label>
+      <div class="ws-actions">
+        <button type="button" class="btn btn-primary" id="confirmPrintBtn">
+          <svg class="icon"><use href="#i-print"/></svg>اطبع الآن
+        </button>
+        <button type="button" class="btn btn-quiet btn-sm" id="printOptCancelBtn">إلغاء</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- ترتيب التحميل مهم: كل ملف بيضيف واجهة على Herfa -->
@@ -2278,14 +2933,32 @@ label small { font-weight: 500; }
 
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 
+  function pieceEdgeCm(r) {
+    const sd = r.edge || "";
+    return (((sd.includes("t") ? 1 : 0) + (sd.includes("b") ? 1 : 0)) * r.l
+      + ((sd.includes("r") ? 1 : 0) + (sd.includes("l") ? 1 : 0)) * r.w) * r.n;
+  }
+
   function edgeMeters(rows) {
     let cm = 0;
-    rows.forEach(r => {
-      const sd = r.edge || "";
-      cm += (((sd.includes("t") ? 1 : 0) + (sd.includes("b") ? 1 : 0)) * r.l
-        + ((sd.includes("r") ? 1 : 0) + (sd.includes("l") ? 1 : 0)) * r.w) * r.n;
-    });
+    rows.forEach(r => { cm += pieceEdgeCm(r); });
     return cm / 100;
+  }
+
+  function edgeMetersByType(rows) {
+    let body = 0, door = 0, other = 0;
+    rows.forEach(r => {
+      const cm = pieceEdgeCm(r);
+      if (r.edgeType === "body") body += cm;
+      else if (r.edgeType === "door") door += cm;
+      else other += cm;
+    });
+    return {
+      body: body / 100,
+      door: door / 100,
+      other: other / 100,
+      total: (body + door + other) / 100
+    };
   }
 
   function formatEGP(value) {
@@ -2296,7 +2969,1446 @@ label small { font-weight: 500; }
   return {
     EPS, num, isPosInt, esc, isSides, normSides, parseSides,
     orderedSides, sideNames, rotateSides, fmt, fmtDown, m2, clamp,
-    edgeMeters, formatEGP
+    edgeMeters, edgeMetersByType, formatEGP
+  };
+});
+</script>
+<script>
+/* ===== js/units-engine.js ===== */
+/* حاسبة تقطيع الألواح — حرفة
+ * units-engine.js: محرك الحساب الهندسي للوحدات (مطابخ، دواليب، موبيليا)
+ * دوال خالصة (بدون DOM) لتوليد قوائم القطع، شريط الحرف، المفحار، الإكسسوارات، والمعاينة 2D.
+ */
+(function (root, factory) {
+  const U = (root.Herfa && root.Herfa.utils) || (typeof require === "function" ? require("./utils.js") : null);
+  const api = factory(U);
+  root.Herfa = root.Herfa || {};
+  root.Herfa.unitsEngine = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (U) {
+  "use strict";
+
+  const num = U ? U.num : v => parseFloat(v);
+  const isPosInt = U ? U.isPosInt : n => Number.isInteger(n) && n > 0;
+  const esc = U ? U.esc : s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+  function r2(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
+  function fmt1(v) { return Math.round(v * 10) / 10; }
+  function iso(s) { return "\u2066" + s + "\u2069"; }
+
+  const BACK_THICK_PRESETS = ["5", "8", "custom"];
+  const RUNNER_PRESETS = {
+    telescopic: { label: "تلسكوبي جانبي (خصم 26 مم)", deductionMm: 26 },
+    tandem: { label: "مخفي تندم / سوفت كلوز (خصم 10 مم)", deductionMm: 10 },
+    custom: { label: "مقاس مخصص", deductionMm: 26 }
+  };
+
+  const DEFAULT_WORKSHOP = {
+    tBodyMm: 18,
+    tDoorMm: 18,
+    backThickPreset: "5",
+    tBackMm: 5,
+    drawerBottomPreset: "5",
+    tDrawerBottomMm: 5,
+    grooveDepthMm: 9,
+    backClearanceMm: 1,
+    stretcherW: 8,
+    legHeight: 10,
+    doorGapMm: 2,
+    shelfWidthGapMm: 2,
+    shelfDepthSetback: 2,
+    drawerRunnerPreset: "telescopic",
+    drawerRunnerDeductionMm: 26,
+    drawerBoxBackGap: 2,
+    drawerBoxHeightClearance: 4,
+    matBody: "بدن 18مم",
+    matDoor: "ضلف 18مم",
+    matBack: "ضهر 5مم",
+    bodyEdgeLabel: "شريط بدن 0.4مم",
+    doorEdgeLabel: "شريط ضلف 2مم",
+    grainMode: "auto",
+    includeToeKick: false
+  };
+
+  const UNIT_CATALOG = {
+    base_cabinet: {
+      id: "base_cabinet", category: "kitchen", label: "علبة سفلية (مطبخ)", short: "سفلية",
+      defaultName: "علبة سفلية",
+      defaults: { w: 80, h: 72, d: 56, heightMode: "net", depthMode: "carcass", assembly: "base", topType: "stretchers", stretcherW: "", backMode: "groove", doors: 2, shelves: 1 }
+    },
+    upper_cabinet: {
+      id: "upper_cabinet", category: "kitchen", label: "علبة علوية (مطبخ)", short: "علوية",
+      defaultName: "علبة علوية",
+      defaults: { w: 80, h: 72, d: 32, heightMode: "net", depthMode: "carcass", assembly: "upper", topType: "full", backMode: "groove", doors: 2, doorType: "hinged", shelves: 1 }
+    },
+    drawer_unit: {
+      id: "drawer_unit", category: "kitchen", label: "وحدة أدراج (مطبخ)", short: "أدراج",
+      defaultName: "وحدة أدراج",
+      defaults: {
+        w: 60, h: 72, d: 56, heightMode: "net", depthMode: "carcass", assembly: "base", topType: "stretchers", stretcherW: "", backMode: "groove",
+        drawerCount: 3, drawerMode: "equal", customHeights: "16, 28, 28",
+        runnerPreset: "workshop", runnerDeductionMm: "", drawerBoxDMode: "auto", drawerBoxD: "", drawerBoxHMode: "auto", drawerBoxH: "", drawerBottomMode: "groove"
+      }
+    },
+    sink_cabinet: {
+      id: "sink_cabinet", category: "kitchen", label: "وحدة حوض (مطبخ)", short: "حوض",
+      defaultName: "وحدة حوض",
+      defaults: { w: 80, h: 72, d: 56, heightMode: "net", depthMode: "carcass", assembly: "base", topType: "stretchers", stretcherW: "", backMode: "partial", partialBackH: 28, doors: 2, shelves: 0 }
+    },
+    oven_unit: {
+      id: "oven_unit", category: "kitchen", label: "وحدة فرن / بوتاجاز بلت إن", short: "فرن",
+      defaultName: "وحدة فرن",
+      defaults: {
+        w: 60, h: 72, d: 56, heightMode: "net", depthMode: "carcass", assembly: "base", topType: "stretchers", stretcherW: "", backMode: "none",
+        ovenOpeningH: 59, runnerPreset: "workshop", runnerDeductionMm: "", drawerBoxDMode: "auto", drawerBoxD: "", drawerBottomMode: "groove"
+      }
+    },
+    tall_cabinet: {
+      id: "tall_cabinet", category: "kitchen", label: "دولاب طولي / ثلاجة (مطبخ)", short: "طولي",
+      defaultName: "دولاب طولي",
+      defaults: {
+        w: 60, h: 210, d: 58, heightMode: "net", depthMode: "carcass", assembly: "upper", topType: "full", backMode: "groove",
+        tallLayout: "pantry", lowerH: 72, ovenH: 59, microH: 38, fridgeH: 175, doors: 2, shelvesLower: 1, shelvesUpper: 3
+      }
+    },
+    corner_l: {
+      id: "corner_l", category: "kitchen", label: "وحدة زاوية حرف L (90°)", short: "زاوية L",
+      defaultName: "زاوية حرف L",
+      defaults: { w: 90, wLeft: 90, h: 72, d: 56, dLeft: 56, heightMode: "net", depthMode: "carcass", assembly: "base", topType: "stretchers", stretcherW: "", backMode: "groove", doors: 2, shelves: 1 }
+    },
+    corner_blind: {
+      id: "corner_blind", category: "kitchen", label: "وحدة زاوية عمياء (Blind Corner)", short: "زاوية عمياء",
+      defaultName: "زاوية عمياء",
+      defaults: { w: 105, h: 72, d: 56, heightMode: "net", depthMode: "carcass", assembly: "base", topType: "stretchers", stretcherW: "", backMode: "groove", blindW: 60, fillerW: 5, doors: 1, shelves: 1 }
+    },
+    wardrobe: {
+      id: "wardrobe", category: "furniture", label: "دولاب ملابس متعدد الأقسام", short: "دولاب ملابس",
+      defaultName: "دولاب ملابس",
+      defaults: {
+        w: 160, h: 210, d: 60, heightMode: "net", depthMode: "carcass", assembly: "upper", topType: "full", backMode: "groove",
+        baysCount: 2, doorType: "hinged", doors: 4, shelvesPerBay: 3, rodsCount: 1, internalDrawers: 2,
+        runnerPreset: "workshop", runnerDeductionMm: "", drawerBoxDMode: "auto", drawerBoxD: "", drawerBottomMode: "groove"
+      }
+    },
+    chest_komod: {
+      id: "chest_komod", category: "furniture", label: "كومود / شيفونيرة", short: "كومود",
+      defaultName: "كومود",
+      defaults: {
+        w: 55, h: 55, d: 45, heightMode: "net", depthMode: "carcass", assembly: "upper", topType: "full", backMode: "groove",
+        openShelfH: 0, drawerCount: 3, drawerMode: "equal", customHeights: "16, 19, 20",
+        runnerPreset: "workshop", runnerDeductionMm: "", drawerBoxDMode: "auto", drawerBoxD: "", drawerBoxHMode: "auto", drawerBoxH: "", drawerBottomMode: "groove"
+      }
+    },
+    bookcase_tv: {
+      id: "bookcase_tv", category: "furniture", label: "مكتبة / وحدة تلفزيون", short: "مكتبة/TV",
+      defaultName: "مكتبة / TV",
+      defaults: {
+        w: 140, h: 55, d: 40, heightMode: "net", depthMode: "carcass", assembly: "upper", topType: "full", backMode: "groove",
+        baysCount: 3, shelvesPerBay: 1, bottomDoors: 2, bottomDrawers: 0,
+        runnerPreset: "workshop", runnerDeductionMm: "", drawerBoxDMode: "auto", drawerBoxD: "", drawerBottomMode: "groove"
+      }
+    }
+  };
+
+  function posNum(v, fallback) {
+    const n = typeof v === "number" ? v : num(v);
+    return isFinite(n) && n > 0 ? n : fallback;
+  }
+
+  function nonNegNum(v, fallback) {
+    const n = typeof v === "number" ? v : num(v);
+    return isFinite(n) && n >= 0 ? n : fallback;
+  }
+
+  function intRange(v, min, max, fallback) {
+    const n = typeof v === "number" ? v : num(v);
+    if (!Number.isInteger(n)) {
+      if (isFinite(n) && Math.floor(n) === n) return Math.max(min, Math.min(max, n));
+      return fallback;
+    }
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function normalizeWorkshop(raw) {
+    raw = raw && typeof raw === "object" ? raw : {};
+    const d = DEFAULT_WORKSHOP;
+    const backPreset = BACK_THICK_PRESETS.includes(raw.backThickPreset) ? raw.backThickPreset : d.backThickPreset;
+    let tBackMm = posNum(raw.tBackMm, d.tBackMm);
+    if (backPreset === "5") tBackMm = 5;
+    else if (backPreset === "8") tBackMm = 8;
+
+    const dbPreset = BACK_THICK_PRESETS.includes(raw.drawerBottomPreset) ? raw.drawerBottomPreset : d.drawerBottomPreset;
+    let tDrawerBottomMm = posNum(raw.tDrawerBottomMm, d.tDrawerBottomMm);
+    if (dbPreset === "5") tDrawerBottomMm = 5;
+    else if (dbPreset === "8") tDrawerBottomMm = 8;
+
+    const runnerPreset = RUNNER_PRESETS[raw.drawerRunnerPreset] ? raw.drawerRunnerPreset : d.drawerRunnerPreset;
+    const runnerDed = runnerPreset === "custom"
+      ? nonNegNum(raw.drawerRunnerDeductionMm, d.drawerRunnerDeductionMm)
+      : RUNNER_PRESETS[runnerPreset].deductionMm;
+
+    const str = (k, def) => {
+      const val = raw[k];
+      return typeof val === "string" && val.trim() ? val.trim() : def;
+    };
+
+    return {
+      tBodyMm: posNum(raw.tBodyMm, d.tBodyMm),
+      tDoorMm: posNum(raw.tDoorMm, d.tDoorMm),
+      backThickPreset: backPreset,
+      tBackMm,
+      drawerBottomPreset: dbPreset,
+      tDrawerBottomMm,
+      grooveDepthMm: nonNegNum(raw.grooveDepthMm, d.grooveDepthMm),
+      backClearanceMm: nonNegNum(raw.backClearanceMm, d.backClearanceMm),
+      stretcherW: posNum(raw.stretcherW, d.stretcherW),
+      legHeight: nonNegNum(raw.legHeight, d.legHeight),
+      doorGapMm: nonNegNum(raw.doorGapMm, d.doorGapMm),
+      shelfWidthGapMm: nonNegNum(raw.shelfWidthGapMm, d.shelfWidthGapMm),
+      shelfDepthSetback: nonNegNum(raw.shelfDepthSetback, d.shelfDepthSetback),
+      drawerRunnerPreset: runnerPreset,
+      drawerRunnerDeductionMm: runnerDed,
+      drawerBoxBackGap: nonNegNum(raw.drawerBoxBackGap, d.drawerBoxBackGap),
+      drawerBoxHeightClearance: nonNegNum(raw.drawerBoxHeightClearance, d.drawerBoxHeightClearance),
+      matBody: str("matBody", d.matBody),
+      matDoor: str("matDoor", d.matDoor),
+      matBack: str("matBack", d.matBack),
+      bodyEdgeLabel: str("bodyEdgeLabel", d.bodyEdgeLabel),
+      doorEdgeLabel: str("doorEdgeLabel", d.doorEdgeLabel),
+      grainMode: raw.grainMode === "matched" ? "matched" : "auto",
+      includeToeKick: !!raw.includeToeKick
+    };
+  }
+
+  function normalizeUnit(raw, workshop) {
+    const ws = normalizeWorkshop(workshop);
+    raw = raw && typeof raw === "object" ? raw : {};
+    const type = UNIT_CATALOG[raw.type] ? raw.type : "base_cabinet";
+    const meta = UNIT_CATALOG[type];
+    const defs = meta.defaults;
+    const out = {
+      id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : "u1",
+      type,
+      name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : meta.defaultName,
+      qty: intRange(raw.qty, 1, 99, 1),
+      w: posNum(raw.w, defs.w),
+      h: posNum(raw.h, defs.h),
+      d: posNum(raw.d, defs.d),
+      heightMode: raw.heightMode === "total" ? "total" : "net",
+      legHeight: raw.legHeight !== undefined && raw.legHeight !== "" ? nonNegNum(raw.legHeight, ws.legHeight) : "",
+      depthMode: raw.depthMode === "total" ? "total" : "carcass",
+      assembly: raw.assembly === "base" || raw.assembly === "upper" ? raw.assembly : defs.assembly,
+      topType: raw.topType === "stretchers" || raw.topType === "full" ? raw.topType : defs.topType,
+      stretcherW: raw.stretcherW !== undefined && raw.stretcherW !== "" ? posNum(raw.stretcherW, ws.stretcherW) : "",
+      backMode: ["groove", "flush", "inset", "partial", "none"].includes(raw.backMode) ? raw.backMode : defs.backMode,
+      matBody: typeof raw.matBody === "string" ? raw.matBody.trim() : "",
+      matDoor: typeof raw.matDoor === "string" ? raw.matDoor.trim() : "",
+      matBack: typeof raw.matBack === "string" ? raw.matBack.trim() : "",
+      sideEdgeMode: ["auto", "front_top", "front_top_bottom", "front"].includes(raw.sideEdgeMode) ? raw.sideEdgeMode : "auto"
+    };
+
+    // حقول إضافية حسب نوع الوحدة
+    if (defs.doors !== undefined) out.doors = intRange(raw.doors, 0, 8, defs.doors);
+    if (defs.doorType !== undefined) {
+      const allowed = type === "wardrobe" ? ["hinged", "sliding"] : ["hinged", "flip"];
+      out.doorType = allowed.includes(raw.doorType) ? raw.doorType : defs.doorType;
+    }
+    if (defs.shelves !== undefined) out.shelves = intRange(raw.shelves, 0, 10, defs.shelves);
+    if (defs.partialBackH !== undefined) out.partialBackH = posNum(raw.partialBackH, defs.partialBackH);
+    if (defs.ovenOpeningH !== undefined) out.ovenOpeningH = posNum(raw.ovenOpeningH, defs.ovenOpeningH);
+    if (defs.tallLayout !== undefined) {
+      out.tallLayout = ["pantry", "oven_tall", "fridge"].includes(raw.tallLayout) ? raw.tallLayout : defs.tallLayout;
+      out.lowerH = posNum(raw.lowerH, defs.lowerH);
+      out.ovenH = posNum(raw.ovenH, defs.ovenH);
+      out.microH = nonNegNum(raw.microH, defs.microH);
+      out.fridgeH = posNum(raw.fridgeH, defs.fridgeH);
+      out.shelvesLower = intRange(raw.shelvesLower, 0, 6, defs.shelvesLower);
+      out.shelvesUpper = intRange(raw.shelvesUpper, 0, 8, defs.shelvesUpper);
+    }
+    if (type === "corner_l") {
+      out.wLeft = posNum(raw.wLeft, defs.wLeft);
+      out.dLeft = posNum(raw.dLeft, defs.dLeft);
+    }
+    if (type === "corner_blind") {
+      out.blindW = posNum(raw.blindW, defs.blindW);
+      out.fillerW = nonNegNum(raw.fillerW, defs.fillerW);
+    }
+    if (defs.drawerCount !== undefined) {
+      out.drawerCount = intRange(raw.drawerCount, 1, 8, defs.drawerCount);
+      out.drawerMode = raw.drawerMode === "custom" ? "custom" : "equal";
+      out.customHeights = typeof raw.customHeights === "string" ? raw.customHeights : defs.customHeights;
+    }
+    if (defs.openShelfH !== undefined) out.openShelfH = nonNegNum(raw.openShelfH, defs.openShelfH);
+    if (defs.runnerPreset !== undefined) {
+      out.runnerPreset = raw.runnerPreset === "workshop" || RUNNER_PRESETS[raw.runnerPreset] ? raw.runnerPreset : "workshop";
+      out.runnerDeductionMm = raw.runnerDeductionMm !== undefined && raw.runnerDeductionMm !== "" ? nonNegNum(raw.runnerDeductionMm, ws.drawerRunnerDeductionMm) : "";
+      out.drawerBoxDMode = ["auto", "30", "35", "40", "45", "50", "55", "custom"].includes(raw.drawerBoxDMode) ? raw.drawerBoxDMode : "auto";
+      out.drawerBoxD = raw.drawerBoxD !== undefined && raw.drawerBoxD !== "" ? posNum(raw.drawerBoxD, 45) : "";
+      if (defs.drawerBoxHMode !== undefined) {
+        out.drawerBoxHMode = raw.drawerBoxHMode === "custom" ? "custom" : "auto";
+        out.drawerBoxH = raw.drawerBoxH !== undefined && raw.drawerBoxH !== "" ? posNum(raw.drawerBoxH, 14) : "";
+      }
+      out.drawerBottomMode = raw.drawerBottomMode === "flush" ? "flush" : "groove";
+    }
+    if (defs.baysCount !== undefined) out.baysCount = intRange(raw.baysCount, 1, 6, defs.baysCount);
+    if (defs.shelvesPerBay !== undefined) out.shelvesPerBay = intRange(raw.shelvesPerBay, 0, 8, defs.shelvesPerBay);
+    if (defs.rodsCount !== undefined) out.rodsCount = intRange(raw.rodsCount, 0, 4, defs.rodsCount);
+    if (defs.internalDrawers !== undefined) out.internalDrawers = intRange(raw.internalDrawers, 0, 6, defs.internalDrawers);
+    if (defs.bottomDoors !== undefined) out.bottomDoors = intRange(raw.bottomDoors, 0, 6, defs.bottomDoors);
+    if (defs.bottomDrawers !== undefined) out.bottomDrawers = intRange(raw.bottomDrawers, 0, 4, defs.bottomDrawers);
+    return out;
+  }
+
+  function resolveDimensions(unit, ws, globalSettings) {
+    const gs = globalSettings || {};
+    const tBody = ws.tBodyMm / 10;
+    const tDoor = ws.tDoorMm / 10;
+    const tBack = ws.tBackMm / 10;
+    const tDrawerBottom = ws.tDrawerBottomMm / 10;
+    const grooveDist = isFinite(num(gs.grooveDist)) && num(gs.grooveDist) >= 0 ? num(gs.grooveDist) : 1;
+    const grooveDepth = ws.grooveDepthMm / 10;
+    const backClearance = ws.backClearanceMm / 10;
+    const doorGap = ws.doorGapMm / 10;
+    const shelfWidthGap = ws.shelfWidthGapMm / 10;
+    const stretcherW = unit.stretcherW !== "" && unit.stretcherW > 0 ? unit.stretcherW : ws.stretcherW;
+    const legH = unit.heightMode === "total"
+      ? (unit.legHeight !== "" ? unit.legHeight : ws.legHeight)
+      : 0;
+    const netH = r2(unit.h - legH);
+    const netD = unit.depthMode === "total" ? r2(unit.d - tDoor - 0.2) : r2(unit.d);
+    const clearD = r2(netD - grooveDist - tBack);
+    const innerW = r2(unit.w - 2 * tBody);
+    const sideH = unit.assembly === "base" ? r2(netH - tBody) : r2(netH);
+    const innerH = unit.assembly === "base" && unit.topType === "stretchers"
+      ? r2(netH - tBody)
+      : r2(netH - 2 * tBody);
+
+    return {
+      tBody, tDoor, tBack, tDrawerBottom, grooveDist, grooveDepth, backClearance,
+      doorGap, shelfWidthGap, shelfDepthSetback: ws.shelfDepthSetback, stretcherW,
+      legH, netH, netD, clearD, innerW, sideH, innerH,
+      matBody: unit.matBody || ws.matBody,
+      matDoor: unit.matDoor || ws.matDoor,
+      matBack: unit.matBack || ws.matBack,
+      grainMode: ws.grainMode
+    };
+  }
+
+  function validateUnit(rawUnit, workshop, globalSettings) {
+    const ws = normalizeWorkshop(workshop);
+    const unit = normalizeUnit(rawUnit, ws);
+    const dim = resolveDimensions(unit, ws, globalSettings);
+    const errors = [];
+    const warnings = [];
+
+    if (!(unit.w > 0) || !(unit.h > 0) || !(unit.d > 0)) errors.push("لازم الطول والعرض والعمق يكونوا أكبر من صفر.");
+    if (!(dim.netH > dim.tBody * 3)) errors.push("صافي ارتفاع العلبة بعد خصم الأرجل صغير جداً (" + fmt1(dim.netH) + " سم).");
+    if (!(dim.netD > dim.grooveDist + dim.tBack + 4)) errors.push("صافي عمق العلبة صغير جداً بالنسبة لمفحار الظهر.");
+    if (!(dim.innerW > 2)) errors.push("عرض العلبة أصغر من تخانة الجنبين.");
+
+    if (unit.type === "corner_l") {
+      const effDR = dim.netD;
+      const effDL = unit.depthMode === "total" ? r2(unit.dLeft - dim.tDoor - 0.2) : r2(unit.dLeft);
+      if (!(unit.wLeft > effDR + 10)) errors.push("العرض الشمال في زاوية L لازم يكون أكبر من العمق اليمين.");
+      if (!(unit.w > effDL + 10)) errors.push("العرض اليمين في زاوية L لازم يكون أكبر من العمق الشمال.");
+    }
+    if (unit.type === "corner_blind") {
+      const opening = unit.w - unit.blindW - unit.fillerW;
+      if (!(opening >= 15)) errors.push("الفتحة المتبقية بعد السُدّة والفيلر في الزاوية العمياء صغيرة جداً (" + fmt1(opening) + " سم).");
+    }
+    if (unit.type === "oven_unit") {
+      if (unit.ovenOpeningH >= dim.netH - dim.tBody) errors.push("ارتفاع فتحة الفرن أكبر من صافي ارتفاع العلبة.");
+    }
+    if (unit.type === "tall_cabinet") {
+      if (unit.tallLayout === "pantry" && unit.lowerH >= dim.netH - 10) errors.push("ارتفاع الجزء السفلي أكبر من ارتفاع الدولاب الطولي.");
+      if (unit.tallLayout === "fridge" && unit.fridgeH >= dim.netH - 8) warnings.push("ارتفاع مكان الثلاجة قريب من ارتفاع الدولاب — مفيش مساحة كافية لضلفة علوية.");
+    }
+
+    const gThickMm = globalSettings && isFinite(num(globalSettings.grooveThick)) ? num(globalSettings.grooveThick) : NaN;
+    if (unit.backMode === "groove" && isFinite(gThickMm) && gThickMm > 0 && ws.tBackMm > gThickMm) {
+      warnings.push("تخانة الضهر (" + ws.tBackMm + " مم) أكبر من تخانة المفحار في الإعدادات (" + gThickMm + " مم).");
+    }
+    if ((unit.type === "drawer_unit" || unit.type === "chest_komod") && unit.drawerMode === "custom") {
+      const targetH = unit.type === "chest_komod" && unit.openShelfH > 0
+        ? dim.netH - unit.openShelfH - dim.tBody
+        : dim.netH;
+      const hs = parseCustomHeights(unit.customHeights, unit.drawerCount, targetH);
+      const sumH = hs.reduce((a, b) => a + b, 0);
+      if (Math.abs(sumH - targetH) > 0.5) {
+        warnings.push("مجموع ارتفاعات وشوش الأدراج (" + fmt1(sumH) + " سم) يختلف عن ارتفاع مساحة الأدراج (" + fmt1(targetH) + " سم).");
+      }
+    }
+    if (unit.type === "tall_cabinet" && unit.tallLayout === "oven_tall") {
+      if (unit.lowerH + unit.ovenH + unit.microH > dim.netH) {
+        errors.push("مجموع ارتفاع الجزء السفلي والفرن والميكروويف أكبر من ارتفاع الدولاب الطولي.");
+      }
+    }
+
+    return { ok: errors.length === 0, errors, warnings, unit, dim };
+  }
+
+  function grainOf(ws, kind) {
+    if (ws.grainMode !== "matched") return "auto";
+    // matched mode: الضلف والأجناب والضهر والعوارض تتبع الطول الأساسي للقطعة
+    if (kind === "door" || kind === "side" || kind === "back" || kind === "horizontal") return "length";
+    return "auto";
+  }
+
+  function parseCustomHeights(text, count, totalH) {
+    const parts = String(text || "").split(/[,\s،/+]+/).map(s => num(s)).filter(n => isFinite(n) && n > 0);
+    if (!parts.length) {
+      const h = r2(totalH / count);
+      return Array.from({ length: count }, () => h);
+    }
+    const heights = [];
+    for (let i = 0; i < count; i++) heights.push(parts[i] !== undefined ? parts[i] : parts[parts.length - 1]);
+    return heights;
+  }
+
+  function resolveDrawerDepth(unit, dim, ws) {
+    const maxSafe = Math.max(15, r2(dim.clearD - ws.drawerBoxBackGap));
+    if (unit.drawerBoxDMode === "custom" && unit.drawerBoxD > 0) return r2(unit.drawerBoxD);
+    if (["30", "35", "40", "45", "50", "55"].includes(unit.drawerBoxDMode)) return +unit.drawerBoxDMode;
+    // تلقائي: أقرب طول مجرى قياسي أو الصافي
+    const std = [55, 50, 45, 40, 35, 30, 25].find(len => len <= maxSafe);
+    return std || Math.floor(maxSafe);
+  }
+
+  function resolveRunnerDed(unit, ws) {
+    if (!unit.runnerPreset || unit.runnerPreset === "workshop") return ws.drawerRunnerDeductionMm / 10;
+    if (unit.runnerPreset === "custom") {
+      return (unit.runnerDeductionMm !== "" ? unit.runnerDeductionMm : ws.drawerRunnerDeductionMm) / 10;
+    }
+    return RUNNER_PRESETS[unit.runnerPreset].deductionMm / 10;
+  }
+
+  function sideEdgeFor(unit) {
+    if (unit.sideEdgeMode === "front_top") return "tr";
+    if (unit.sideEdgeMode === "front_top_bottom") return "trl";
+    if (unit.sideEdgeMode === "front") return "t";
+    return unit.assembly === "base" ? "tr" : "trl";
+  }
+
+  function addDrawerPieces(pieces, acc, opts) {
+    const {
+      unit, dim, ws, openW, frontHeights, frontW, boxDepth,
+      addFronts = true, prefix = "", sideSpacerCm = 0, bottomMode = "groove"
+    } = opts;
+    const runnerDed = resolveRunnerDed(unit, ws);
+    const boxOuterW = r2(openW - sideSpacerCm * 2 - runnerDed);
+    const boxInnerW = r2(boxOuterW - 2 * dim.tBody);
+    const gSide = dim.grooveDepth;
+    const backClear = dim.backClearance;
+    const resolvedFrontW = frontW !== undefined ? r2(frontW) : r2(unit.w - 2 * dim.doorGap);
+
+    frontHeights.forEach((fh, idx) => {
+      const tag = frontHeights.length > 1 ? " #" + (idx + 1) : "";
+      if (addFronts && resolvedFrontW > 0) {
+        pieces.push({
+          name: prefix + "وش درج" + tag,
+          l: resolvedFrontW,
+          w: r2(fh - 2 * dim.doorGap),
+          n: 1,
+          mat: dim.matDoor,
+          grain: grainOf(ws, "horizontal"),
+          edge: "tbrl",
+          groove: "",
+          edgeType: "door",
+          note: ""
+        });
+        acc.handles += 1;
+      }
+
+      const boxH = unit.drawerBoxHMode === "custom" && unit.drawerBoxH > 0
+        ? r2(unit.drawerBoxH)
+        : Math.max(8, r2(fh - ws.drawerBoxHeightClearance));
+
+      if (boxOuterW > dim.tBody * 2 + 2) {
+        pieces.push({
+          name: prefix + "جنب صندوق درج" + tag,
+          l: boxDepth,
+          w: boxH,
+          n: 2,
+          mat: dim.matBody,
+          grain: grainOf(ws, "horizontal"),
+          edge: "t",
+          groove: bottomMode === "groove" ? "b" : "",
+          edgeType: "body",
+          note: ""
+        });
+        pieces.push({
+          name: prefix + "أمام وخلف صندوق درج" + tag,
+          l: boxInnerW,
+          w: boxH,
+          n: 2,
+          mat: dim.matBody,
+          grain: grainOf(ws, "horizontal"),
+          edge: "t",
+          groove: bottomMode === "groove" ? "b" : "",
+          edgeType: "body",
+          note: ""
+        });
+        const botL = bottomMode === "groove"
+          ? r2(boxDepth - 2 * dim.tBody + 2 * gSide - backClear)
+          : r2(boxDepth - 0.2);
+        const botW = bottomMode === "groove"
+          ? r2(boxInnerW + 2 * gSide - backClear)
+          : r2(boxOuterW - 0.2);
+        pieces.push({
+          name: prefix + "قاع درج" + tag,
+          l: botL,
+          w: botW,
+          n: 1,
+          mat: dim.matBack,
+          grain: "auto",
+          edge: "",
+          groove: "",
+          edgeType: "",
+          note: ""
+        });
+      }
+      acc.runners.push({ depth: boxDepth, count: 1 });
+    });
+  }
+
+  function addStandardCarcass(pieces, unit, dim, ws, opts) {
+    opts = opts || {};
+    const grooveBack = unit.backMode === "groove" ? "b" : "";
+    const sideEdge = sideEdgeFor(unit);
+    const hasTop = opts.hasTop !== false;
+
+    // 1) الأجناب
+    pieces.push({
+      name: "جنب",
+      l: dim.sideH,
+      w: dim.netD,
+      n: 2,
+      mat: dim.matBody,
+      grain: grainOf(ws, "side"),
+      edge: sideEdge,
+      groove: grooveBack,
+      edgeType: "body",
+      note: ""
+    });
+
+    // 2) القاعدة
+    if (unit.assembly === "base") {
+      pieces.push({
+        name: "قاعدة",
+        l: r2(unit.w),
+        w: dim.netD,
+        n: 1,
+        mat: dim.matBody,
+        grain: grainOf(ws, "horizontal"),
+        edge: "trl",
+        groove: grooveBack,
+        edgeType: "body",
+        note: ""
+      });
+    } else {
+      pieces.push({
+        name: "قاعدة",
+        l: dim.innerW,
+        w: dim.netD,
+        n: 1,
+        mat: dim.matBody,
+        grain: grainOf(ws, "horizontal"),
+        edge: "t",
+        groove: grooveBack,
+        edgeType: "body",
+        note: ""
+      });
+    }
+
+    // 3) السقف أو العوارض
+    if (hasTop) {
+      if (unit.assembly === "base" && unit.topType === "stretchers") {
+        pieces.push({
+          name: "عارضة علوية (أمامية/خلفية)",
+          l: dim.innerW,
+          w: r2(dim.stretcherW),
+          n: 2,
+          mat: dim.matBody,
+          grain: grainOf(ws, "horizontal"),
+          edge: "t",
+          groove: "",
+          edgeType: "body",
+          note: "عارضة خلفية قدام الضهر"
+        });
+      } else {
+        pieces.push({
+          name: "سقف",
+          l: dim.innerW,
+          w: dim.netD,
+          n: 1,
+          mat: dim.matBody,
+          grain: grainOf(ws, "horizontal"),
+          edge: "t",
+          groove: grooveBack,
+          edgeType: "body",
+          note: ""
+        });
+      }
+    }
+
+    // 4) الضهر
+    if (unit.backMode !== "none") {
+      let bh = 0, bw = 0;
+      let note = "";
+      if (unit.backMode === "groove") {
+        // في العلب السفلية ذات العوارض: الضهر يدخل مفحار القاعدة ويوصل لآخر العلبة من فوق
+        if (unit.assembly === "base" && unit.topType === "stretchers") {
+          bh = r2(dim.sideH + dim.grooveDepth - dim.backClearance);
+        } else {
+          bh = r2((dim.netH - 2 * dim.tBody) + 2 * dim.grooveDepth - dim.backClearance);
+        }
+        bw = r2(dim.innerW + 2 * dim.grooveDepth - dim.backClearance);
+      } else if (unit.backMode === "partial") {
+        bh = r2(unit.partialBackH || 28);
+        bw = r2(dim.innerW + 2 * dim.grooveDepth - dim.backClearance);
+        note = "ضهر نصفي للحوض";
+      } else if (unit.backMode === "flush") {
+        bh = r2(dim.netH - 0.3);
+        bw = r2(unit.w - 0.3);
+        note = "ضهر لطش خلف العلبة";
+      } else {
+        bh = r2(dim.innerH - 0.2);
+        bw = r2(dim.innerW - 0.2);
+        note = "ضهر داخل العلبة";
+      }
+      if (bh > 0 && bw > 0) {
+        pieces.push({
+          name: "ضهر",
+          l: bh,
+          w: bw,
+          n: 1,
+          mat: dim.matBack,
+          grain: grainOf(ws, "back"),
+          edge: "",
+          groove: "",
+          edgeType: "",
+          note
+        });
+      }
+    }
+
+    // 5) الوزرة الاختيارية
+    if (unit.heightMode === "total" && dim.legH > 0 && ws.includeToeKick) {
+      pieces.push({
+        name: "وزرة أمامية",
+        l: r2(unit.w),
+        w: r2(dim.legH - 0.3),
+        n: 1,
+        mat: dim.matDoor,
+        grain: grainOf(ws, "horizontal"),
+        edge: "t",
+        groove: "",
+        edgeType: "door",
+        note: "تغطية الأرجل"
+      });
+    }
+  }
+
+  function addStandardShelves(pieces, acc, count, bayW, clearD, dim, ws, label) {
+    if (!(count > 0)) return;
+    const shelfL = r2(bayW - dim.shelfWidthGap);
+    const shelfW = r2(clearD - dim.shelfDepthSetback);
+    if (shelfL <= 0 || shelfW <= 0) return;
+    pieces.push({
+      name: label || "رف",
+      l: shelfL,
+      w: shelfW,
+      n: count,
+      mat: dim.matBody,
+      grain: grainOf(ws, "horizontal"),
+      edge: "t",
+      groove: "",
+      edgeType: "body",
+      note: ""
+    });
+    acc.shelfPins += count * 4;
+  }
+
+  function hingesPerDoor(doorH) {
+    if (doorH >= 170) return 4;
+    if (doorH >= 95) return 3;
+    return 2;
+  }
+
+  function addStandardDoors(pieces, acc, count, totalW, totalH, dim, ws, opts) {
+    if (!(count > 0)) return;
+    opts = opts || {};
+    const doorType = opts.doorType || "hinged";
+    if (doorType === "flip") {
+      const dh = r2((totalH / count) - 2 * dim.doorGap);
+      const dw = r2(totalW - 2 * dim.doorGap);
+      pieces.push({
+        name: opts.name || "ضلفة قلاب",
+        l: dw,
+        w: dh,
+        n: count,
+        mat: dim.matDoor,
+        grain: grainOf(ws, "horizontal"),
+        edge: "tbrl",
+        groove: "",
+        edgeType: "door",
+        note: "قلاب علوي"
+      });
+      acc.flipStays += count;
+      acc.hinges += count * 2;
+      acc.handles += count;
+      return;
+    }
+    if (doorType === "sliding") {
+      const trackDed = 4.0;
+      const overlap = 2.5;
+      const dh = r2(totalH - trackDed);
+      const dw = r2(((totalW - 2 * dim.tBody + overlap * (count - 1)) / count));
+      pieces.push({
+        name: opts.name || "ضلفة جرار",
+        l: dh,
+        w: dw,
+        n: count,
+        mat: dim.matDoor,
+        grain: grainOf(ws, "door"),
+        edge: "tbrl",
+        groove: "",
+        edgeType: "door",
+        note: "جرار (خصم مسار 4 سم + ركوب 2.5 سم)"
+      });
+      acc.slidingSets += 1;
+      acc.handles += count;
+      return;
+    }
+    const dh = r2(totalH - 2 * dim.doorGap);
+    const dw = r2((totalW / count) - 2 * dim.doorGap);
+    pieces.push({
+      name: opts.name || "ضلفة",
+      l: dh,
+      w: dw,
+      n: count,
+      mat: dim.matDoor,
+      grain: grainOf(ws, "door"),
+      edge: "tbrl",
+      groove: "",
+      edgeType: "door",
+      note: ""
+    });
+    acc.hinges += count * hingesPerDoor(dh);
+    acc.handles += count;
+  }
+
+  function newAcc(unit, dim) {
+    const isFloor = ["base_cabinet", "drawer_unit", "sink_cabinet", "oven_unit", "tall_cabinet", "corner_l", "corner_blind", "wardrobe", "chest_komod", "bookcase_tv"].includes(unit.type);
+    let legs = 0;
+    if (isFloor && unit.type !== "chest_komod") {
+      if (unit.type === "corner_l") legs = 6;
+      else if (unit.w > 95) legs = 6;
+      else legs = 4;
+    }
+    return {
+      hinges: 0,
+      cornerHinges: 0,
+      bifoldHinges: 0,
+      flipStays: 0,
+      slidingSets: 0,
+      runners: [],
+      legs,
+      handles: 0,
+      shelfPins: 0,
+      rods: 0,
+      sinkProtectorCm: 0
+    };
+  }
+
+  function generateUnitPieces(rawUnit, workshop, globalSettings) {
+    const ws = normalizeWorkshop(workshop);
+    const v = validateUnit(rawUnit, ws, globalSettings);
+    const { unit, dim, errors, warnings } = v;
+    if (!v.ok) return { pieces: [], accessories: newAcc(unit, dim), errors, warnings, unit, dim };
+
+    const pieces = [];
+    const acc = newAcc(unit, dim);
+
+    switch (unit.type) {
+      case "base_cabinet":
+      case "upper_cabinet": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        addStandardShelves(pieces, acc, unit.shelves, dim.innerW, dim.clearD, dim, ws);
+        addStandardDoors(pieces, acc, unit.doors, unit.w, dim.netH, dim, ws, { doorType: unit.doorType || "hinged" });
+        break;
+      }
+
+      case "sink_cabinet": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        addStandardShelves(pieces, acc, unit.shelves, dim.innerW, dim.clearD, dim, ws);
+        addStandardDoors(pieces, acc, unit.doors, unit.w, dim.netH, dim, ws);
+        acc.sinkProtectorCm = r2(dim.innerW);
+        break;
+      }
+
+      case "drawer_unit": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        const heights = unit.drawerMode === "custom"
+          ? parseCustomHeights(unit.customHeights, unit.drawerCount, dim.netH)
+          : Array.from({ length: unit.drawerCount }, () => r2(dim.netH / unit.drawerCount));
+        const boxDepth = resolveDrawerDepth(unit, dim, ws);
+        addDrawerPieces(pieces, acc, {
+          unit, dim, ws, openW: dim.innerW, frontHeights: heights,
+          boxDepth, bottomMode: unit.drawerBottomMode
+        });
+        break;
+      }
+
+      case "oven_unit": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        // رف حامل الفرن (دايماً بيتحط تحت فتحة الفرن)
+        const shelfDepth = r2(dim.netD - 2);
+        pieces.push({
+          name: "رف حامل الفرن",
+          l: dim.innerW,
+          w: shelfDepth,
+          n: 1,
+          mat: dim.matBody,
+          grain: grainOf(ws, "horizontal"),
+          edge: "t",
+          groove: "",
+          edgeType: "body",
+          note: "تحت الفرن البلت إن"
+        });
+        const remH = r2(dim.netH - dim.tBody - unit.ovenOpeningH - dim.tBody);
+        if (remH >= 8) {
+          const boxDepth = resolveDrawerDepth(unit, dim, ws);
+          addDrawerPieces(pieces, acc, {
+            unit, dim, ws, openW: dim.innerW, frontHeights: [remH],
+            boxDepth, prefix: "أسفل الفرن — ", bottomMode: unit.drawerBottomMode
+          });
+        }
+        break;
+      }
+
+      case "tall_cabinet": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        const boxShelfD = r2(dim.clearD - dim.shelfDepthSetback);
+        if (unit.tallLayout === "fridge") {
+          const upperOpenH = r2(dim.netH - 2 * dim.tBody - unit.fridgeH);
+          pieces.push({
+            name: "رف فاصل فوق الثلاجة",
+            l: dim.innerW,
+            w: r2(dim.clearD),
+            n: 1,
+            mat: dim.matBody,
+            grain: grainOf(ws, "horizontal"),
+            edge: "t",
+            groove: "",
+            edgeType: "body",
+            note: "فوق فتحة الثلاجة (" + fmt1(unit.fridgeH) + " سم)"
+          });
+          if (upperOpenH >= 15 && unit.doors > 0) {
+            const topDoorH = r2(dim.netH - unit.fridgeH - dim.tBody);
+            addStandardDoors(pieces, acc, unit.doors, unit.w, topDoorH, dim, ws, { name: "ضلفة فوق الثلاجة" });
+          }
+        } else if (unit.tallLayout === "oven_tall") {
+          const lowerDoorsH = r2(unit.lowerH);
+          const remainingH = r2(dim.netH - lowerDoorsH - unit.ovenH - unit.microH);
+          // رفين ثابتين للفرن + فوق الفرن/الميكرويف
+          const fixedCount = unit.microH > 0 ? 3 : 2;
+          pieces.push({
+            name: "رف ثابت (فاصل فرن)",
+            l: dim.innerW,
+            w: r2(dim.clearD),
+            n: fixedCount,
+            mat: dim.matBody,
+            grain: grainOf(ws, "horizontal"),
+            edge: "t",
+            groove: "",
+            edgeType: "body",
+            note: ""
+          });
+          addStandardShelves(pieces, acc, unit.shelvesLower, dim.innerW, dim.clearD, dim, ws, "رف سفلي");
+          if (unit.doors > 0) {
+            addStandardDoors(pieces, acc, unit.doors, unit.w, lowerDoorsH, dim, ws, { name: "ضلفة سفلية" });
+            if (remainingH >= 15) {
+              addStandardDoors(pieces, acc, unit.doors, unit.w, remainingH, dim, ws, { name: "ضلفة علوية" });
+              addStandardShelves(pieces, acc, unit.shelvesUpper, dim.innerW, dim.clearD, dim, ws, "رف علوي");
+            }
+          }
+        } else {
+          // بانتري تخزين
+          pieces.push({
+            name: "رف ثابت فاصل",
+            l: dim.innerW,
+            w: r2(dim.clearD),
+            n: 1,
+            mat: dim.matBody,
+            grain: grainOf(ws, "horizontal"),
+            edge: "t",
+            groove: "",
+            edgeType: "body",
+            note: "فاصل على ارتفاع " + fmt1(unit.lowerH) + " سم"
+          });
+          addStandardShelves(pieces, acc, unit.shelvesLower, dim.innerW, dim.clearD, dim, ws, "رف سفلي");
+          addStandardShelves(pieces, acc, unit.shelvesUpper, dim.innerW, dim.clearD, dim, ws, "رف علوي");
+          if (unit.doors > 0) {
+            const upperH = r2(dim.netH - unit.lowerH);
+            addStandardDoors(pieces, acc, unit.doors, unit.w, unit.lowerH, dim, ws, { name: "ضلفة سفلية" });
+            if (upperH >= 15) {
+              addStandardDoors(pieces, acc, unit.doors, unit.w, upperH, dim, ws, { name: "ضلفة علوية" });
+            }
+          }
+        }
+        void boxShelfD;
+        break;
+      }
+
+      case "corner_l": {
+        const wR = r2(unit.w), wL = r2(unit.wLeft);
+        const dR = dim.netD;
+        const dL = unit.depthMode === "total" ? r2(unit.dLeft - dim.tDoor - 0.2) : r2(unit.dLeft);
+        const cutR = r2(wR - dL), cutL = r2(wL - dR);
+        const grooveBack = unit.backMode === "groove" ? "b" : "";
+        const lNote = "تفريغ زاوية L (" + fmt1(cutR) + "×" + fmt1(cutL) + " سم)";
+        // قاعدة كاملة مستطيل بتفريغ
+        pieces.push({
+          name: "قاعدة زاوية L",
+          l: wR,
+          w: wL,
+          n: 1,
+          mat: dim.matBody,
+          grain: "auto",
+          edge: "tl",
+          groove: grooveBack ? "br" : "",
+          edgeType: "body",
+          note: lNote
+        });
+        // جنبين خارجيين
+        pieces.push({
+          name: "جنب يمين زاوية",
+          l: dim.sideH,
+          w: dR,
+          n: 1,
+          mat: dim.matBody,
+          grain: grainOf(ws, "side"),
+          edge: sideEdgeFor(unit),
+          groove: grooveBack,
+          edgeType: "body",
+          note: ""
+        });
+        pieces.push({
+          name: "جنب شمال زاوية",
+          l: dim.sideH,
+          w: dL,
+          n: 1,
+          mat: dim.matBody,
+          grain: grainOf(ws, "side"),
+          edge: sideEdgeFor(unit),
+          groove: grooveBack,
+          edgeType: "body",
+          note: ""
+        });
+        if (unit.topType === "stretchers") {
+          pieces.push({ name: "عارضة أمامية يمين", l: r2(cutR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
+          pieces.push({ name: "عارضة أمامية شمال", l: r2(cutL - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
+          pieces.push({ name: "عارضة خلفية يمين", l: r2(wR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
+          pieces.push({ name: "عارضة خلفية شمال", l: r2(wL - dim.tBody - dim.stretcherW), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
+        } else {
+          pieces.push({
+            name: "سقف زاوية L",
+            l: r2(wR - dim.tBody),
+            w: r2(wL - dim.tBody),
+            n: 1,
+            mat: dim.matBody,
+            grain: "auto",
+            edge: "t",
+            groove: grooveBack ? "br" : "",
+            edgeType: "body",
+            note: lNote
+          });
+        }
+        // ضهرين متعامدين
+        if (unit.backMode !== "none") {
+          const backH = unit.backMode === "groove"
+            ? (unit.assembly === "base" && unit.topType === "stretchers"
+              ? r2(dim.sideH + dim.grooveDepth - dim.backClearance)
+              : r2((dim.netH - 2 * dim.tBody) + 2 * dim.grooveDepth - dim.backClearance))
+            : r2(dim.netH - 0.3);
+          const gAdd = unit.backMode === "groove" ? dim.grooveDepth - dim.grooveDist - dim.backClearance : 0;
+          pieces.push({
+            name: "ضهر زاوية 1",
+            l: backH,
+            w: r2(wR - dim.tBody + gAdd),
+            n: 1,
+            mat: dim.matBack,
+            grain: "auto",
+            edge: "",
+            groove: "",
+            edgeType: "",
+            note: ""
+          });
+          pieces.push({
+            name: "ضهر زاوية 2",
+            l: backH,
+            w: r2(wL - dim.tBody + gAdd - dim.tBack),
+            n: 1,
+            mat: dim.matBack,
+            grain: "auto",
+            edge: "",
+            groove: "",
+            edgeType: "",
+            note: ""
+          });
+        }
+        // أرفف L
+        if (unit.shelves > 0) {
+          pieces.push({
+            name: "رف زاوية L",
+            l: r2(wR - dim.tBody - dim.shelfWidthGap),
+            w: r2(wL - dim.tBody - dim.shelfWidthGap),
+            n: unit.shelves,
+            mat: dim.matBody,
+            grain: "auto",
+            edge: "tl",
+            groove: "",
+            edgeType: "body",
+            note: "تفريغ زاوية L (" + fmt1(cutR + 1.5) + "×" + fmt1(cutL + 1.5) + " سم)"
+          });
+          acc.shelfPins += unit.shelves * 6;
+        }
+        // ضلف زاوية L (مفصلية 165° + بي فولد)
+        if (unit.doors > 0) {
+          const dh = r2(dim.netH - 2 * dim.doorGap);
+          if (unit.doors === 1) {
+            pieces.push({
+              name: "ضلفة زاوية L",
+              l: dh,
+              w: r2(cutR - 2 * dim.doorGap),
+              n: 1,
+              mat: dim.matDoor,
+              grain: grainOf(ws, "door"),
+              edge: "tbrl",
+              groove: "",
+              edgeType: "door",
+              note: ""
+            });
+            acc.cornerHinges += hingesPerDoor(dh);
+            acc.handles += 1;
+          } else {
+            pieces.push({
+              name: "ضلفة زاوية يمين",
+              l: dh,
+              w: r2(cutR - dim.tDoor - 2 * dim.doorGap),
+              n: 1,
+              mat: dim.matDoor,
+              grain: grainOf(ws, "door"),
+              edge: "tbrl",
+              groove: "",
+              edgeType: "door",
+              note: "ضلفة زاوية مزدوجة"
+            });
+            pieces.push({
+              name: "ضلفة زاوية شمال",
+              l: dh,
+              w: r2(cutL - 2 * dim.doorGap),
+              n: 1,
+              mat: dim.matDoor,
+              grain: grainOf(ws, "door"),
+              edge: "tbrl",
+              groove: "",
+              edgeType: "door",
+              note: "ضلفة زاوية مزدوجة"
+            });
+            const hCount = hingesPerDoor(dh);
+            acc.cornerHinges += hCount;
+            acc.bifoldHinges += hCount;
+            acc.handles += 1;
+          }
+        }
+        break;
+      }
+
+      case "corner_blind": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        addStandardShelves(pieces, acc, unit.shelves, dim.innerW, dim.clearD, dim, ws);
+        const dh = r2(dim.netH - 2 * dim.doorGap);
+        pieces.push({
+          name: "سُدّة أمامية (زاوية عمياء)",
+          l: dh,
+          w: r2(unit.blindW),
+          n: 1,
+          mat: dim.matDoor,
+          grain: grainOf(ws, "door"),
+          edge: "tbrl",
+          groove: "",
+          edgeType: "door",
+          note: "جزء ميت"
+        });
+        if (unit.fillerW > 0) {
+          pieces.push({
+            name: "فيلر زاوية",
+            l: dh,
+            w: r2(unit.fillerW),
+            n: 1,
+            mat: dim.matDoor,
+            grain: grainOf(ws, "door"),
+            edge: "tbrl",
+            groove: "",
+            edgeType: "door",
+            note: "خلوص فتح الضلفة"
+          });
+        }
+        if (unit.doors > 0) {
+          const doorAreaW = r2(unit.w - unit.blindW - unit.fillerW);
+          addStandardDoors(pieces, acc, unit.doors, doorAreaW, dim.netH, dim, ws, { name: "ضلفة زاوية عمياء" });
+        }
+        break;
+      }
+
+      case "wardrobe": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        const bays = Math.max(1, unit.baysCount || 1);
+        const dividers = bays - 1;
+        if (dividers > 0) {
+          pieces.push({
+            name: "قاطوع رأسي داخلي",
+            l: dim.innerH,
+            w: dim.clearD,
+            n: dividers,
+            mat: dim.matBody,
+            grain: grainOf(ws, "side"),
+            edge: "t",
+            groove: "",
+            edgeType: "body",
+            note: "مقسم " + bays + " أقسام"
+          });
+        }
+        const bayW = r2((dim.innerW - dividers * dim.tBody) / bays);
+        const totalShelves = (unit.shelvesPerBay || 0) * bays;
+        addStandardShelves(pieces, acc, totalShelves, bayW, dim.clearD, dim, ws);
+        acc.rods += unit.rodsCount || 0;
+
+        if ((unit.internalDrawers || 0) > 0) {
+          const boxDepth = resolveDrawerDepth(unit, dim, ws);
+          const sideSpacer = unit.doorType === "hinged" ? 2.5 : 0;
+          const drwHeights = Array.from({ length: unit.internalDrawers }, () => 18);
+          addDrawerPieces(pieces, acc, {
+            unit, dim, ws, openW: bayW, frontW: r2(bayW - sideSpacer * 2 - 2 * dim.doorGap),
+            frontHeights: drwHeights,
+            boxDepth, addFronts: true, prefix: "داخلي — ", sideSpacerCm: sideSpacer, bottomMode: unit.drawerBottomMode
+          });
+          if (sideSpacer > 0) {
+            pieces.push({
+              name: "سدابة/فريم مجرى درج داخلي",
+              l: r2(unit.internalDrawers * 18),
+              w: r2(boxDepth),
+              n: 2,
+              mat: dim.matBody,
+              grain: "auto",
+              edge: "t",
+              groove: "",
+              edgeType: "body",
+              note: "إبعاد الدرج عن المفصلة"
+            });
+          }
+        }
+        addStandardDoors(pieces, acc, unit.doors, unit.w, dim.netH, dim, ws, { doorType: unit.doorType || "hinged" });
+        break;
+      }
+
+      case "chest_komod": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        let drawAreaH = dim.netH;
+        if ((unit.openShelfH || 0) > 0 && unit.openShelfH < dim.netH - 12) {
+          // رف فاصل تحت الفتحة المفتوحة
+          pieces.push({
+            name: "رف فاصل علوي",
+            l: dim.innerW,
+            w: dim.netD,
+            n: 1,
+            mat: dim.matBody,
+            grain: grainOf(ws, "horizontal"),
+            edge: "t",
+            groove: "",
+            edgeType: "body",
+            note: "أسفل الفتحة المفتوحة (" + fmt1(unit.openShelfH) + " سم)"
+          });
+          drawAreaH = r2(dim.netH - unit.openShelfH - dim.tBody);
+        }
+        const heights = unit.drawerMode === "custom"
+          ? parseCustomHeights(unit.customHeights, unit.drawerCount, drawAreaH)
+          : Array.from({ length: unit.drawerCount }, () => r2(drawAreaH / unit.drawerCount));
+        const boxDepth = resolveDrawerDepth(unit, dim, ws);
+        addDrawerPieces(pieces, acc, {
+          unit, dim, ws, openW: dim.innerW, frontHeights: heights,
+          boxDepth, bottomMode: unit.drawerBottomMode
+        });
+        break;
+      }
+
+      case "bookcase_tv": {
+        addStandardCarcass(pieces, unit, dim, ws);
+        const bays = Math.max(1, unit.baysCount || 1);
+        const dividers = bays - 1;
+        if (dividers > 0) {
+          pieces.push({
+            name: "قاطوع رأسي",
+            l: dim.innerH,
+            w: dim.clearD,
+            n: dividers,
+            mat: dim.matBody,
+            grain: grainOf(ws, "side"),
+            edge: "t",
+            groove: "",
+            edgeType: "body",
+            note: ""
+          });
+        }
+        const bayW = r2((dim.innerW - dividers * dim.tBody) / bays);
+        addStandardShelves(pieces, acc, (unit.shelvesPerBay || 0) * bays, bayW, dim.clearD, dim, ws);
+        if ((unit.bottomDoors || 0) > 0) {
+          const doorsTotalW = unit.bottomDrawers > 0 ? r2(unit.w * (unit.bottomDoors / (unit.bottomDoors + 1))) : unit.w;
+          addStandardDoors(pieces, acc, unit.bottomDoors, doorsTotalW, dim.netH, dim, ws);
+        }
+        if ((unit.bottomDrawers || 0) > 0) {
+          const drwZoneW = unit.bottomDoors > 0 ? r2(bayW) : dim.innerW;
+          const drwFrontW = unit.bottomDoors > 0 ? r2(bayW - 2 * dim.doorGap) : r2(unit.w - 2 * dim.doorGap);
+          const drwH = r2(dim.netH / unit.bottomDrawers);
+          const heights = Array.from({ length: unit.bottomDrawers }, () => drwH);
+          const boxDepth = resolveDrawerDepth(unit, dim, ws);
+          addDrawerPieces(pieces, acc, {
+            unit, dim, ws, openW: drwZoneW, frontW: drwFrontW, frontHeights: heights,
+            boxDepth, bottomMode: unit.drawerBottomMode
+          });
+        }
+        break;
+      }
+    }
+
+    // دمج وتنظيف القطع وضربها في عدد الوحدات
+    const qty = unit.qty || 1;
+    const finalPieces = pieces
+      .filter(p => p.l > 0 && p.w > 0 && p.n > 0)
+      .map(p => ({ ...p, l: r2(p.l), w: r2(p.w), n: p.n * qty, unitId: unit.id }));
+
+    const scaledAcc = {
+      hinges: acc.hinges * qty,
+      cornerHinges: acc.cornerHinges * qty,
+      bifoldHinges: acc.bifoldHinges * qty,
+      flipStays: acc.flipStays * qty,
+      slidingSets: acc.slidingSets * qty,
+      runners: acc.runners.map(r => ({ depth: r.depth, count: r.count * qty })),
+      legs: acc.legs * qty,
+      handles: acc.handles * qty,
+      shelfPins: acc.shelfPins * qty,
+      rods: acc.rods * qty,
+      sinkProtectorCm: r2(acc.sinkProtectorCm * qty)
+    };
+
+    return { pieces: finalPieces, accessories: scaledAcc, errors, warnings, unit, dim };
+  }
+
+  function mergeAccessories(list) {
+    const out = {
+      hinges: 0, cornerHinges: 0, bifoldHinges: 0, flipStays: 0, slidingSets: 0,
+      runnersByDepth: Object.create(null), totalRunners: 0,
+      legs: 0, handles: 0, shelfPins: 0, rods: 0, sinkProtectorCm: 0
+    };
+    (list || []).forEach(a => {
+      if (!a) return;
+      out.hinges += a.hinges || 0;
+      out.cornerHinges += a.cornerHinges || 0;
+      out.bifoldHinges += a.bifoldHinges || 0;
+      out.flipStays += a.flipStays || 0;
+      out.slidingSets += a.slidingSets || 0;
+      out.legs += a.legs || 0;
+      out.handles += a.handles || 0;
+      out.shelfPins += a.shelfPins || 0;
+      out.rods += a.rods || 0;
+      out.sinkProtectorCm = r2(out.sinkProtectorCm + (a.sinkProtectorCm || 0));
+      (a.runners || []).forEach(r => {
+        const key = String(fmt1(r.depth));
+        out.runnersByDepth[key] = (out.runnersByDepth[key] || 0) + (r.count || 0);
+        out.totalRunners += r.count || 0;
+      });
+    });
+    return out;
+  }
+
+  function generateAllUnits(units, workshop, globalSettings) {
+    const ws = normalizeWorkshop(workshop);
+    const rows = [];
+    const accList = [];
+    const unitResults = [];
+    (units || []).forEach(u => {
+      const res = generateUnitPieces(u, ws, globalSettings);
+      unitResults.push(res);
+      accList.push(res.accessories);
+      res.pieces.forEach(p => {
+        rows.push([p.name, p.l, p.w, p.n, p.mat, p.grain, p.edge, p.groove, p.edgeType || "", p.unitId, p.note || ""]);
+      });
+    });
+    return {
+      rows,
+      accessories: mergeAccessories(accList),
+      unitResults
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // معاينة 2D SVG للوحدة
+  // ---------------------------------------------------------------------------
+  function buildUnitSvg(rawUnit, workshop, globalSettings) {
+    const ws = normalizeWorkshop(workshop);
+    const { unit, dim, ok } = validateUnit(rawUnit, ws, globalSettings);
+    if (!ok) {
+      return '<div class="unit-svg-empty">عدّل المقاسات لعرض المعاينة</div>';
+    }
+    const padX = 28, padTop = 18, padBot = 30;
+    const totalW = unit.type === "corner_l" ? unit.w : unit.w;
+    const totalH = unit.h;
+    const boxW = 220, boxH = Math.max(90, Math.min(200, Math.round(boxW * (totalH / Math.max(20, totalW)))));
+    const scaleX = boxW / totalW;
+    const scaleY = boxH / totalH;
+    const legPx = dim.legH * scaleY;
+    const cabH = boxH - legPx;
+    const tPx = Math.max(2.5, dim.tBody * scaleX);
+    const ox = padX, oy = padTop;
+    const vw = boxW + padX * 2, vh = boxH + padTop + padBot;
+
+    let svg = '<svg class="unit-svg" viewBox="0 0 ' + vw + " " + vh + '" role="img" aria-label="معاينة ' + esc(unit.name) + '">';
+    svg += '<defs><pattern id="u-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9B293" stroke-width="1"/></pattern></defs>';
+
+    // أرجل
+    if (legPx > 1) {
+      const ly = oy + cabH;
+      svg += '<rect x="' + (ox + 6) + '" y="' + ly + '" width="7" height="' + legPx + '" rx="1.5" fill="#7D6B58"/>';
+      svg += '<rect x="' + (ox + boxW - 13) + '" y="' + ly + '" width="7" height="' + legPx + '" rx="1.5" fill="#7D6B58"/>';
+    }
+
+    // بدن العلبة
+    svg += '<rect x="' + ox + '" y="' + oy + '" width="' + boxW + '" height="' + cabH + '" rx="2" fill="#F8EEDB" stroke="#6E4323" stroke-width="1.8"/>';
+    const ix = ox + tPx, iw = Math.max(10, boxW - tPx * 2);
+    const topPx = unit.assembly === "base" && unit.topType === "stretchers" ? Math.max(3, tPx) : tPx;
+    const iy = oy + topPx, ih = Math.max(10, cabH - tPx - topPx);
+    svg += '<rect x="' + ix + '" y="' + iy + '" width="' + iw + '" height="' + ih + '" fill="#FFFDF8" stroke="#CDBBA0" stroke-width="1"/>';
+
+    // عارضة سفلية مرئية
+    if (unit.assembly === "base" && unit.topType === "stretchers") {
+      svg += '<rect x="' + ix + '" y="' + oy + '" width="' + iw + '" height="' + topPx + '" fill="#D9B88C" stroke="#6E4323" stroke-width="1"/>';
+    }
+
+    // أرفف
+    const shelvesCount = unit.shelves || (unit.shelvesPerBay || 0);
+    if (shelvesCount > 0 && unit.type !== "wardrobe" && unit.type !== "bookcase_tv") {
+      for (let i = 1; i <= shelvesCount; i++) {
+        const sy = iy + (ih * i / (shelvesCount + 1));
+        svg += '<line x1="' + ix + '" y1="' + sy + '" x2="' + (ix + iw) + '" y2="' + sy + '" stroke="#9C7A54" stroke-width="1.5" stroke-dasharray="4 2"/>';
+      }
+    }
+
+    // تقسيمات الدولاب / المكتبة
+    if ((unit.baysCount || 1) > 1 && (unit.type === "wardrobe" || unit.type === "bookcase_tv")) {
+      const bays = unit.baysCount;
+      for (let b = 1; b < bays; b++) {
+        const bx = ix + (iw * b / bays);
+        svg += '<line x1="' + bx + '" y1="' + iy + '" x2="' + bx + '" y2="' + (iy + ih) + '" stroke="#6E4323" stroke-width="2"/>';
+      }
+      if (unit.shelvesPerBay > 0) {
+        for (let b = 0; b < bays; b++) {
+          const x1 = ix + (iw * b / bays) + 2, x2 = ix + (iw * (b + 1) / bays) - 2;
+          for (let s = 1; s <= unit.shelvesPerBay; s++) {
+            const sy = iy + (ih * s / (unit.shelvesPerBay + 1));
+            svg += '<line x1="' + x1 + '" y1="' + sy + '" x2="' + x2 + '" y2="' + sy + '" stroke="#9C7A54" stroke-width="1.3" stroke-dasharray="3 2"/>';
+          }
+        }
+      }
+    }
+
+    // فرن
+    if (unit.type === "oven_unit") {
+      const oh = Math.min(ih * 0.78, unit.ovenOpeningH * scaleY);
+      svg += '<rect x="' + (ix + 3) + '" y="' + (oy + topPx + 3) + '" width="' + (iw - 6) + '" height="' + oh + '" rx="3" fill="#2E2A27" stroke="#5A524C" stroke-width="1.2"/>';
+      svg += '<rect x="' + (ix + 9) + '" y="' + (oy + topPx + 14) + '" width="' + (iw - 18) + '" height="' + Math.max(8, oh - 22) + '" rx="2" fill="#46423E"/>';
+      svg += '<text x="' + (ox + boxW / 2) + '" y="' + (oy + topPx + oh / 2 + 4) + '" text-anchor="middle" font-size="10" fill="#F5E6CC">فرن</text>';
+    }
+
+    // أدراج (وحدة أدراج / كومود)
+    if (unit.type === "drawer_unit" || unit.type === "chest_komod") {
+      const openPx = (unit.openShelfH || 0) * scaleY;
+      const dTop = oy + openPx;
+      const dTotH = cabH - openPx;
+      const heights = unit.drawerMode === "custom"
+        ? parseCustomHeights(unit.customHeights, unit.drawerCount, dTotH / scaleY)
+        : Array.from({ length: unit.drawerCount }, () => (dTotH / scaleY) / unit.drawerCount);
+      const sumH = heights.reduce((a, b) => a + b, 0) || 1;
+      let curY = dTop;
+      heights.forEach(dh => {
+        const pxH = dTotH * (dh / sumH);
+        svg += '<rect x="' + (ox + 2) + '" y="' + (curY + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(6, pxH - 4) + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
+        svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (curY + pxH / 2) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (curY + pxH / 2) + '" stroke="#4C2D17" stroke-width="2.4" stroke-linecap="round"/>';
+        curY += pxH;
+      });
+    }
+
+    // ضلف (مفصلية / قلاب / جرار)
+    const doors = unit.doors || 0;
+    if (doors > 0 && unit.type !== "drawer_unit" && unit.type !== "chest_komod") {
+      const doorStart = unit.type === "tall_cabinet" && unit.tallLayout === "fridge"
+        ? oy
+        : oy;
+      const doorAreaH = unit.type === "tall_cabinet" && unit.tallLayout === "fridge"
+        ? Math.max(12, (dim.netH - unit.fridgeH) * scaleY)
+        : cabH;
+      if (unit.doorType === "flip") {
+        const fh = doorAreaH / doors;
+        for (let i = 0; i < doors; i++) {
+          const dy = doorStart + i * fh;
+          svg += '<rect x="' + (ox + 2) + '" y="' + (dy + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(8, fh - 4) + '" rx="2" fill="rgba(235,215,184,0.82)" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (dy + fh - 7) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (dy + fh - 7) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
+        }
+      } else {
+        const dw = boxW / doors;
+        for (let i = 0; i < doors; i++) {
+          const dx = ox + i * dw;
+          svg += '<rect x="' + (dx + 2) + '" y="' + (doorStart + 2) + '" width="' + Math.max(8, dw - 4) + '" height="' + Math.max(10, doorAreaH - 4) + '" rx="2" fill="rgba(235,215,184,0.72)" stroke="#6E4323" stroke-width="1.2"/>';
+          const hx = i % 2 === 0 ? dx + dw - 7 : dx + 7;
+          svg += '<line x1="' + hx + '" y1="' + (doorStart + doorAreaH * 0.42) + '" x2="' + hx + '" y2="' + (doorStart + doorAreaH * 0.58) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
+        }
+      }
+    }
+
+    // سُدّة الزاوية العمياء
+    if (unit.type === "corner_blind") {
+      const bw = Math.min(boxW * 0.7, unit.blindW * scaleX);
+      svg += '<rect x="' + (ox + 2) + '" y="' + (oy + 2) + '" width="' + bw + '" height="' + (cabH - 4) + '" fill="url(#u-hatch)" stroke="#8A5527" stroke-width="1"/>';
+      svg += '<text x="' + (ox + bw / 2) + '" y="' + (oy + cabH / 2 + 3) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4C2D17">سُدّة</text>';
+    }
+
+    // أبعاد خارجية
+    const dimY = oy + boxH + 16;
+    svg += '<line x1="' + ox + '" y1="' + dimY + '" x2="' + (ox + boxW) + '" y2="' + dimY + '" stroke="#8B7965" stroke-width="1"/>';
+    svg += '<text x="' + (ox + boxW / 2) + '" y="' + (dimY + 11) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#4C2D17">' + fmt1(unit.w) + ' سم (عمق ' + fmt1(dim.netD) + ')</text>';
+
+    const dimX = ox - 8;
+    svg += '<line x1="' + dimX + '" y1="' + oy + '" x2="' + dimX + '" y2="' + (oy + cabH) + '" stroke="#8B7965" stroke-width="1"/>';
+    svg += '<text x="' + (dimX - 4) + '" y="' + (oy + cabH / 2 + 3) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#4C2D17" transform="rotate(-90 ' + (dimX - 4) + ' ' + (oy + cabH / 2) + ')">' + fmt1(dim.netH) + ' سم</text>';
+
+    svg += "</svg>";
+    return svg;
+  }
+
+  return {
+    DEFAULT_WORKSHOP,
+    UNIT_CATALOG,
+    BACK_THICK_PRESETS,
+    RUNNER_PRESETS,
+    normalizeWorkshop,
+    normalizeUnit,
+    resolveDimensions,
+    validateUnit,
+    generateUnitPieces,
+    generateAllUnits,
+    mergeAccessories,
+    buildUnitSvg
   };
 });
 </script>
@@ -2856,16 +4968,18 @@ label small { font-weight: 500; }
 (function (root, factory) {
   const U = (root.Herfa && root.Herfa.utils) || (typeof require === "function" ? require("./utils.js") : null);
   const P = (root.Herfa && root.Herfa.packing) || (typeof require === "function" ? require("./packing.js") : null);
-  const api = factory(U, P);
+  const UE = (root.Herfa && root.Herfa.unitsEngine) || (typeof require === "function" ? require("./units-engine.js") : null);
+  const api = factory(U, P, UE);
   root.Herfa = root.Herfa || {};
   root.Herfa.validation = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (U, P) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (U, P, UE) {
   "use strict";
   const { num, isPosInt, fmt, isSides, normSides, parseSides } = U;
 
   const GRAINS = ["auto", "length", "width"];
-  const PROJECT_VERSION = 3;
+  const EDGE_TYPES = ["", "body", "door"];
+  const PROJECT_VERSION = 4;
   const DEFAULT_PIECES = [
     ["جنب", 80, 55, 2, "", "auto", "", "t"],
     ["قاعدة", 76, 55, 1, "", "auto", "", "t"],
@@ -2982,7 +5096,10 @@ label small { font-weight: 500; }
     const q = String(r[3] == null ? "" : r[3]).trim();
     const mat = String(r[4] == null ? "" : r[4]).trim();
     const grain = r[5], edge = String(r[6] == null ? "" : r[6]).trim(), groove = String(r[7] == null ? "" : r[7]).trim();
-    return !name && !l && !w && !mat && !edge && !groove && (!q || num(q) === 1)
+    const edgeType = String(r[8] == null ? "" : r[8]).trim();
+    const unitId = String(r[9] == null ? "" : r[9]).trim();
+    const note = String(r[10] == null ? "" : r[10]).trim();
+    return !name && !l && !w && !mat && !edge && !groove && !edgeType && !unitId && !note && (!q || num(q) === 1)
       && (grain === undefined || grain === null || grain === "" || grain === "auto");
   }
 
@@ -2990,11 +5107,15 @@ label small { font-weight: 500; }
   function expandRows(rows) {
     const map = new Map();
     rows.forEach((r, ri) => {
-      const [name, l, w, n, mat, grain, edge, groove] = r;
+      const [name, l, w, n, mat, grain, edge, groove, edgeType, unitId, note] = r;
       const key = mat || "بدون خامة";
       if (!map.has(key)) map.set(key, []);
       for (let k = 0; k < n; k++) {
-        map.get(key).push({ id: "p" + (ri + 1) + "-" + (k + 1), name, l, w, grain, edge, groove });
+        map.get(key).push({
+          id: "p" + (ri + 1) + "-" + (k + 1),
+          name, l, w, grain, edge, groove,
+          edgeType: edgeType || "", unitId: unitId || "", note: note || ""
+        });
       }
     });
     return [...map.entries()].map(([name, pieces]) => ({ name, pieces }));
@@ -3155,7 +5276,16 @@ label small { font-weight: 500; }
         if (!isSides(r[7])) return { error: "الصف " + (i + 1) + " («" + name + "»): مفحار الظهر غير صالح." };
         groove = r[7];
       }
-      rows.push([name, l, w, n, String(r[4] == null ? "" : r[4]).trim(), grain, edge, groove]);
+      let edgeType = "", unitId = "", note = "";
+      if (r[8] !== undefined && r[8] !== null && r[8] !== "") {
+        if (!EDGE_TYPES.includes(r[8])) return { error: "الصف " + (i + 1) + " («" + name + "»): نوع شريط الحرف غير صالح." };
+        edgeType = r[8];
+      }
+      if (r[9] !== undefined && r[9] !== null) unitId = String(r[9]).trim();
+      if (r[10] !== undefined && r[10] !== null) note = String(r[10]).trim();
+      const row = [name, l, w, n, String(r[4] == null ? "" : r[4]).trim(), grain, edge, groove];
+      if (edgeType || unitId || note) row.push(edgeType, unitId, note);
+      rows.push(row);
     }
     const raw = {
       sheetL: p.sheetL, sheetW: p.sheetW,
@@ -3173,13 +5303,33 @@ label small { font-weight: 500; }
     const expected = expandRows(rows);
     const profiles = Object.create(null);
     expected.forEach(g => { profiles[g.name] = parseMaterialProfile(g.name, materialSettings[g.name], s).profile; });
+    const rawWorkshop = p.workshop;
+    if (rawWorkshop !== undefined && rawWorkshop !== null && (typeof rawWorkshop !== "object" || Array.isArray(rawWorkshop))) {
+      return { error: "إعدادات الورشة في الملف تالفة." };
+    }
+    const workshop = UE ? UE.normalizeWorkshop(rawWorkshop) : (rawWorkshop || {});
+    if (p.units !== undefined && p.units !== null && !Array.isArray(p.units)) {
+      return { error: "قائمة الوحدات في الملف تالفة." };
+    }
+    const units = [];
+    if (Array.isArray(p.units)) {
+      for (let ui = 0; ui < p.units.length; ui++) {
+        const u = p.units[ui];
+        if (!u || typeof u !== "object" || Array.isArray(u)) {
+          return { error: "الوحدة رقم " + (ui + 1) + " في الملف تالفة." };
+        }
+        units.push(UE ? UE.normalizeUnit(u, workshop) : u);
+      }
+    }
+
     const project = {
       name: (typeof p.name === "string" && p.name.trim()) ? p.name : "شغلانة",
       sheetL: String(raw.sheetL), sheetW: String(raw.sheetW),
       kerf: String(raw.kerf), trim: String(raw.trim),
       price: String(raw.price), direction: String(raw.direction),
       grooveDist: String(raw.grooveDist), grooveThick: String(raw.grooveThick),
-      materialSettings, rows, manual: !!p.manual
+      materialSettings, rows, manual: !!p.manual,
+      workshop, units, showAccessories: !!p.showAccessories
     };
     if (p.manualPlan !== undefined && p.manualPlan !== null) {
       const groups = sanitizeManualGroups(p.manualPlan);
@@ -3192,7 +5342,7 @@ label small { font-weight: 500; }
   }
 
   return {
-    GRAINS, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
+    GRAINS, EDGE_TYPES, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
     parseSettings, parseMaterialProfile, validateMaterialSettings, materialSettingText,
     rowIsEmpty, expandRows, sanitizeManualGroups, validateManualGroups, validateProject
   };
@@ -3248,12 +5398,30 @@ label small { font-weight: 500; }
 
   function updateEdgeSummary(row) {
     const edge = pickerSides(row, "edge"), groove = pickerSides(row, "groove");
+    const edgeTypeSel = row.querySelector(".edge-type");
+    const edgeType = edgeTypeSel ? edgeTypeSel.value : "";
+    const noteInput = row.querySelector(".piece-note");
+    const note = noteInput ? noteInput.value.trim() : (row.dataset.note || "");
+    row.dataset.note = note;
     const chips = [];
-    if (edge) chips.push('<span class="chip chip-edge">شريط: ' + U.esc(U.sideNames(edge)) + '</span>');
+    if (edge) {
+      const prefix = edgeType === "body" ? "شريط بدن" : edgeType === "door" ? "شريط ضلف" : "شريط";
+      chips.push('<span class="chip chip-edge">' + prefix + ': ' + U.esc(U.sideNames(edge)) + '</span>');
+    }
     if (groove) chips.push('<span class="chip chip-groove">مفحار: ' + U.esc(U.sideNames(groove)) + '</span>');
+    if (note) chips.push('<span class="chip chip-note" title="' + U.esc(note) + '">' + U.esc(note) + '</span>');
     if (!chips.length) chips.push('<span class="chip chip-empty">بدون حواف</span>');
     const btn = row.querySelector(".edge-summary");
     if (btn) btn.innerHTML = chips.join("") + icon("chevron").replace('class="icon"', 'class="icon edge-caret"');
+  }
+
+  function updateUnitBadge(row) {
+    const tag = row.querySelector(".unit-tag");
+    if (!tag) return;
+    const uid = row.dataset.unitId || "";
+    tag.hidden = !uid;
+    tag.textContent = uid ? "تلقائي" : "";
+    tag.title = uid ? "قطعة مولّدة تلقائياً من وحدة — أي تعديل يدوي هنا بيفك ارتباطها بالوحدة" : "";
   }
 
   function updateRowDims(row) {
@@ -3270,8 +5438,13 @@ label small { font-weight: 500; }
     row.setAttribute("role", "row");
     const edge = U.normSides(data.edge || "");
     const groove = U.normSides(data.groove || "");
+    const edgeType = V.EDGE_TYPES && V.EDGE_TYPES.includes(data.edgeType) ? data.edgeType : "";
+    const unitId = data.unitId ? String(data.unitId) : "";
+    const note = data.note ? String(data.note) : "";
+    row.dataset.unitId = unitId;
+    row.dataset.note = note;
     row.innerHTML =
-      '<div class="pcell pcell-name" data-label="اسم القطعة" role="cell"><input class="name" type="text" placeholder="اسم القطعة" aria-label="اسم القطعة" autocomplete="off"></div>'
+      '<div class="pcell pcell-name" data-label="اسم القطعة" role="cell"><div class="name-wrap"><input class="name" type="text" placeholder="اسم القطعة" aria-label="اسم القطعة" autocomplete="off"><span class="unit-tag" hidden>تلقائي</span></div></div>'
       + '<div class="pcell pcell-len" data-label="الطول (سم)" role="cell"><input class="len" type="text" inputmode="decimal" placeholder="الطول" aria-label="الطول بالسنتيمتر" autocomplete="off"></div>'
       + '<div class="pcell pcell-wid" data-label="العرض (سم)" role="cell"><input class="wid" type="text" inputmode="decimal" placeholder="العرض" aria-label="العرض بالسنتيمتر" autocomplete="off"></div>'
       + '<div class="pcell pcell-qty" data-label="العدد" role="cell"><input class="qty" type="text" inputmode="numeric" value="1" aria-label="العدد" autocomplete="off"></div>'
@@ -3283,6 +5456,10 @@ label small { font-weight: 500; }
       + '<button type="button" class="btn btn-icon btn-sm btn-quiet danger" data-row-action="delete" title="حذف الصف" aria-label="حذف الصف">' + icon("trash") + '</button>'
       + '</div>'
       + '<div class="piece-edges-panel" hidden>'
+      + '<div class="edge-meta-row">'
+      + '<div class="field"><label>نوع شريط الحرف</label><select class="edge-type" aria-label="نوع شريط الحرف"><option value="">عام / غير محدد</option><option value="body">شريط بدن (0.4 مم)</option><option value="door">شريط ضلف (2 مم)</option></select></div>'
+      + '<div class="field"><label>ملاحظة القطعة <small>(اختياري)</small></label><input class="piece-note" type="text" placeholder="مثال: تفريغ زاوية L" aria-label="ملاحظة القطعة" autocomplete="off"></div>'
+      + '</div>'
       + '<div class="edge-editor">' + sidePickerHtml("edge", edge) + sidePickerHtml("groove", groove) + '</div>'
       + '<p class="edge-editor-note">الحواف هنا على القطعة نفسها: فوق وتحت بطول القطعة، ويمين وشمال بعرضها. لو القطعة اتلفّت على اللوح، البرنامج بيحرّك الحواف معاها تلقائيًا.</p>'
       + '</div>';
@@ -3295,16 +5472,25 @@ label small { font-weight: 500; }
       row.querySelector(".mat").value = data.mat || "";
       row.querySelector(".grain").value = V.GRAINS.includes(data.grain) ? data.grain : "auto";
     }
+    row.querySelector(".edge-type").value = edgeType;
+    row.querySelector(".piece-note").value = note;
     markPickerSides(row.querySelector('.side-picker[data-kind="edge"]'), edge);
     markPickerSides(row.querySelector('.side-picker[data-kind="groove"]'), groove);
+    updateUnitBadge(row);
     updateEdgeSummary(row);
     updateRowDims(row);
     return row;
   }
 
-  function addRow(name, l, w, n, mat, grain, edge, groove, internal) {
+  function addRow(name, l, w, n, mat, grain, edge, groove, internal, extra) {
+    extra = extra || {};
     const row = createRow(
-      name === undefined ? {} : { name, l, w, n, mat, grain, edge, groove }
+      name === undefined ? {} : {
+        name, l, w, n, mat, grain, edge, groove,
+        edgeType: extra.edgeType || "",
+        unitId: extra.unitId || "",
+        note: extra.note || ""
+      }
     );
     $("piecesBody").appendChild(row);
     if (!internal && !suspend) afterRowsChanged();
@@ -3328,7 +5514,10 @@ label small { font-weight: 500; }
       mat: source.querySelector(".mat").value,
       grain: source.querySelector(".grain").value,
       edge: pickerSides(source, "edge"),
-      groove: pickerSides(source, "groove")
+      groove: pickerSides(source, "groove"),
+      edgeType: source.querySelector(".edge-type") ? source.querySelector(".edge-type").value : "",
+      unitId: "",
+      note: source.dataset.note || ""
     };
     const copy = createRow(data);
     source.parentNode.insertBefore(copy, source.nextSibling);
@@ -3375,8 +5564,13 @@ label small { font-weight: 500; }
       const grain = row.querySelector(".grain").value;
       const edge = pickerSides(row, "edge");
       const groove = pickerSides(row, "groove");
+      const edgeTypeEl = row.querySelector(".edge-type");
+      const edgeType = edgeTypeEl ? edgeTypeEl.value : "";
+      const unitId = row.dataset.unitId || "";
+      const noteEl = row.querySelector(".piece-note");
+      const note = noteEl ? noteEl.value.trim() : (row.dataset.note || "");
       const nVal = U.num(nRaw);
-      const empty = !nameRaw && !lRaw.trim() && !wRaw.trim() && !mat && !edge && !groove
+      const empty = !nameRaw && !lRaw.trim() && !wRaw.trim() && !mat && !edge && !groove && !edgeType && !note
         && (!nRaw.trim() || nVal === 1);
       if (empty) return;
       const name = nameRaw || "قطعة";
@@ -3386,27 +5580,60 @@ label small { font-weight: 500; }
       if (!(w > 0)) errs.push(wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي");
       if (!U.isPosInt(nVal)) errs.push(nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي");
       if (errs.length) { errors.push("الصف " + rowNo + " («" + name + "»): " + errs.join("، ") + "."); return; }
-      rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, id: "p" + (rows.length + 1) });
+      rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, edgeType, unitId, note, id: "p" + (rows.length + 1) });
     });
     return { rows, errors };
   }
 
   function snapshotRows() {
-    return Array.from(document.querySelectorAll("#piecesBody .piece-row")).map(row => [
-      row.querySelector(".name").value, row.querySelector(".len").value,
-      row.querySelector(".wid").value, row.querySelector(".qty").value,
-      row.querySelector(".mat").value, row.querySelector(".grain").value,
-      pickerSides(row, "edge"), pickerSides(row, "groove")
-    ]);
+    return Array.from(document.querySelectorAll("#piecesBody .piece-row")).map(row => {
+      const edgeType = row.querySelector(".edge-type") ? row.querySelector(".edge-type").value : "";
+      const unitId = row.dataset.unitId || "";
+      const note = row.querySelector(".piece-note") ? row.querySelector(".piece-note").value.trim() : (row.dataset.note || "");
+      const base = [
+        row.querySelector(".name").value, row.querySelector(".len").value,
+        row.querySelector(".wid").value, row.querySelector(".qty").value,
+        row.querySelector(".mat").value, row.querySelector(".grain").value,
+        pickerSides(row, "edge"), pickerSides(row, "groove")
+      ];
+      if (edgeType || unitId || note) base.push(edgeType, unitId, note);
+      return base;
+    });
   }
 
   function restoreRows(snap) {
     clearRows();
     suspend++;
-    snap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true));
+    snap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
     suspend--;
     captureMaterialSettings();
     syncMaterialSettings();
+  }
+
+  function syncUnitRows(unitRows, opts) {
+    opts = opts || {};
+    const manualSnap = opts.clearAll
+      ? []
+      : snapshotRows().filter(r => !r[9]);
+    clearRows();
+    suspend++;
+    (unitRows || []).forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
+    manualSnap.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
+    suspend--;
+    captureMaterialSettings();
+    syncMaterialSettings();
+    updateMaterialSettingPlaceholders();
+  }
+
+  function isDefaultSampleTable() {
+    const snap = snapshotRows();
+    if (snap.length !== V.DEFAULT_PIECES.length) return false;
+    return snap.every((r, i) => {
+      const d = V.DEFAULT_PIECES[i];
+      return !r[9] && r[0] === d[0] && String(r[1]) === String(d[1]) && String(r[2]) === String(d[2])
+        && String(r[3]) === String(d[3]) && (r[4] || "") === (d[4] || "") && (r[5] || "auto") === (d[5] || "auto")
+        && (r[6] || "") === (d[6] || "") && (r[7] || "") === (d[7] || "");
+    });
   }
 
   function clearRows() {
@@ -3570,6 +5797,10 @@ label small { font-weight: 500; }
           .map(b => b.dataset.side).join("");
         picker.dataset.sides = U.orderedSides(sides);
         const row = picker.closest(".piece-row");
+        if (row.dataset.unitId) {
+          row.dataset.unitId = "";
+          updateUnitBadge(row);
+        }
         updateEdgeSummary(row);
         picker.dispatchEvent(new Event("input", { bubbles: true }));
       }
@@ -3578,11 +5809,22 @@ label small { font-weight: 500; }
     body.addEventListener("input", e => {
       const row = e.target.closest(".piece-row");
       if (!row) return;
+      if (row.dataset.unitId && !e.target.closest(".piece-edges-panel .edge-summary")) {
+        row.dataset.unitId = "";
+        updateUnitBadge(row);
+      }
       if (e.target.matches(".len, .wid")) updateRowDims(row);
       if (e.target.matches(".mat")) syncMaterialSettings();
+      if (e.target.matches(".piece-note")) updateEdgeSummary(row);
     });
     body.addEventListener("change", e => {
+      const row = e.target.closest(".piece-row");
+      if (row && row.dataset.unitId) {
+        row.dataset.unitId = "";
+        updateUnitBadge(row);
+      }
       if (e.target.matches(".mat")) syncMaterialSettings();
+      if (row && e.target.matches(".edge-type")) updateEdgeSummary(row);
     });
 
     body.addEventListener("keydown", e => {
@@ -3604,7 +5846,8 @@ label small { font-weight: 500; }
     init, addRow, duplicateRow, deleteRow, readRows, snapshotRows, restoreRows, clearRows,
     loadDefaults, syncMaterialSettings, captureMaterialSettings,
     materialSettingsSnapshot, materialSettingsSnapshotObject, setMaterialSettings,
-    updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary
+    updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
+    syncUnitRows, isDefaultSampleTable
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
 </script>
@@ -3618,6 +5861,7 @@ label small { font-weight: 500; }
   const U = root.Herfa.utils, UI = root.Herfa.piecesUI;
   const $ = id => document.getElementById(id);
   const GRAIN_NAMES = { auto: "تلقائي", length: "بالطول", width: "بالعرض" };
+  const EDGE_TYPE_NAMES = { "": "", body: "شريط بدن", door: "شريط ضلف" };
   let ctx = {};
   let undoSnapshot = null;
 
@@ -3633,16 +5877,17 @@ label small { font-weight: 500; }
   // التصدير
   // ---------------------------------------------------------------------------
   function buildExport(rows) {
-    let tsv = "اسم القطعة\tالطول (سم)\tالعرض (سم)\tالعدد\tالخامة\tالعرق\tشريط الحرف\tمفحار ظهر\n";
+    let tsv = "اسم القطعة\tالطول (سم)\tالعرض (سم)\tالعدد\tالخامة\tالعرق\tشريط الحرف\tمفحار ظهر\tنوع الشريط\tملاحظات\n";
     rows.forEach(r => {
       tsv += [cell(r.name), r.l, r.w, r.n, cell(r.mat), GRAIN_NAMES[r.grain] || "تلقائي",
-        U.sideNames(r.edge), U.sideNames(r.groove)].join("\t") + "\n";
+        U.sideNames(r.edge), U.sideNames(r.groove), EDGE_TYPE_NAMES[r.edgeType || ""] || "", cell(r.note || "")].join("\t") + "\n";
     });
     const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
-    let csv = "اسم القطعة,الطول (سم),العرض (سم),العدد,الخامة,العرق,شريط الحرف,مفحار ظهر\n";
+    let csv = "اسم القطعة,الطول (سم),العرض (سم),العدد,الخامة,العرق,شريط الحرف,مفحار ظهر,نوع الشريط,ملاحظات\n";
     rows.forEach(r => {
       csv += [esc(r.name), r.l, r.w, r.n, esc(r.mat),
-        esc(GRAIN_NAMES[r.grain] || "تلقائي"), esc(U.sideNames(r.edge)), esc(U.sideNames(r.groove))].join(",") + "\n";
+        esc(GRAIN_NAMES[r.grain] || "تلقائي"), esc(U.sideNames(r.edge)), esc(U.sideNames(r.groove)),
+        esc(EDGE_TYPE_NAMES[r.edgeType || ""] || ""), esc(r.note || "")].join(",") + "\n";
     });
     return { tsv, csv };
   }
@@ -3746,8 +5991,12 @@ label small { font-weight: 500; }
       if (errs.length) { rejected.push("السطر " + (li + 1) + " («" + name + "»): " + errs.join("، ")); return; }
       const grainRaw = (cells[5] || "").trim();
       const grain = { "بالطول": "length", "بالعرض": "width", length: "length", width: "width", auto: "auto" }[grainRaw] || "auto";
+      const etRaw = (cells[8] || "").trim();
+      const edgeType = (etRaw === "body" || etRaw.includes("بدن")) ? "body"
+        : (etRaw === "door" || etRaw.includes("ضلف")) ? "door" : "";
+      const note = (cells[9] || "").trim();
       parsed.push([name, l, w, n, (cells[4] || "").trim(), grain,
-        U.parseSides(cells[6]), U.parseSides(cells[7])]);
+        U.parseSides(cells[6]), U.parseSides(cells[7]), edgeType, "", note]);
     });
     return { parsed, rejected, total };
   }
@@ -3765,8 +6014,9 @@ label small { font-weight: 500; }
     if (!confirm(report)) return;
     undoSnapshot = UI.snapshotRows();
     UI.clearRows();
-    parsed.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true));
+    parsed.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], true, { edgeType: r[8], unitId: r[9], note: r[10] }));
     UI.syncMaterialSettings();
+    if (root.Herfa.unitsUI) root.Herfa.unitsUI.updateTabBadges();
     $("undoBtn").hidden = false;
     $("importBox").hidden = true;
     $("importText").value = "";
@@ -3802,6 +6052,7 @@ label small { font-weight: 500; }
 (function (root) {
   "use strict";
   const LS_KEY = "herfa-cutter-projects";
+  const WS_KEY = "herfa-cutter-workshop-defaults";
   let ctx = {};
 
   function init(context) {
@@ -3903,9 +6154,856 @@ label small { font-weight: 500; }
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  function getWorkshopDefaults() {
+    if (!storageWorks()) return null;
+    try {
+      const raw = localStorage.getItem(WS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function saveWorkshopDefaults(ws) {
+    if (!storageWorks()) return { ok: false, error: "التخزين المحلي مش متاح في المتصفح." };
+    try {
+      localStorage.setItem(WS_KEY, JSON.stringify(ws));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: "فشل حفظ إعدادات الورشة: " + e.message };
+    }
+  }
+
   root.Herfa.storage = {
-    LS_KEY, init, storageWorks, getProjects, getProject, putProject, removeProject,
-    refreshProjectList, downloadJSON
+    LS_KEY, WS_KEY, init, storageWorks, getProjects, getProject, putProject, removeProject,
+    refreshProjectList, downloadJSON, getWorkshopDefaults, saveWorkshopDefaults
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+<script>
+/* ===== js/units-ui.js ===== */
+/* حاسبة تقطيع الألواح — حرفة
+ * units-ui.js: واجهة مصمم الوحدات، إعدادات الورشة، المعاينة 2D، ومزامنة القطع مع جدول التقطيع.
+ */
+(function (root) {
+  "use strict";
+  const U = root.Herfa.utils;
+  const UE = root.Herfa.unitsEngine;
+  const UI = root.Herfa.piecesUI;
+  const Store = root.Herfa.storage;
+  const $ = id => document.getElementById(id);
+
+  let ctx = {};
+  let WORKSHOP = UE.normalizeWorkshop(UE.DEFAULT_WORKSHOP);
+  let UNITS = [];
+  let activeCategory = "all";
+  let editingId = null;
+  let draft = makeInitialDraft("base_cabinet");
+  let nextUnitSeq = 1;
+  let showAccessories = true;
+
+  function makeInitialDraft(type) {
+    const meta = UE.UNIT_CATALOG[type] || UE.UNIT_CATALOG.base_cabinet;
+    const countOfType = UNITS.filter(u => u.type === type).length + 1;
+    return UE.normalizeUnit({
+      ...meta.defaults,
+      type,
+      name: meta.defaultName + " " + countOfType,
+      qty: 1
+    }, WORKSHOP);
+  }
+
+  function nextId() {
+    let id;
+    const used = new Set(UNITS.map(u => u.id));
+    do { id = "u" + (nextUnitSeq++); } while (used.has(id));
+    return id;
+  }
+
+  function readGlobalSettingsSafe() {
+    if (ctx.getSettingsRaw) {
+      const raw = ctx.getSettingsRaw();
+      return {
+        grooveDist: U.num(raw.grooveDist),
+        grooveThick: U.num(raw.grooveThick)
+      };
+    }
+    const gd = $("grooveDist"), gt = $("grooveThick");
+    return {
+      grooveDist: gd ? U.num(gd.value) : 1,
+      grooveThick: gt ? U.num(gt.value) : 6
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // التبويبات وشارة العدد
+  // ---------------------------------------------------------------------------
+  function switchTab(tab) {
+    const isUnits = tab === "units";
+    const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
+    const uPanel = $("unitsTabPanel"), pPanel = $("piecesTabPanel");
+    if (uBtn) { uBtn.classList.toggle("is-active", isUnits); uBtn.setAttribute("aria-selected", isUnits ? "true" : "false"); }
+    if (pBtn) { pBtn.classList.toggle("is-active", !isUnits); pBtn.setAttribute("aria-selected", !isUnits ? "true" : "false"); }
+    if (uPanel) uPanel.hidden = !isUnits;
+    if (pPanel) pPanel.hidden = isUnits;
+  }
+
+  function updateTabBadges() {
+    const uBadge = $("tabUnitsCount");
+    if (uBadge) uBadge.textContent = String(UNITS.length);
+    const pBadge = $("tabPiecesCount");
+    if (pBadge) {
+      const count = document.querySelectorAll("#piecesBody .piece-row").length;
+      pBadge.textContent = String(count);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // حقول المحرر الديناميكية
+  // ---------------------------------------------------------------------------
+  function fieldNumber(name, label, val, attrs) {
+    attrs = attrs || "";
+    return '<div class="field"><label for="uf_' + name + '">' + label + "</label>"
+      + '<input id="uf_' + name + '" data-uf="' + name + '" type="text" inputmode="decimal" value="' + U.esc(val === undefined || val === null ? "" : val) + '" ' + attrs + ' autocomplete="off"></div>';
+  }
+
+  function fieldSelect(name, label, val, options) {
+    const opts = options.map(([v, t]) => '<option value="' + U.esc(v) + '"' + (String(val) === String(v) ? " selected" : "") + ">" + U.esc(t) + "</option>").join("");
+    return '<div class="field"><label for="uf_' + name + '">' + label + "</label>"
+      + '<select id="uf_' + name + '" data-uf="' + name + '">' + opts + "</select></div>";
+  }
+
+  function populateTypeSelect() {
+    const sel = $("uf_type");
+    if (!sel) return;
+    const prev = draft.type;
+    const entries = Object.values(UE.UNIT_CATALOG).filter(m => activeCategory === "all" || m.category === activeCategory);
+    sel.innerHTML = entries.map(m => '<option value="' + m.id + '">' + U.esc(m.label) + "</option>").join("");
+    if (entries.some(m => m.id === prev)) sel.value = prev;
+    else if (entries.length) {
+      draft = makeInitialDraft(entries[0].id);
+      sel.value = draft.type;
+    }
+  }
+
+  function renderDrawerFields(u) {
+    const isCustom = u.drawerMode === "custom";
+    const isRunnerCustom = u.runnerPreset === "custom";
+    const isDepthCustom = u.drawerBoxDMode === "custom";
+    const isHCustom = u.drawerBoxHMode === "custom";
+    let html = "";
+    if (u.type === "chest_komod") {
+      html += fieldNumber("openShelfH", "فتحة رف مفتوح أعلى الأدراج <small>سم (0 = بدون)</small>", u.openShelfH);
+    }
+    html += fieldNumber("drawerCount", "عدد الأدراج", u.drawerCount);
+    html += fieldSelect("drawerMode", "ارتفاع وشوش الأدراج", u.drawerMode, [
+      ["equal", "أدراج متساوية"],
+      ["custom", "مقاسات مخصصة لكل درج"]
+    ]);
+    if (isCustom) {
+      html += '<div class="field field-span-2"><label for="uf_customHeights">ارتفاع كل وش درج بالترتيب <small>سم مفصولة بفاصلة</small></label>'
+        + '<input id="uf_customHeights" data-uf="customHeights" type="text" value="' + U.esc(u.customHeights) + '" placeholder="مثال: 16, 28, 28" autocomplete="off"></div>';
+    }
+    html += fieldSelect("runnerPreset", "نوع وخصم مجرى الدرج", u.runnerPreset, [
+      ["workshop", "افتراضي الورشة (" + WORKSHOP.drawerRunnerDeductionMm + " مم)"],
+      ["telescopic", "تلسكوبي جانبي (خصم 26 مم)"],
+      ["tandem", "مخفي تندم (خصم 10 مم)"],
+      ["custom", "خصم مخصص بالمللي"]
+    ]);
+    if (isRunnerCustom) {
+      html += fieldNumber("runnerDeductionMm", "إجمالي خصم المجرى <small>مم</small>", u.runnerDeductionMm || WORKSHOP.drawerRunnerDeductionMm);
+    }
+    html += fieldSelect("drawerBoxDMode", "عمق صندوق الدرج", u.drawerBoxDMode, [
+      ["auto", "تلقائي حسب العمق"],
+      ["30", "30 سم"], ["35", "35 سم"], ["40", "40 سم"], ["45", "45 سم"], ["50", "50 سم"], ["55", "55 سم"],
+      ["custom", "عمق مخصص (سم)"]
+    ]);
+    if (isDepthCustom) {
+      html += fieldNumber("drawerBoxD", "عمق صندوق الدرج <small>سم</small>", u.drawerBoxD || 45);
+    }
+    if (u.drawerBoxHMode !== undefined) {
+      html += fieldSelect("drawerBoxHMode", "ارتفاع صندوق الدرج", u.drawerBoxHMode, [
+        ["auto", "تلقائي (وش الدرج − " + WORKSHOP.drawerBoxHeightClearance + " سم)"],
+        ["custom", "ارتفاع مخصص (سم)"]
+      ]);
+      if (isHCustom) {
+        html += fieldNumber("drawerBoxH", "ارتفاع صندوق الدرج <small>سم</small>", u.drawerBoxH || 14);
+      }
+    }
+    html += fieldSelect("drawerBottomMode", "تركيب قاع الدرج", u.drawerBottomMode, [
+      ["groove", "بمفحار داخل الصندوق"],
+      ["flush", "لطش من الأسفل"]
+    ]);
+    return html;
+  }
+
+  function renderUnitForm() {
+    const u = draft;
+    populateTypeSelect();
+    $("uf_name").value = u.name;
+    $("uf_qty").value = u.qty;
+    $("uf_w").value = u.w;
+    $("uf_h").value = u.h;
+    $("uf_d").value = u.d;
+    $("uf_heightMode").value = u.heightMode;
+    $("uf_legHeight").value = u.legHeight === "" ? "" : u.legHeight;
+    $("uf_legHeight").placeholder = String(WORKSHOP.legHeight);
+    $("uf_legField").hidden = u.heightMode !== "total";
+    $("uf_depthMode").value = u.depthMode;
+
+    // خيارات متقدمة
+    $("uf_assembly").value = u.assembly;
+    $("uf_topType").value = u.topType;
+    $("uf_topType").disabled = u.assembly !== "base";
+    $("uf_stretcherW").value = u.stretcherW === "" ? "" : u.stretcherW;
+    $("uf_stretcherW").placeholder = String(WORKSHOP.stretcherW);
+    $("uf_stretcherField").hidden = !(u.assembly === "base" && u.topType === "stretchers");
+    $("uf_backMode").value = u.backMode;
+    $("uf_sideEdgeMode").value = u.sideEdgeMode;
+    $("uf_matBody").value = u.matBody;
+    $("uf_matBody").placeholder = WORKSHOP.matBody;
+    $("uf_matDoor").value = u.matDoor;
+    $("uf_matDoor").placeholder = WORKSHOP.matDoor;
+    $("uf_matBack").value = u.matBack;
+    $("uf_matBack").placeholder = WORKSHOP.matBack;
+
+    // الحقول الخاصة بكل نوع وحدة
+    let spec = "";
+    switch (u.type) {
+      case "base_cabinet":
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "upper_cabinet":
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldSelect("doorType", "نوع الضلف", u.doorType, [
+          ["hinged", "ضلف مفصلية عادية"],
+          ["flip", "ضلف قلاب أفقي"]
+        ]);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "sink_cabinet":
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        if (u.backMode === "partial") {
+          spec += fieldNumber("partialBackH", "ارتفاع الضهر النصفي <small>سم</small>", u.partialBackH);
+        }
+        break;
+      case "drawer_unit":
+      case "chest_komod":
+        spec += renderDrawerFields(u);
+        break;
+      case "oven_unit":
+        spec += fieldNumber("ovenOpeningH", "ارتفاع فتحة الفرن <small>سم</small>", u.ovenOpeningH);
+        spec += fieldSelect("runnerPreset", "مجرى الدرج السفلي", u.runnerPreset, [
+          ["workshop", "افتراضي الورشة (" + WORKSHOP.drawerRunnerDeductionMm + " مم)"],
+          ["telescopic", "تلسكوبي (26 مم)"],
+          ["tandem", "مخفي تندم (10 مم)"],
+          ["custom", "مخصص"]
+        ]);
+        if (u.runnerPreset === "custom") {
+          spec += fieldNumber("runnerDeductionMm", "خصم المجرى <small>مم</small>", u.runnerDeductionMm || WORKSHOP.drawerRunnerDeductionMm);
+        }
+        spec += fieldSelect("drawerBoxDMode", "عمق صندوق الدرج", u.drawerBoxDMode, [
+          ["auto", "تلقائي حسب العمق"], ["35", "35 سم"], ["40", "40 سم"], ["45", "45 سم"], ["50", "50 سم"], ["custom", "مخصص"]
+        ]);
+        if (u.drawerBoxDMode === "custom") spec += fieldNumber("drawerBoxD", "عمق الدرج <small>سم</small>", u.drawerBoxD || 45);
+        break;
+      case "tall_cabinet":
+        spec += fieldSelect("tallLayout", "تقسيم الدولاب الطولي", u.tallLayout, [
+          ["pantry", "بانتري تخزين (سفلي + علوي)"],
+          ["oven_tall", "دولاب فرن وميكروويف"],
+          ["fridge", "وحدة فوق الثلاجة"]
+        ]);
+        spec += fieldNumber("doors", "عدد الضلف بالعرض", u.doors);
+        if (u.tallLayout === "fridge") {
+          spec += fieldNumber("fridgeH", "ارتفاع مكان الثلاجة <small>سم</small>", u.fridgeH);
+        } else if (u.tallLayout === "oven_tall") {
+          spec += fieldNumber("lowerH", "ارتفاع الجزء السفلي <small>سم</small>", u.lowerH);
+          spec += fieldNumber("ovenH", "ارتفاع فتحة الفرن <small>سم</small>", u.ovenH);
+          spec += fieldNumber("microH", "فتحة الميكروويف <small>سم (0 = بدون)</small>", u.microH);
+          spec += fieldNumber("shelvesLower", "أرفف سفلي", u.shelvesLower);
+          spec += fieldNumber("shelvesUpper", "أرفف علوي", u.shelvesUpper);
+        } else {
+          spec += fieldNumber("lowerH", "ارتفاع الجزء السفلي <small>سم</small>", u.lowerH);
+          spec += fieldNumber("shelvesLower", "أرفف سفلي", u.shelvesLower);
+          spec += fieldNumber("shelvesUpper", "أرفف علوي", u.shelvesUpper);
+        }
+        break;
+      case "corner_l":
+        spec += fieldNumber("wLeft", "العرض الشمال <small>سم</small>", u.wLeft);
+        spec += fieldNumber("dLeft", "العمق الشمال <small>سم</small>", u.dLeft);
+        spec += fieldNumber("doors", "عدد ضلف الزاوية (1 أو 2)", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "corner_blind":
+        spec += fieldNumber("blindW", "عرض السُدّة الميتة <small>سم</small>", u.blindW);
+        spec += fieldNumber("fillerW", "عرض الفيلر <small>سم</small>", u.fillerW);
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelves", "عدد الأرفف", u.shelves);
+        break;
+      case "wardrobe":
+        spec += fieldNumber("baysCount", "عدد الأقسام الرأسية", u.baysCount);
+        spec += fieldSelect("doorType", "نوع الضلف", u.doorType, [
+          ["hinged", "ضلف مفصلية"],
+          ["sliding", "ضلف جرار"]
+        ]);
+        spec += fieldNumber("doors", "عدد الضلف", u.doors);
+        spec += fieldNumber("shelvesPerBay", "أرفف لكل قسم", u.shelvesPerBay);
+        spec += fieldNumber("rodsCount", "عدد مواسير الشماعة", u.rodsCount);
+        spec += fieldNumber("internalDrawers", "أدراج داخلية", u.internalDrawers);
+        if (u.internalDrawers > 0) {
+          spec += fieldSelect("runnerPreset", "مجرى الأدراج الداخلية", u.runnerPreset, [
+            ["workshop", "افتراضي الورشة (" + WORKSHOP.drawerRunnerDeductionMm + " مم)"],
+            ["telescopic", "تلسكوبي (26 مم)"],
+            ["tandem", "مخفي تندم (10 مم)"],
+            ["custom", "مخصص"]
+          ]);
+          if (u.runnerPreset === "custom") {
+            spec += fieldNumber("runnerDeductionMm", "خصم المجرى <small>مم</small>", u.runnerDeductionMm || WORKSHOP.drawerRunnerDeductionMm);
+          }
+        }
+        break;
+      case "bookcase_tv":
+        spec += fieldNumber("baysCount", "عدد الأقسام الرأسية", u.baysCount);
+        spec += fieldNumber("shelvesPerBay", "أرفف لكل قسم", u.shelvesPerBay);
+        spec += fieldNumber("bottomDoors", "عدد الضلف", u.bottomDoors);
+        spec += fieldNumber("bottomDrawers", "عدد الأدراج", u.bottomDrawers);
+        break;
+    }
+    $("unitSpecificFields").innerHTML = spec;
+
+    // أزرار الحفظ/التعديل
+    const titleEl = $("unitEditorTitle");
+    const saveBtn = $("saveUnitBtn");
+    const cancelBtn = $("cancelUnitBtn");
+    if (editingId) {
+      if (titleEl) titleEl.textContent = "تعديل الوحدة: " + u.name;
+      if (saveBtn) saveBtn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>حفظ تعديل الوحدة';
+      if (cancelBtn) cancelBtn.hidden = false;
+    } else {
+      if (titleEl) titleEl.textContent = "إضافة وحدة جديدة";
+      if (saveBtn) saveBtn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>إضافة الوحدة للمشروع';
+      if (cancelBtn) cancelBtn.hidden = true;
+    }
+
+    renderUnitPreview();
+  }
+
+  function readDraftFromDom() {
+    const raw = { ...draft };
+    raw.type = $("uf_type").value;
+    raw.name = $("uf_name").value;
+    raw.qty = $("uf_qty").value;
+    raw.w = $("uf_w").value;
+    raw.h = $("uf_h").value;
+    raw.d = $("uf_d").value;
+    raw.heightMode = $("uf_heightMode").value;
+    raw.legHeight = $("uf_legHeight").value;
+    raw.depthMode = $("uf_depthMode").value;
+    raw.assembly = $("uf_assembly").value;
+    raw.topType = $("uf_topType").value;
+    raw.stretcherW = $("uf_stretcherW").value;
+    raw.backMode = $("uf_backMode").value;
+    raw.sideEdgeMode = $("uf_sideEdgeMode").value;
+    raw.matBody = $("uf_matBody").value;
+    raw.matDoor = $("uf_matDoor").value;
+    raw.matBack = $("uf_matBack").value;
+    document.querySelectorAll("#unitSpecificFields [data-uf]").forEach(el => {
+      raw[el.dataset.uf] = el.value;
+    });
+    return UE.normalizeUnit(raw, WORKSHOP);
+  }
+
+  // ---------------------------------------------------------------------------
+  // معاينة الوحدة الحالية (SVG + قائمة القطع)
+  // ---------------------------------------------------------------------------
+  function renderUnitPreview() {
+    const gs = readGlobalSettingsSafe();
+    const res = UE.generateUnitPieces(draft, WORKSHOP, gs);
+
+    const alertsEl = $("unitPreviewAlerts");
+    let alertHtml = "";
+    if (res.errors.length) {
+      alertHtml += '<div class="unit-alert unit-alert-err">' + res.errors.map(U.esc).join("<br>") + "</div>";
+    }
+    if (res.warnings.length) {
+      const needGrooveSync = res.warnings.some(w => w.includes("تخانة المفحار"));
+      alertHtml += '<div class="unit-alert unit-alert-warn">' + res.warnings.map(U.esc).join("<br>")
+        + (needGrooveSync ? ' <button type="button" class="btn btn-quiet btn-xs" data-unit-action="sync-groove">اضبط تخانة المفحار لـ ' + WORKSHOP.tBackMm + ' مم</button>' : "")
+        + "</div>";
+    }
+    if (alertsEl) alertsEl.innerHTML = alertHtml;
+
+    const svgEl = $("unitPreviewSvg");
+    if (svgEl) svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+
+    const kpisEl = $("unitPreviewKpis");
+    const piecesEl = $("unitPreviewPieces");
+    if (!res.pieces.length) {
+      if (kpisEl) kpisEl.innerHTML = "";
+      if (piecesEl) piecesEl.innerHTML = '<p class="muted">لا توجد قطع صالحة للمعاينة.</p>';
+      return;
+    }
+
+    const totalCount = res.pieces.reduce((s, p) => s + p.n, 0);
+    const totalArea = res.pieces.reduce((s, p) => s + p.l * p.w * p.n, 0);
+    const edges = U.edgeMetersByType(res.pieces);
+
+    if (kpisEl) {
+      kpisEl.innerHTML = '<span class="pill">' + totalCount + " قطعة</span>"
+        + '<span class="pill">' + U.m2(totalArea) + " م²</span>"
+        + (edges.body > 0 ? '<span class="pill pill-amber">شريط بدن: ' + edges.body.toFixed(2) + " م</span>" : "")
+        + (edges.door > 0 ? '<span class="pill pill-wood">شريط ضلف: ' + edges.door.toFixed(2) + " م</span>" : "")
+        + (res.accessories.hinges > 0 ? '<span class="pill">مفصلات: ' + res.accessories.hinges + "</span>" : "")
+        + (res.accessories.runners.length > 0 ? '<span class="pill">مجاري: ' + res.accessories.runners.reduce((s, r) => s + r.count, 0) + " طقم</span>" : "");
+    }
+
+    if (piecesEl) {
+      piecesEl.innerHTML = '<table class="unit-mini-table"><thead><tr><th>القطعة</th><th>المقاس (سم)</th><th>العدد</th><th>الخامة</th><th>الحواف / الملاحظات</th></tr></thead><tbody>'
+        + res.pieces.map(p => {
+          const tags = [];
+          if (p.edge) tags.push((p.edgeType === "door" ? "شريط ضلف: " : "شريط: ") + U.sideNames(p.edge));
+          if (p.groove) tags.push("مفحار: " + U.sideNames(p.groove));
+          if (p.note) tags.push(p.note);
+          return "<tr><td><b>" + U.esc(p.name) + '</b></td><td dir="ltr" class="tabular">'
+            + U.fmt(p.l) + " × " + U.fmt(p.w) + '</td><td class="tabular">' + p.n + "</td><td>"
+            + U.esc(p.mat) + "</td><td>" + U.esc(tags.join(" · ") || "—") + "</td></tr>";
+        }).join("") + "</tbody></table>";
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // قائمة وحدات المشروع والمزامنة مع جدول القطع
+  // ---------------------------------------------------------------------------
+  function renderUnitsList() {
+    const host = $("unitsListContainer");
+    const strip = $("unitsSummaryStrip");
+    if (!host) return;
+    updateTabBadges();
+
+    if (!UNITS.length) {
+      host.innerHTML = '<div class="units-empty">لسه مفيش وحدات مضافة في المشروع. اختار نوع الوحدة واكتب مقاساتها تحت واضغط <b>«إضافة الوحدة للمشروع»</b>، وهيتولّد جدول القطع وحساب الخامات والإكسسوارات أوتوماتيك.</div>';
+      if (strip) strip.hidden = true;
+      return;
+    }
+
+    const gs = readGlobalSettingsSafe();
+    const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+    let totalPieces = 0;
+    const cards = UNITS.map((u, idx) => {
+      const res = all.unitResults[idx];
+      const count = res.pieces.reduce((s, p) => s + p.n, 0);
+      totalPieces += count;
+      const meta = UE.UNIT_CATALOG[u.type] || {};
+      const dimsLabel = u.type === "corner_l"
+        ? U.fmt(u.w) + "×" + U.fmt(u.wLeft) + " × ارتفاع " + U.fmt(res.dim.netH)
+        : U.fmt(u.w) + " × " + U.fmt(res.dim.netH) + " × " + U.fmt(res.dim.netD);
+      const isEditing = editingId === u.id;
+      return '<article class="unit-card' + (isEditing ? " is-editing" : "") + '" data-uid="' + U.esc(u.id) + '">'
+        + '<div class="unit-card-main">'
+        + '<div class="unit-card-head"><span class="unit-badge">ع' + (idx + 1) + "</span>"
+        + "<strong>" + U.esc(u.name) + "</strong>"
+        + (u.qty > 1 ? '<span class="pill pill-amber">×' + u.qty + "</span>" : "")
+        + '<span class="unit-type-tag">' + U.esc(meta.short || meta.label || u.type) + "</span>"
+        + "</div>"
+        + '<div class="unit-card-meta"><span dir="ltr">' + dimsLabel + " سم</span>"
+        + "<span>" + count + " قطعة</span>"
+        + (u.heightMode === "total" ? "<span>صافي بعد خصم الأرجل</span>" : "")
+        + "</div></div>"
+        + '<div class="unit-card-actions">'
+        + '<button type="button" class="btn btn-soft btn-sm" data-unit-item="edit">تعديل</button>'
+        + '<button type="button" class="btn btn-quiet btn-sm" data-unit-item="duplicate" title="تكرار الوحدة">تكرار</button>'
+        + '<button type="button" class="btn btn-icon btn-quiet btn-sm danger" data-unit-item="delete" title="حذف الوحدة" aria-label="حذف الوحدة"><svg class="icon"><use href="#i-trash"/></svg></button>'
+        + "</div></article>";
+    }).join("");
+
+    host.innerHTML = '<div class="units-grid">' + cards + "</div>";
+
+    if (strip) {
+      const fakeRows = all.rows.map(r => ({ l: r[1], w: r[2], n: r[3], edge: r[6], edgeType: r[8] }));
+      const em = U.edgeMetersByType(fakeRows);
+      strip.hidden = false;
+      strip.innerHTML = '<span class="pill pill-wood">' + UNITS.length + " وحدة</span>"
+        + '<span class="pill">' + totalPieces + " قطعة مولّدة</span>"
+        + (em.body > 0 ? '<span class="pill pill-amber">' + U.esc(WORKSHOP.bodyEdgeLabel) + ": <b>" + em.body.toFixed(2) + " م</b></span>" : "")
+        + (em.door > 0 ? '<span class="pill pill-wood">' + U.esc(WORKSHOP.doorEdgeLabel) + ": <b>" + em.door.toFixed(2) + " م</b></span>" : "");
+    }
+  }
+
+  function syncUnitsToPiecesAndCalc(opts) {
+    opts = opts || {};
+    const gs = readGlobalSettingsSafe();
+    const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+    UI.syncUnitRows(all.rows, { clearAll: opts.clearSamples });
+    renderUnitsList();
+    updateTabBadges();
+    if (ctx.onUnitsChanged) ctx.onUnitsChanged({ recalc: opts.recalc !== false });
+  }
+
+  function saveUnitFromForm() {
+    draft = readDraftFromDom();
+    const gs = readGlobalSettingsSafe();
+    const v = UE.validateUnit(draft, WORKSHOP, gs);
+    if (!v.ok) {
+      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      return;
+    }
+
+    let clearSamples = false;
+    if (!editingId && UNITS.length === 0 && UI.isDefaultSampleTable()) {
+      clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحدتك الجديدة؟");
+    }
+
+    if (editingId) {
+      const idx = UNITS.findIndex(u => u.id === editingId);
+      if (idx >= 0) UNITS[idx] = { ...v.unit, id: editingId };
+      editingId = null;
+      if (ctx.toast) ctx.toast("اتحدّثت الوحدة وتم تحديث جدول التقطيع ✅");
+    } else {
+      const newUnit = { ...v.unit, id: nextId() };
+      UNITS.push(newUnit);
+      if (ctx.toast) ctx.toast("اتضافت «" + newUnit.name + "» إلى المشروع ✅");
+    }
+
+    draft = makeInitialDraft(v.unit.type);
+    renderUnitForm();
+    syncUnitsToPiecesAndCalc({ clearSamples, recalc: true });
+  }
+
+  // ---------------------------------------------------------------------------
+  // نافذة إعدادات الورشة
+  // ---------------------------------------------------------------------------
+  function populateWorkshopDialog() {
+    const ws = WORKSHOP;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+    set("ws_tBodyMm", ws.tBodyMm);
+    set("ws_tDoorMm", ws.tDoorMm);
+    set("ws_backThickPreset", ws.backThickPreset);
+    set("ws_tBackMm", ws.tBackMm);
+    if ($("ws_tBackMmWrap")) $("ws_tBackMmWrap").hidden = ws.backThickPreset !== "custom";
+    set("ws_drawerBottomPreset", ws.drawerBottomPreset);
+    set("ws_tDrawerBottomMm", ws.tDrawerBottomMm);
+    if ($("ws_tDrawerBottomWrap")) $("ws_tDrawerBottomWrap").hidden = ws.drawerBottomPreset !== "custom";
+    set("ws_grooveDepthMm", ws.grooveDepthMm);
+    set("ws_backClearanceMm", ws.backClearanceMm);
+    set("ws_stretcherW", ws.stretcherW);
+    set("ws_legHeight", ws.legHeight);
+    set("ws_doorGapMm", ws.doorGapMm);
+    set("ws_shelfWidthGapMm", ws.shelfWidthGapMm);
+    set("ws_shelfDepthSetback", ws.shelfDepthSetback);
+    set("ws_drawerRunnerPreset", ws.drawerRunnerPreset);
+    set("ws_drawerRunnerDeductionMm", ws.drawerRunnerDeductionMm);
+    if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = ws.drawerRunnerPreset !== "custom";
+    set("ws_drawerBoxBackGap", ws.drawerBoxBackGap);
+    set("ws_drawerBoxHeightClearance", ws.drawerBoxHeightClearance);
+    set("ws_matBody", ws.matBody);
+    set("ws_matDoor", ws.matDoor);
+    set("ws_matBack", ws.matBack);
+    set("ws_bodyEdgeLabel", ws.bodyEdgeLabel);
+    set("ws_doorEdgeLabel", ws.doorEdgeLabel);
+    set("ws_grainMode", ws.grainMode);
+    const tk = $("ws_includeToeKick");
+    if (tk) tk.checked = !!ws.includeToeKick;
+  }
+
+  function readWorkshopFromDialog() {
+    const val = id => ($(id) ? $(id).value : "");
+    const raw = {
+      tBodyMm: val("ws_tBodyMm"),
+      tDoorMm: val("ws_tDoorMm"),
+      backThickPreset: val("ws_backThickPreset"),
+      tBackMm: val("ws_tBackMm"),
+      drawerBottomPreset: val("ws_drawerBottomPreset"),
+      tDrawerBottomMm: val("ws_tDrawerBottomMm"),
+      grooveDepthMm: val("ws_grooveDepthMm"),
+      backClearanceMm: val("ws_backClearanceMm"),
+      stretcherW: val("ws_stretcherW"),
+      legHeight: val("ws_legHeight"),
+      doorGapMm: val("ws_doorGapMm"),
+      shelfWidthGapMm: val("ws_shelfWidthGapMm"),
+      shelfDepthSetback: val("ws_shelfDepthSetback"),
+      drawerRunnerPreset: val("ws_drawerRunnerPreset"),
+      drawerRunnerDeductionMm: val("ws_drawerRunnerDeductionMm"),
+      drawerBoxBackGap: val("ws_drawerBoxBackGap"),
+      drawerBoxHeightClearance: val("ws_drawerBoxHeightClearance"),
+      matBody: val("ws_matBody"),
+      matDoor: val("ws_matDoor"),
+      matBack: val("ws_matBack"),
+      bodyEdgeLabel: val("ws_bodyEdgeLabel"),
+      doorEdgeLabel: val("ws_doorEdgeLabel"),
+      grainMode: val("ws_grainMode"),
+      includeToeKick: $("ws_includeToeKick") ? $("ws_includeToeKick").checked : false
+    };
+    return UE.normalizeWorkshop(raw);
+  }
+
+  function openWorkshopDialog() {
+    populateWorkshopDialog();
+    const dlg = $("workshopDialog");
+    if (dlg && dlg.showModal) dlg.showModal();
+  }
+
+  function closeWorkshopDialog() {
+    const dlg = $("workshopDialog");
+    if (dlg && dlg.open) dlg.close();
+  }
+
+  function applyWorkshop(saveAsDefault) {
+    WORKSHOP = readWorkshopFromDialog();
+    renderUnitForm();
+    if (UNITS.length) syncUnitsToPiecesAndCalc({ recalc: true });
+    else if (ctx.onWorkshopChanged) ctx.onWorkshopChanged();
+    if (saveAsDefault) {
+      const res = Store.saveWorkshopDefaults(WORKSHOP);
+      if (ctx.toast) ctx.toast(res.ok ? "اتحفظت إعدادات الورشة كافتراضي واتطبقت ✅" : res.error);
+    } else if (ctx.toast) {
+      ctx.toast("اتطبقت إعدادات الورشة على الشغلانة ✅");
+    }
+    closeWorkshopDialog();
+  }
+
+  // ---------------------------------------------------------------------------
+  // الحالة العامة للمشروع (حفظ/تحميل/تهيئة)
+  // ---------------------------------------------------------------------------
+  function getState() {
+    return {
+      workshop: JSON.parse(JSON.stringify(WORKSHOP)),
+      units: JSON.parse(JSON.stringify(UNITS)),
+      showAccessories: !!showAccessories
+    };
+  }
+
+  function setState(state, opts) {
+    opts = opts || {};
+    state = state || {};
+    const savedDefaults = Store.getWorkshopDefaults();
+    WORKSHOP = UE.normalizeWorkshop(state.workshop || savedDefaults || UE.DEFAULT_WORKSHOP);
+    UNITS = Array.isArray(state.units) ? state.units.map(u => UE.normalizeUnit(u, WORKSHOP)) : [];
+    showAccessories = state.showAccessories === undefined ? true : !!state.showAccessories;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = showAccessories;
+    nextUnitSeq = UNITS.reduce((m, u) => {
+      const match = /^u(\d+)$/.exec(u.id || "");
+      return match ? Math.max(m, +match[1] + 1) : m;
+    }, 1);
+    editingId = null;
+    draft = makeInitialDraft(draft.type);
+    renderUnitForm();
+    renderUnitsList();
+    if (!opts.keepTab) {
+      switchTab(UNITS.length > 0 ? "units" : "pieces");
+    }
+  }
+
+  function resetToDefaults() {
+    const savedDefaults = Store.getWorkshopDefaults();
+    WORKSHOP = UE.normalizeWorkshop(savedDefaults || UE.DEFAULT_WORKSHOP);
+    UNITS = [];
+    editingId = null;
+    nextUnitSeq = 1;
+    showAccessories = true;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = true;
+    draft = makeInitialDraft("base_cabinet");
+    renderUnitForm();
+    renderUnitsList();
+  }
+
+  function setShowAccessories(val) {
+    showAccessories = !!val;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = showAccessories;
+  }
+
+  function init(context) {
+    ctx = context || {};
+    const savedDefaults = Store.getWorkshopDefaults();
+    if (savedDefaults) WORKSHOP = UE.normalizeWorkshop(savedDefaults);
+    draft = makeInitialDraft("base_cabinet");
+
+    // التبويبات
+    const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
+    if (uBtn) uBtn.addEventListener("click", () => switchTab("units"));
+    if (pBtn) pBtn.addEventListener("click", () => switchTab("pieces"));
+
+    // تصنيفات الوحدات
+    document.querySelectorAll("[data-unit-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.unitCat;
+        document.querySelectorAll("[data-unit-cat]").forEach(b => b.classList.toggle("is-active", b === btn));
+        populateTypeSelect();
+        renderUnitForm();
+      });
+    });
+
+    // مراقبة تغيرات فورم الوحدة للمعاينة الفورية
+    const card = $("unitBuilderCard");
+    if (card) {
+      card.addEventListener("change", e => {
+        if (e.target.id === "uf_type") {
+          const prevId = draft.id;
+          draft = makeInitialDraft(e.target.value);
+          if (editingId) draft.id = prevId;
+          renderUnitForm();
+          return;
+        }
+        draft = readDraftFromDom();
+        if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
+          "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout"].includes(e.target.id)) {
+          renderUnitForm();
+        } else {
+          renderUnitPreview();
+        }
+      });
+      card.addEventListener("input", e => {
+        if (e.target.id === "uf_type") return;
+        draft = readDraftFromDom();
+        renderUnitPreview();
+      });
+      card.addEventListener("click", e => {
+        const act = e.target.closest("[data-unit-action]");
+        if (!act) return;
+        if (act.dataset.unitAction === "sync-groove") {
+          const gt = $("grooveThick");
+          if (gt) {
+            gt.value = String(WORKSHOP.tBackMm);
+            gt.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          renderUnitPreview();
+        }
+      });
+    }
+
+    if ($("saveUnitBtn")) $("saveUnitBtn").addEventListener("click", saveUnitFromForm);
+    if ($("cancelUnitBtn")) $("cancelUnitBtn").addEventListener("click", () => {
+      editingId = null;
+      draft = makeInitialDraft(draft.type);
+      renderUnitForm();
+      renderUnitsList();
+    });
+    if ($("resetUnitFormBtn")) $("resetUnitFormBtn").addEventListener("click", () => {
+      editingId = null;
+      draft = makeInitialDraft(draft.type);
+      renderUnitForm();
+      renderUnitsList();
+    });
+
+    // أحداث قائمة الوحدات
+    const listHost = $("unitsListContainer");
+    if (listHost) {
+      listHost.addEventListener("click", e => {
+        const btn = e.target.closest("[data-unit-item]");
+        if (!btn) return;
+        const itemCard = btn.closest("[data-uid]");
+        if (!itemCard) return;
+        const uid = itemCard.dataset.uid;
+        const idx = UNITS.findIndex(u => u.id === uid);
+        if (idx < 0) return;
+        const action = btn.dataset.unitItem;
+        if (action === "edit") {
+          editingId = uid;
+          draft = UE.normalizeUnit({ ...UNITS[idx] }, WORKSHOP);
+          activeCategory = "all";
+          document.querySelectorAll("[data-unit-cat]").forEach(b => b.classList.toggle("is-active", b.dataset.unitCat === "all"));
+          renderUnitForm();
+          renderUnitsList();
+          if ($("unitBuilderCard")) $("unitBuilderCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } else if (action === "duplicate") {
+          const src = UNITS[idx];
+          const copy = UE.normalizeUnit({ ...src, id: nextId(), name: src.name + " (نسخة)" }, WORKSHOP);
+          UNITS.splice(idx + 1, 0, copy);
+          syncUnitsToPiecesAndCalc({ recalc: true });
+          if (ctx.toast) ctx.toast("اتكررت الوحدة ✅");
+        } else if (action === "delete") {
+          const name = UNITS[idx].name;
+          if (!confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟")) return;
+          UNITS.splice(idx, 1);
+          if (editingId === uid) {
+            editingId = null;
+            draft = makeInitialDraft(draft.type);
+            renderUnitForm();
+          }
+          syncUnitsToPiecesAndCalc({ recalc: true });
+          if (ctx.toast) ctx.toast("اتمسحت «" + name + "».");
+        }
+      });
+    }
+
+    // نافذة إعدادات الورشة
+    if ($("openWorkshopBtn")) $("openWorkshopBtn").addEventListener("click", openWorkshopDialog);
+    if ($("wsCloseBtn")) $("wsCloseBtn").addEventListener("click", closeWorkshopDialog);
+    if ($("wsApplyBtn")) $("wsApplyBtn").addEventListener("click", () => applyWorkshop(false));
+    if ($("wsSaveDefaultBtn")) $("wsSaveDefaultBtn").addEventListener("click", () => applyWorkshop(true));
+    if ($("wsResetBtn")) $("wsResetBtn").addEventListener("click", () => {
+      WORKSHOP = UE.normalizeWorkshop(UE.DEFAULT_WORKSHOP);
+      populateWorkshopDialog();
+    });
+    const wsDlg = $("workshopDialog");
+    if (wsDlg) {
+      wsDlg.addEventListener("click", e => { if (e.target === wsDlg) closeWorkshopDialog(); });
+      wsDlg.addEventListener("change", e => {
+        if (e.target.id === "ws_backThickPreset") {
+          const p = e.target.value;
+          if ($("ws_tBackMmWrap")) $("ws_tBackMmWrap").hidden = p !== "custom";
+          if (p === "5" || p === "8") {
+            $("ws_tBackMm").value = p;
+            const mb = $("ws_matBack").value.trim();
+            if (mb === "ضهر 5مم" || mb === "ضهر 8مم") $("ws_matBack").value = "ضهر " + p + "مم";
+          }
+        }
+        if (e.target.id === "ws_drawerBottomPreset") {
+          const p = e.target.value;
+          if ($("ws_tDrawerBottomWrap")) $("ws_tDrawerBottomWrap").hidden = p !== "custom";
+          if (p === "5" || p === "8") $("ws_tDrawerBottomMm").value = p;
+        }
+        if (e.target.id === "ws_drawerRunnerPreset") {
+          const p = e.target.value;
+          if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = p !== "custom";
+          if (UE.RUNNER_PRESETS[p]) $("ws_drawerRunnerDeductionMm").value = UE.RUNNER_PRESETS[p].deductionMm;
+        }
+      });
+    }
+
+    // زر تفعيل/إخفاء الإكسسوارات
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) {
+      accToggle.checked = showAccessories;
+      accToggle.addEventListener("change", () => {
+        showAccessories = accToggle.checked;
+        if (ctx.onAccessoriesToggled) ctx.onAccessoriesToggled(showAccessories);
+      });
+    }
+
+    // تحديث شارة جدول القطع لما الجدول يتغير
+    const piecesBody = $("piecesBody");
+    if (piecesBody) {
+      piecesBody.addEventListener("input", updateTabBadges);
+      piecesBody.addEventListener("change", updateTabBadges);
+    }
+
+    // عند تغير إعدادات المفحار العامة: حدث معاينة الوحدة والوحدات
+    ["grooveDist", "grooveThick"].forEach(id => {
+      const el = $(id);
+      if (el) el.addEventListener("input", () => {
+        renderUnitPreview();
+        if (UNITS.length) {
+          const gs = readGlobalSettingsSafe();
+          const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+          UI.syncUnitRows(all.rows);
+          renderUnitsList();
+        }
+      });
+    });
+
+    renderUnitForm();
+    renderUnitsList();
+    switchTab("units");
+  }
+
+  root.Herfa.unitsUI = {
+    init, getState, setState, resetToDefaults, setShowAccessories,
+    switchTab, updateTabBadges, renderUnitPreview, renderUnitsList, syncUnitsToPiecesAndCalc
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
 </script>
@@ -3996,7 +7094,8 @@ label small { font-weight: 500; }
       + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
     const tip = p.name + " — " + dims(p.l, p.w) + " سم" + (p.rot ? " (مُدوّرة)" : "")
       + (p.edge ? " • شريط: " + sideNames(physEdge) : "")
-      + (p.groove ? " • مفحار: " + sideNames(physGroove) : "");
+      + (p.groove ? " • مفحار: " + sideNames(physGroove) : "")
+      + (p.note ? " • " + p.note : "");
     return '<div class="piece fit-' + fit + (p.rot ? " rot" : "") + '" tabindex="-1"'
       + ' data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '"'
       + ' title="' + U.esc(tip) + '" aria-label="' + U.esc(tip) + '"'
@@ -4042,9 +7141,13 @@ label small { font-weight: 500; }
     if (!sheet.items.length) return '<li class="cut-none">مفيش قطع على اللوح ده.</li>';
     return sheet.items.map((p, ii) => {
       const tags = [];
-      if (p.edge) tags.push('<span class="tag tag-edge">شريط: ' + U.esc(sideNames(rotateSides(p.edge, p.rot))) + "</span>");
+      if (p.edge) {
+        const prefix = p.edgeType === "body" ? "شريط بدن" : p.edgeType === "door" ? "شريط ضلف" : "شريط";
+        tags.push('<span class="tag tag-edge">' + prefix + ': ' + U.esc(sideNames(rotateSides(p.edge, p.rot))) + "</span>");
+      }
       if (p.groove) tags.push('<span class="tag tag-groove">مفحار: ' + U.esc(sideNames(rotateSides(p.groove, p.rot))) + "</span>");
       if (p.rot) tags.push('<span class="tag tag-rot">مُدوّرة ↻</span>');
+      if (p.note) tags.push('<span class="tag tag-note">' + U.esc(p.note) + "</span>");
       return '<li class="cut-row" tabindex="0" data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '">'
         + '<span class="cut-no">' + (ii + 1) + "</span>"
         + '<span class="cut-main"><span class="cut-name">' + U.esc(p.name) + "</span>"
@@ -4237,9 +7340,84 @@ label small { font-weight: 500; }
     const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
     const priced = plan.groups.filter(g => g.price !== null);
     const cost = priced.reduce((s, g) => s + g.sheets.length * g.price, 0);
-    const em = U.edgeMeters(plan.rows);
+    const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
+    const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
-    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, cost, em, grooveCount };
+    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, cost, em, emByType, grooveCount };
+  }
+
+  function edgeBreakdownText(t, plan) {
+    const eb = t.emByType || { body: 0, door: 0, other: 0 };
+    const ws = plan.workshop || {};
+    const parts = [];
+    if (eb.body > 0) parts.push((ws.bodyEdgeLabel || "شريط بدن") + ": " + eb.body.toFixed(2) + " م");
+    if (eb.door > 0) parts.push((ws.doorEdgeLabel || "شريط ضلف") + ": " + eb.door.toFixed(2) + " م");
+    if (eb.other > 0 && parts.length) parts.push("عام: " + eb.other.toFixed(2) + " م");
+    return parts.length ? parts.join(" · ") : "مجموع أطوال الحروف المشرّطة";
+  }
+
+  function accessoriesItemsList(acc) {
+    if (!acc) return [];
+    const items = [];
+    if (acc.hinges > 0) items.push(["مفصلات عادية", acc.hinges + " مفصلة"]);
+    if (acc.cornerHinges > 0) items.push(["مفصلات زاوية 165°", acc.cornerHinges + " مفصلة"]);
+    if (acc.bifoldHinges > 0) items.push(["مفصلات بي-فولد (زاوية مزدوجة)", acc.bifoldHinges + " مفصلة"]);
+    if (acc.flipStays > 0) items.push(["طقم باكم / قلاب علوي", acc.flipStays + " طقم"]);
+    if (acc.slidingSets > 0) items.push(["طقم مجاري جرار", acc.slidingSets + " طقم"]);
+    Object.keys(acc.runnersByDepth || {}).sort((a, b) => +a - +b).forEach(depth => {
+      const cnt = acc.runnersByDepth[depth];
+      if (cnt > 0) items.push(["طقم مجرى درج مقاس " + depth + " سم", cnt + " طقم"]);
+    });
+    if (acc.legs > 0) items.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
+    if (acc.handles > 0) items.push(["مقابض (ضلف وأدراج)", acc.handles + " مقبض"]);
+    if (acc.shelfPins > 0) items.push(["دعامات أرفف (خوابير)", acc.shelfPins + " دعامة"]);
+    if (acc.rods > 0) items.push(["مواسير شماعة دولاب", acc.rods + " ماسورة"]);
+    if (acc.sinkProtectorCm > 0) items.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
+    return items;
+  }
+
+  function unitsReportHtml(plan, t) {
+    const units = plan.units || [];
+    const hasUnits = units.length > 0;
+    const accItems = plan.showAccessories ? accessoriesItemsList(plan.accessories) : [];
+    if (!hasUnits && !accItems.length) return "";
+
+    const matRows = plan.groups.map(g => {
+      const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
+      return "<tr><td><b>" + U.esc(g.name) + "</b></td><td dir=\"ltr\">" + fmt(g.sheetL) + "×" + fmt(g.sheetW) + " سم</td>"
+        + "<td><b>" + g.sheets.length + "</b> لوح</td><td>" + m2(area) + " م²</td><td>"
+        + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
+    }).join("");
+
+    const UE = root.Herfa && root.Herfa.unitsEngine;
+    const unitsList = units.map((u, idx) => {
+      const label = UE && UE.UNIT_CATALOG[u.type] ? UE.UNIT_CATALOG[u.type].short : u.type;
+      const dTxt = u.type === "corner_l" ? fmt(u.w) + "×" + fmt(u.wLeft) + "×" + fmt(u.h) : fmt(u.w) + "×" + fmt(u.h) + "×" + fmt(u.d);
+      return '<li><span class="unit-badge">ع' + (idx + 1) + "</span><b>" + U.esc(u.name) + "</b>"
+        + '<span class="muted">(' + U.esc(label) + ")</span>"
+        + '<span dir="ltr">' + dTxt + " سم</span>"
+        + (u.qty > 1 ? '<span class="pill pill-amber">×' + u.qty + "</span>" : "") + "</li>";
+    }).join("");
+
+    const accHtml = accItems.length
+      ? '<div class="rep-col"><h4>الإكسسوارات والخردوات المطلوبة</h4><ul class="acc-list">'
+        + accItems.map(([k, v]) => "<li><span>" + U.esc(k) + "</span><b>" + U.esc(v) + "</b></li>").join("")
+        + "</ul></div>"
+      : "";
+
+    return '<section class="card units-report-card">'
+      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخامات والوحدات والإكسسوارات</h3>'
+      + '<div class="summary-badges">'
+      + (hasUnits ? '<span class="pill pill-wood">' + units.length + " وحدة</span>" : "")
+      + (t.em > 0 ? '<span class="pill pill-amber">شريط حرف: ' + t.em.toFixed(2) + " م</span>" : "")
+      + "</div></div></div>"
+      + '<div class="rep-grid">'
+      + '<div class="rep-col"><h4>ألواح الخشب المطلوبة</h4><div class="table-scroll"><table class="data-table rep-table"><thead><tr><th>الخامة</th><th>مقاس اللوح</th><th>العدد</th><th>صافي القطع</th><th>التكلفة</th></tr></thead><tbody>'
+      + matRows + "</tbody></table></div>"
+      + (unitsList ? '<h4 class="rep-subhead">الوحدات في الشغلانة</h4><ul class="rep-units-list">' + unitsList + "</ul>" : "")
+      + "</div>"
+      + accHtml
+      + "</div></section>";
   }
 
   function summaryHtml(plan, t, sheetCount) {
@@ -4286,7 +7464,7 @@ label small { font-weight: 500; }
       + '<span class="kpi-sub">شامل التطهير والشفرة والفضلات</span></div>'
       + costHtml
       + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
-        + ' <small>متر</small></span><span class="kpi-sub">مجموع أطوال الحروف المشرّطة</span></div>' : "")
+        + ' <small>متر</small></span><span class="kpi-sub">' + U.esc(edgeBreakdownText(t, plan)) + "</span></div>" : "")
       + (t.grooveCount > 0 ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
         + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + fmt(plan.grooveDist) + " سم من الحرف · تخانة "
         + fmt(plan.grooveThick * 10) + " مم</span></div>" : "")
@@ -4330,6 +7508,7 @@ label small { font-weight: 500; }
     const t = totals(PLAN);
 
     let html = summaryHtml(PLAN, t, t.totalSheets);
+    html += unitsReportHtml(PLAN, t);
 
     if (PLAN.manual) {
       html += '<div class="notice notice-info manual-banner no-print"><span>' + icon("alert") + "</span>"
@@ -4931,7 +8110,8 @@ label small { font-weight: 500; }
     const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
     const priced = groupStats.filter(x => x.cost !== null);
     const cost = priced.reduce((s, x) => s + x.cost, 0);
-    const em = U.edgeMeters(plan.rows);
+    const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
+    const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
     let cutCount = 0, cutLength = 0, hasAllTrees = true;
     plan.groups.forEach(g => g.sheets.forEach(sh => {
@@ -4940,7 +8120,7 @@ label small { font-weight: 500; }
     }));
     return {
       totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct,
-      priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, grooveCount,
+      priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, emByType, grooveCount,
       cutCount, cutLength, hasAllTrees
     };
   }
@@ -5163,7 +8343,15 @@ label small { font-weight: 500; }
       ["اتجاه التقطيع العام", dirNames[plan.direction] || plan.direction],
       ["بُعد مفحار الظهر", fmt(plan.grooveDist) + " سم من الحرف"],
       ["تخانة المفحار", fmt(plan.grooveThick * 10) + " مم"],
-      ["شريط الحرف المطلوب", t.em > 0 ? t.em.toFixed(2) + " متر" : "لا يوجد"],
+      ["شريط الحرف المطلوب", (() => {
+        if (!(t.em > 0)) return "لا يوجد";
+        const eb = t.emByType || {};
+        const parts = [];
+        if (eb.body > 0) parts.push("بدن " + eb.body.toFixed(2) + " م");
+        if (eb.door > 0) parts.push("ضلف " + eb.door.toFixed(2) + " م");
+        if (eb.other > 0 && parts.length) parts.push("عام " + eb.other.toFixed(2) + " م");
+        return t.em.toFixed(2) + " متر" + (parts.length ? " (" + parts.join(" · ") + ")" : "");
+      })()],
       ["مفحار الظهر", t.grooveCount > 0 ? t.grooveCount + " " + piecesWord(t.grooveCount) : "لا يوجد"],
       ["إجمالي القصات", t.hasAllTrees && t.totalSheets > 0 ? t.cutCount + " قصة · طول القص " + fmt(t.cutLength) + " سم" : "غير متاح بعد التعديل اليدوي"]
     ];
@@ -5189,11 +8377,15 @@ label small { font-weight: 500; }
 
   function requiredRows(plan) {
     return plan.rows.map((r, i) => {
+      const edgeTxt = r.edge
+        ? ((r.edgeType === "body" ? "بدن: " : r.edgeType === "door" ? "ضلف: " : "") + sideNames(r.edge))
+        : "—";
+      const grooveTxt = (r.groove ? sideNames(r.groove) : "") + (r.note ? (r.groove ? " · " : "") + r.note : "") || "—";
       const cells = [
         r.name, fmt(r.l), fmt(r.w), String(r.n), r.mat || "—",
         GRAIN_NAMES[r.grain] || "تلقائي",
-        r.edge ? sideNames(r.edge) : "—",
-        r.groove ? sideNames(r.groove) : "—"
+        edgeTxt,
+        grooveTxt
       ];
       const caps = [28, 5, 5, 4, 13, 8, 15, 12];
       const lines = Math.max(...cells.map((c, ci) => linesOf(c, caps[ci])));
@@ -5286,6 +8478,54 @@ label small { font-weight: 500; }
       }
     }
 
+    // جدول الوحدات والإكسسوارات (لو موجودة)
+    if (plan.units && plan.units.length) {
+      const UE = root.Herfa && root.Herfa.unitsEngine;
+      const uRows = plan.units.map((u, idx) => {
+        const label = UE && UE.UNIT_CATALOG[u.type] ? UE.UNIT_CATALOG[u.type].short : u.type;
+        const dTxt = u.type === "corner_l" ? fmt(u.w) + "×" + fmt(u.wLeft) + "×" + fmt(u.h) : fmt(u.w) + "×" + fmt(u.h) + "×" + fmt(u.d);
+        return {
+          h: 6.8,
+          html: "<tr><td class=\"pp-c\"><b>ع" + (idx + 1) + "</b></td><td><b>" + esc(u.name) + "</b></td><td>" + esc(label)
+            + '</td><td class="pp-c" dir="ltr">' + esc(dTxt) + " سم</td><td class=\"pp-c\">" + (u.qty || 1) + "</td></tr>"
+        };
+      });
+      appendTable(pager, {
+        title: "وحدات المشروع (" + plan.units.length + ")",
+        cls: "pp-units-table",
+        headers: ["الكود", "اسم الوحدة", "النوع", "المقاس (سم)", "العدد"],
+        widths: ["10%", "34%", "22%", "24%", "10%"],
+        rows: uRows
+      }, "وحدات المشروع — تكملة");
+    }
+
+    if (plan.showAccessories && plan.accessories) {
+      const acc = plan.accessories;
+      const accPairs = [];
+      if (acc.hinges > 0) accPairs.push(["مفصلات عادية", acc.hinges + " مفصلة"]);
+      if (acc.cornerHinges > 0) accPairs.push(["مفصلات زاوية 165°", acc.cornerHinges + " مفصلة"]);
+      if (acc.bifoldHinges > 0) accPairs.push(["مفصلات بي-فولد", acc.bifoldHinges + " مفصلة"]);
+      if (acc.flipStays > 0) accPairs.push(["طقم باكم / قلاب", acc.flipStays + " طقم"]);
+      if (acc.slidingSets > 0) accPairs.push(["طقم مجاري جرار", acc.slidingSets + " طقم"]);
+      Object.keys(acc.runnersByDepth || {}).sort((a, b) => +a - +b).forEach(d => {
+        if (acc.runnersByDepth[d] > 0) accPairs.push(["طقم مجرى درج " + d + " سم", acc.runnersByDepth[d] + " طقم"]);
+      });
+      if (acc.legs > 0) accPairs.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
+      if (acc.handles > 0) accPairs.push(["مقابض", acc.handles + " مقبض"]);
+      if (acc.shelfPins > 0) accPairs.push(["دعامات أرفف", acc.shelfPins + " دعامة"]);
+      if (acc.rods > 0) accPairs.push(["مواسير شماعة", acc.rods + " ماسورة"]);
+      if (acc.sinkProtectorCm > 0) accPairs.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
+      if (accPairs.length) {
+        appendTable(pager, {
+          title: "الإكسسوارات والخردوات المطلوبة",
+          cls: "pp-acc-table",
+          headers: ["البند", "الكمية المطلوبة"],
+          widths: ["65%", "35%"],
+          rows: accPairs.map(([k, v]) => ({ h: 6.6, html: "<tr><td><b>" + esc(k) + "</b></td><td class=\"pp-c\">" + esc(v) + "</td></tr>" }))
+        }, "الإكسسوارات — تكملة");
+      }
+    }
+
     // دليل الألواح: صف لكل لوح
     if (t.totalSheets > 0) appendTable(pager, sheetIndexRows(plan), "دليل الألواح — تكملة");
 
@@ -5359,9 +8599,10 @@ label small { font-weight: 500; }
   function cutTableSpec(sheet, tone) {
     const rows = sheet.items.map((p, ii) => {
       const notes = [];
-      if (p.edge) notes.push("شريط: " + sideNames(rotateSides(p.edge, p.rot)));
+      if (p.edge) notes.push((p.edgeType === "body" ? "شريط بدن: " : p.edgeType === "door" ? "شريط ضلف: " : "شريط: ") + sideNames(rotateSides(p.edge, p.rot)));
       if (p.groove) notes.push("مفحار: " + sideNames(rotateSides(p.groove, p.rot)));
       if (p.rot) notes.push("مُدوّرة");
+      if (p.note) notes.push(p.note);
       const noteText = notes.join(" · ") || "—";
       const dims = fmt(p.l) + "×" + fmt(p.w) + " سم";
       const cells = [String(ii + 1), p.name, dims, noteText];
@@ -5412,12 +8653,14 @@ label small { font-weight: 500; }
     pager.push(close, 0);
   }
 
-  function buildSheetPages(sheet, gi, si, sheetNo, group, plan, tone, multi) {
+  function buildSheetPages(sheet, gi, si, sheetNo, group, plan, tone, multi, opts) {
+    opts = opts || {};
+    const sheetsOnly = opts.mode === "sheets_only";
     const seq = P.sequenceForSheet(sheet);
     const an = P.analyzeSheet(sheet, group);
     const board = buildBoardSvg(sheet, group, plan, tone);
     const head = sheetHeadHtml(sheetNo, sheet, gi, si, group, multi, seq);
-    const boardWrap = '<div class="pp-board-wrap" style="height:' + (board.heightMm + 5).toFixed(2) + 'mm">' + board.svg + "</div>";
+    const boardWrap = '<div class="pp-board-wrap" style="height:' + (board.heightMm + (sheetsOnly ? 1 : 5)).toFixed(2) + 'mm">' + board.svg + "</div>";
     const legend = '<div class="pp-legend"><span><i class="pp-lg pp-lg-piece"></i>قطعة موزعة</span>'
       + '<span><i class="pp-lg pp-lg-edge"></i>شريط حرف</span>'
       + '<span><i class="pp-lg pp-lg-groove"></i>مفحار ظهر</span>'
@@ -5425,6 +8668,12 @@ label small { font-weight: 500; }
       + '<span>الأرقام على اللوح = ترتيب القطع في قائمة القص</span></div>';
     const stats = sheetStatsHtml(sheet, group, seq, an);
     const firstUsed = 14 + 2 + (board.heightMm + 5) + 8 + 13; // هيدر + مخطط + ليجند + إحصائيات (تقديري)
+    if (sheetsOnly) {
+      return {
+        h: Math.ceil(board.heightMm + 38),
+        html: '<div class="pp-sheet-only-block">' + head + boardWrap + stats + legend + "</div>"
+      };
+    }
     const pager = new Pager([head, boardWrap, stats, legend], firstUsed);
     const cont = contHead("لوح " + sheetNo + (multi ? " — " + esc(group.name) : "") + " · تكملة");
 
@@ -5462,13 +8711,14 @@ label small { font-weight: 500; }
         const idx = p + i + 1;
         let meta = "";
         if (r.mat) meta += '<div class="pp-label-row"><span>الخامة</span><b>' + esc(r.mat) + "</b></div>";
-        if (r.edge) meta += '<div class="pp-label-row pp-label-edge"><span>شريط حرف</span><b>' + esc(sideNames(r.edge)) + "</b></div>";
+        if (r.edge) meta += '<div class="pp-label-row pp-label-edge"><span>' + (r.edgeType === "door" ? "شريط ضلف" : r.edgeType === "body" ? "شريط بدن" : "شريط حرف") + "</span><b>" + esc(sideNames(r.edge)) + "</b></div>";
         if (r.groove) {
           const gd = isFinite(grooveDist) ? fmt(grooveDist) + " سم" : "—";
           const gt = isFinite(grooveThickMm) ? fmt(grooveThickMm) + " مم" : "—";
           meta += '<div class="pp-label-row pp-label-groove"><span>مفحار ظهر (' + esc(sideNames(r.groove)) + ")</span><b>بعد "
             + gd + " · تخانة " + gt + "</b></div>";
         }
+        if (r.note) meta += '<div class="pp-label-row"><span>ملاحظة</span><b>' + esc(r.note) + "</b></div>";
         html += '<div class="pp-label">'
           + '<div class="pp-label-top"><b class="pp-label-name">' + esc(r.name) + "</b>"
           + '<span class="pp-label-seq">' + (r.total > 1 ? iso(r.copy + " / " + r.total) : "قطعة") + " · " + iso("#" + idx) + "</span></div>"
@@ -5482,20 +8732,53 @@ label small { font-weight: 500; }
   }
 
   // ---------------------------------------------------------------------------
-  // تجميع الخطة الكاملة
+  // تجميع الخطة الكاملة أو رسمة الألواح فقط
   // ---------------------------------------------------------------------------
-  function buildPlanHtml(plan) {
+  let lastPrintOpts = { mode: "full", packMultiple: false };
+
+  function buildPlanHtml(plan, opts) {
+    opts = opts || {};
+    const mode = opts.mode === "sheets_only" ? "sheets_only" : "full";
+    const packMultiple = !!opts.packMultiple;
     const t = planTotals(plan);
     const tone = makeTone();
     const multi = plan.groups.length > 1;
-    let html = '';
+    let html = "";
+
+    if (mode === "sheets_only") {
+      const blocks = [];
+      let sheetNo = 0;
+      plan.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => {
+        sheetNo++;
+        blocks.push(buildSheetPages(sh, gi, si, sheetNo, g, plan, tone, multi, { mode: "sheets_only" }));
+      }));
+      if (!blocks.length) {
+        return '<section class="print-page"><p class="pp-note">مفيش ألواح موزعة لطباعتها.</p></section>';
+      }
+      if (!packMultiple) {
+        return blocks.map(b => '<section class="print-page pp-board-page pp-sheets-only-page">' + b.html + "</section>").join("");
+      }
+      const pager = new Pager([], 0);
+      blocks.forEach((b, idx) => {
+        const gap = pager.cur.parts.length ? 8 : 0;
+        if (idx > 0 && pager.cur.used + gap + b.h > PAGE_H) {
+          pager.newPage([], 0);
+          pager.push(b.html, b.h);
+        } else {
+          pager.push(b.html, gap + b.h);
+        }
+      });
+      pager.finish();
+      return pager.html("pp-board-page pp-sheets-only-page");
+    }
+
     const summaryPager = buildSummaryPages(plan, t);
     summaryPager.finish();
     html += summaryPager.html("pp-summary-page");
     let sheetNo = 0;
     plan.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => {
       sheetNo++;
-      html += buildSheetPages(sh, gi, si, sheetNo, g, plan, tone, multi);
+      html += buildSheetPages(sh, gi, si, sheetNo, g, plan, tone, multi, { mode: "full" });
     }));
     return html;
   }
@@ -5510,16 +8793,17 @@ label small { font-weight: 500; }
         const rootEl = document.getElementById("printRoot");
         if (!rootEl || rootEl.innerHTML.trim()) return;
         const plan = ctx.getPlan && ctx.getPlan();
-        if (plan) rootEl.innerHTML = buildPlanHtml(plan);
+        if (plan) rootEl.innerHTML = buildPlanHtml(plan, lastPrintOpts);
       });
     }
   }
 
-  function printPlan() {
+  function printPlan(opts) {
     const plan = ctx.getPlan && ctx.getPlan();
     if (!plan) { alert("احسب التقطيع الأول عشان نجهّز الخطة للطباعة."); return; }
+    lastPrintOpts = opts ? { mode: opts.mode || "full", packMultiple: !!opts.packMultiple } : { mode: "full", packMultiple: false };
     const rootEl = document.getElementById("printRoot");
-    rootEl.innerHTML = buildPlanHtml(plan);
+    rootEl.innerHTML = buildPlanHtml(plan, lastPrintOpts);
     window.print();
   }
 
@@ -5549,6 +8833,7 @@ label small { font-weight: 500; }
 (function (root) {
   "use strict";
   const U = root.Herfa.utils, V = root.Herfa.validation, P = root.Herfa.packing;
+  const UE = root.Herfa.unitsEngine, UnitsUI = root.Herfa.unitsUI;
   const UI = root.Herfa.piecesUI, IO = root.Herfa.io, Store = root.Herfa.storage;
   const R = root.Herfa.render, ME = root.Herfa.manualEdit, Print = root.Herfa.print;
   const $ = id => document.getElementById(id);
@@ -5593,10 +8878,11 @@ label small { font-weight: 500; }
 
   function projectSignature() {
     const materials = UI.materialSettingsSnapshot();
+    const uState = UnitsUI ? UnitsUI.getState() : null;
     return JSON.stringify([
       $("sheetL").value, $("sheetW").value, $("kerf").value, $("trim").value,
       $("price").value, $("direction").value, $("grooveDist").value, $("grooveThick").value,
-      UI.snapshotRows(), materials
+      UI.snapshotRows(), materials, uState
     ]);
   }
 
@@ -5627,6 +8913,13 @@ label small { font-weight: 500; }
     PLAN.rows = rows;
     PLAN.grooveDist = s.grooveDist;
     PLAN.grooveThick = s.grooveThick;
+    if (UnitsUI) {
+      const st = UnitsUI.getState();
+      PLAN.workshop = st.workshop;
+      PLAN.units = st.units;
+      PLAN.showAccessories = st.showAccessories;
+      PLAN.accessories = UE ? UE.generateAllUnits(st.units, st.workshop, { grooveDist: s.grooveDist, grooveThick: s.grooveThickMm }).accessories : null;
+    }
     PLAN.groups.forEach(group => {
       const profile = profiles[group.name];
       if (profile) Object.assign(group, profile);
@@ -5638,6 +8931,8 @@ label small { font-weight: 500; }
       piece.name = row.name;
       piece.edge = row.edge;
       piece.groove = row.groove;
+      piece.edgeType = row.edgeType || "";
+      piece.note = row.note || "";
     })));
     PLAN.layoutSignature = layoutSignature();
     PLAN.signature = projectSignature();
@@ -5710,17 +9005,26 @@ label small { font-weight: 500; }
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(r);
     });
+    const uState = UnitsUI ? UnitsUI.getState() : { workshop: null, units: [], showAccessories: false };
+    const unitAcc = (UE && uState.units && uState.units.length)
+      ? UE.generateAllUnits(uState.units, uState.workshop, { grooveDist: s.grooveDist, grooveThick: s.grooveThickMm }).accessories
+      : null;
     PLAN = {
       sheetL: s.sheetL, sheetW: s.sheetW, trim: s.trim, usableL: s.usableL, usableW: s.usableW,
       price: s.price, kerf: s.kerf, grooveDist: s.grooveDist, grooveThick: s.grooveThick,
       direction: s.direction, rows, groups: [], manual: false,
+      workshop: uState.workshop, units: uState.units, showAccessories: uState.showAccessories, accessories: unitAcc,
       signature: projectSignature(), layoutSignature: layoutSignature(), history: []
     };
     groups.forEach((groupRows, gname) => {
       const pieces = [];
       groupRows.forEach(r => {
         for (let k = 0; k < r.n; k++) {
-          pieces.push({ id: r.id + "-" + (k + 1), name: r.name, l: r.l, w: r.w, grain: r.grain, edge: r.edge, groove: r.groove });
+          pieces.push({
+            id: r.id + "-" + (k + 1), name: r.name, l: r.l, w: r.w,
+            grain: r.grain, edge: r.edge, groove: r.groove,
+            edgeType: r.edgeType || "", note: r.note || ""
+          });
         }
       });
       const profile = profiles[gname];
@@ -5731,6 +9035,7 @@ label small { font-weight: 500; }
         tooBig: res.tooBig, runs: res.runs, ...profile
       });
     });
+    if (UnitsUI) UnitsUI.updateTabBadges();
     R.renderPlan(PLAN);
     clearStaleUi();
     if (opts.scroll) scrollToResult();
@@ -5748,7 +9053,7 @@ label small { font-weight: 500; }
 
   function fillRows(rows, internal) {
     UI.clearRows();
-    rows.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], internal !== false));
+    rows.forEach(r => UI.addRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], internal !== false, { edgeType: r[8], unitId: r[9], note: r[10] }));
     UI.captureMaterialSettings();
     UI.syncMaterialSettings();
     UI.updateMaterialSettingPlaceholders();
@@ -5757,7 +9062,8 @@ label small { font-weight: 500; }
   function applyProject(p) {
     const snap = {
       settings: UI.readSettingsRaw(), rows: UI.snapshotRows(),
-      material: UI.materialSettingsSnapshotObject(), plan: PLAN
+      material: UI.materialSettingsSnapshotObject(), plan: PLAN,
+      unitsState: UnitsUI ? UnitsUI.getState() : null
     };
     try {
       setSettingsValues(p);
@@ -5765,6 +9071,7 @@ label small { font-weight: 500; }
       UI.setMaterialSettings(p.materialSettings || {});
       UI.syncMaterialSettings();
       UI.updateMaterialSettingPlaceholders();
+      if (UnitsUI) UnitsUI.setState({ workshop: p.workshop, units: p.units, showAccessories: p.showAccessories });
       IO.clearUndo();
       const box = $("importBox"); if (box) box.hidden = true;
       const exp = $("exportBox"); if (exp) exp.hidden = true;
@@ -5791,6 +9098,7 @@ label small { font-weight: 500; }
       UI.setMaterialSettings(snap.material);
       UI.syncMaterialSettings();
       UI.updateMaterialSettingPlaceholders();
+      if (UnitsUI && snap.unitsState) UnitsUI.setState(snap.unitsState, { keepTab: true });
       PLAN = snap.plan;
       if (PLAN) R.renderPlan(PLAN);
       else $("resultContent").innerHTML = "";
@@ -5805,6 +9113,7 @@ label small { font-weight: 500; }
   // تجميع/حفظ/فتح/حذف الشغلانات
   // ---------------------------------------------------------------------------
   function collectProject(name) {
+    const uState = UnitsUI ? UnitsUI.getState() : {};
     const proj = {
       app: "herfa-sheet-cutter", v: V.PROJECT_VERSION, name: name || "شغلانة",
       sheetL: $("sheetL").value, sheetW: $("sheetW").value,
@@ -5812,6 +9121,9 @@ label small { font-weight: 500; }
       direction: $("direction").value, grooveDist: $("grooveDist").value,
       grooveThick: $("grooveThick").value,
       materialSettings: UI.materialSettingsSnapshotObject(),
+      workshop: uState.workshop || undefined,
+      units: uState.units && uState.units.length ? uState.units : [],
+      showAccessories: !!uState.showAccessories,
       rows: UI.snapshotRows()
     };
     // نحفظ الترتيب اليدوي كذلك بشرط إن مفيش حاجة اتغيرت بعد الحساب
@@ -5894,6 +9206,7 @@ label small { font-weight: 500; }
     UI.setMaterialSettings({});
     UI.syncMaterialSettings();
     UI.updateMaterialSettingPlaceholders();
+    if (UnitsUI) UnitsUI.resetToDefaults();
     IO.clearUndo();
     const imp = $("importBox"); if (imp) imp.hidden = true;
     const exp = $("exportBox"); if (exp) exp.hidden = true;
@@ -5926,9 +9239,50 @@ label small { font-weight: 500; }
     app.addEventListener("change", handler);
   }
 
+  function openPrintOptions() {
+    const dlg = $("printOptionsDialog");
+    if (!dlg || !dlg.showModal) {
+      Print.printPlan();
+      return;
+    }
+    dlg.showModal();
+    const confirmBtn = $("confirmPrintBtn");
+    if (confirmBtn) confirmBtn.focus({ preventScroll: true });
+  }
+
+  function closePrintOptions() {
+    const dlg = $("printOptionsDialog");
+    if (dlg && dlg.open) dlg.close();
+  }
+
+  function bindPrintOptionsDialog() {
+    const dlg = $("printOptionsDialog");
+    if (!dlg) return;
+    const packWrap = $("printPackOptWrap");
+    const updatePackVisibility = () => {
+      const checked = dlg.querySelector('input[name="printMode"]:checked');
+      if (packWrap) packWrap.hidden = !(checked && checked.value === "sheets_only");
+    };
+    dlg.addEventListener("change", updatePackVisibility);
+    dlg.addEventListener("click", e => { if (e.target === dlg) closePrintOptions(); });
+    if ($("printOptCloseBtn")) $("printOptCloseBtn").addEventListener("click", closePrintOptions);
+    if ($("printOptCancelBtn")) $("printOptCancelBtn").addEventListener("click", closePrintOptions);
+    if ($("confirmPrintBtn")) {
+      $("confirmPrintBtn").addEventListener("click", () => {
+        const checked = dlg.querySelector('input[name="printMode"]:checked');
+        const mode = checked ? checked.value : "full";
+        const packMultiple = !!($("printPackMultiple") && $("printPackMultiple").checked);
+        closePrintOptions();
+        Print.printPlan({ mode, packMultiple });
+      });
+    }
+    updatePackVisibility();
+  }
+
   function bindActions() {
     const calcBtn = $("calcBtn");
     if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true }));
+    bindPrintOptionsDialog();
 
     document.addEventListener("click", e => {
       const preset = e.target.closest("[data-preset]");
@@ -5960,7 +9314,7 @@ label small { font-weight: 500; }
             calc({ scroll: true });
             break;
           }
-          Print.printPlan();
+          openPrintOptions();
           break;
         case "print-labels": Print.printLabels(); break;
         case "recalc": calc({ scroll: true }); break;
@@ -5987,8 +9341,30 @@ label small { font-weight: 500; }
       render: () => R.renderPlan(PLAN),
       toast: showToast
     });
-    IO.init({ toast: showToast, rowsReplaced: () => calc() });
+    IO.init({ toast: showToast, rowsReplaced: () => { if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
     Store.init({ toast: showToast });
+    if (UnitsUI) {
+      UnitsUI.init({
+        toast: showToast,
+        getSettingsRaw: () => UI.readSettingsRaw(),
+        onUnitsChanged: opts => {
+          if (opts && opts.recalc) calc({ scroll: false });
+          else if (PLAN) markStale();
+        },
+        onWorkshopChanged: () => {
+          if (PLAN) {
+            refreshPlanMetadata();
+            R.renderPlan(PLAN);
+          }
+        },
+        onAccessoriesToggled: () => {
+          if (PLAN) {
+            PLAN.showAccessories = UnitsUI.getState().showAccessories;
+            R.renderPlan(PLAN);
+          }
+        }
+      });
+    }
     Print.init({
       getPlan: () => PLAN,
       readRows: () => UI.readRows(),
