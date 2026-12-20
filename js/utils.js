@@ -78,6 +78,75 @@
     return (sides || "").split("").map(c => m[c]).join("");
   }
 
+  // ---------------------------------------------------------------------------
+  // أسماء الخامات: تطبيع للمقارنة وكشف التشابه (بدون أي دمج تلقائي)
+  // ---------------------------------------------------------------------------
+  // أرقام عربية/فارسية ← لاتينية، مسافات موحدة، بدون تشكيل/تطويل،
+  // توحيد فروق الحروف الشائعة (أ/إ/آ ← ا، ة ← ه، ى ← ي)،
+  // وإلغاء المسافة بين الرقم ووحدة القياس (18 مم = 18مم).
+  function normalizeMaterialName(name) {
+    return String(name == null ? "" : name)
+      .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+      .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+      .replace(/[\u0640]/g, "")
+      .replace(/[\u064B-\u065F\u0670]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase()
+      .replace(/(\d)\s+(ملم|مم|سم|مل|cm|mm|m)/g, "$1$2");
+  }
+
+  function materialNumbers(name) {
+    const text = normalizeMaterialName(name);
+    const out = [];
+    const re = /\d+(?:[.,٫]\d+)?/g;
+    let m;
+    while ((m = re.exec(text))) out.push(m[0].replace(/[٫,]/, ".").replace(/^0+(?=\d)/, ""));
+    return out;
+  }
+
+  // الاسم بعد شيل الأرقام (التخانات) والوحدات
+  function materialBaseName(name) {
+    return normalizeMaterialName(name)
+      .replace(/\d+(?:[.,٫]\d+)?\s*(?:ملم|مم|سم|مل|cm|mm|m|م)?/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function editDistance(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  // متشابهين؟ بس في المسافات/شكل الأرقام/فروق الحروف الطفيفة.
+  // قاعدة حاسمة: أي اختلاف في رقم (التخانة) = مش متشابهين أبدًا.
+  function materialsSimilar(a, b) {
+    const na = normalizeMaterialName(a), nb = normalizeMaterialName(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    const ta = materialNumbers(a), tb = materialNumbers(b);
+    if (ta.length !== tb.length) return false;
+    for (let i = 0; i < ta.length; i++) if (ta[i] !== tb[i]) return false;
+    const ba = materialBaseName(a), bb = materialBaseName(b);
+    if (!ba || !bb) return false;
+    if (ba === bb) return true;
+    const d = editDistance(ba, bb);
+    return d <= 1 || (d <= 2 && Math.min(ba.length, bb.length) >= 8);
+  }
+
   function fmt(n) { return Math.round(n * 10) / 10; }
 
   // أبعاد الفضلات بتنزل لأسفل عشان الرقم المعروض ما يزيدش عن المساحة الحقيقية.
@@ -123,6 +192,7 @@
   return {
     EPS, num, isPosInt, esc, isSides, normSides, parseSides,
     orderedSides, sideNames, rotateSides, fmt, fmtDown, m2, clamp,
-    edgeMeters, edgeMetersByType, formatEGP
+    edgeMeters, edgeMetersByType, formatEGP,
+    normalizeMaterialName, materialNumbers, materialBaseName, editDistance, materialsSimilar
   };
 });

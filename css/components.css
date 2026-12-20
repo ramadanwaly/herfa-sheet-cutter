@@ -76,6 +76,21 @@
 .chip-groove { color: #4B321C; background: #EFE5D8; border-color: #D3BEA4; }
 .chip-empty { color: var(--ink-3); background: transparent; border: 1px dashed var(--line-strong); font-weight: 600; }
 
+/* تنبيه تشابه اسم الخامة — دمج صريح فقط */
+.mat-assist {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  color: #6E480C;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mat-assist-text { display: block; }
+.mat-assist-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mat-assist .btn-xs { padding: 3px 8px; font-size: 12px; }
+
 .pieces-footer {
   display: flex;
   align-items: center;
@@ -1573,6 +1588,7 @@
 :root[data-theme="dark"] .stale-banner { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
 :root[data-theme="dark"] .input-error-banner { background: #3A1C16; color: #F0B2A6; border-color: var(--red-line); }
 :root[data-theme="dark"] .input-error-count { color: #D89A8C; }
+:root[data-theme="dark"] .mat-assist { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
 :root[data-theme="dark"] .notice { background: #3A2C14; border-color: var(--amber-line); color: #F0C98A; }
 :root[data-theme="dark"] .notice-danger { background: var(--red-soft); border-color: var(--red-line); color: var(--red); }
 :root[data-theme="dark"] .notice-info { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }

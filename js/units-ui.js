@@ -458,6 +458,7 @@
     const strip = $("unitsSummaryStrip");
     if (!host) return;
     updateTabBadges();
+    if (UI.refreshMaterialSuggestions) UI.refreshMaterialSuggestions();
 
     if (!UNITS.length) {
       host.innerHTML = '<div class="units-empty">لسه مفيش وحدات مضافة في المشروع. اختار نوع الوحدة واكتب مقاساتها تحت واضغط <b>«إضافة الوحدة للمشروع»</b>، وهيتولّد جدول القطع وحساب الخامات والإكسسوارات أوتوماتيك.</div>';
