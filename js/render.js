@@ -56,7 +56,7 @@
   // ---------------------------------------------------------------------------
   // مخطط اللوح (شاشة)
   // ---------------------------------------------------------------------------
-  function pieceHtml(p, ii, gi, si, group, tone) {
+  function pieceHtml(p, ii, gi, si, group, tone, sheetNo) {
     const sheetL = group.sheetL, sheetW = group.sheetW, trim = group.trim;
     const physEdge = rotateSides(p.edge, p.rot);
     const physGroove = rotateSides(p.groove, p.rot);
@@ -88,7 +88,7 @@
       + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
     if (physGroove.includes("l")) inner += '<div class="groove-line" style="' + gLeft
       + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
-    const tip = p.name + " — " + dims(p.l, p.w) + " " + lenUnit() + (p.rot ? " (مُدوّرة)" : "")
+    const tip = "لوح " + sheetNo + " – قطعة " + (ii + 1) + " · " + p.name + " — " + dims(p.l, p.w) + " " + lenUnit() + (p.rot ? " (مُدوّرة)" : "")
       + (p.edge ? " • شريط: " + sideNames(physEdge) : "")
       + (p.groove ? " • مفحار: " + sideNames(physGroove) : "")
       + (p.note ? " • " + p.note : "");
@@ -120,7 +120,7 @@
     return { rects, useful, actual: Math.max(0, totalLeft - useful), min };
   }
 
-  function boardHtml(sheet, gi, si, group, tone) {
+  function boardHtml(sheet, gi, si, group, tone, sheetNo) {
     const { sheetL, sheetW, trim, usableL, usableW } = group;
     const an = sheetAnalysis(sheet, group);
     let html = '<div class="board" style="--sheet-aspect:' + (sheetL / sheetW) + '">'
@@ -142,7 +142,7 @@
         + "%;top:" + ((trim + o.y) / sheetW * 100) + "%;width:" + wp + "%;height:" + hp + '%">'
         + '<span>فضل<br><bdi dir="ltr">' + lenDown(o.l) + "×" + lenDown(o.w) + "</bdi></span></div>";
     });
-    sheet.items.forEach((p, ii) => { html += pieceHtml(p, ii, gi, si, group, tone); });
+    sheet.items.forEach((p, ii) => { html += pieceHtml(p, ii, gi, si, group, tone, sheetNo); });
     html += "</div></div>";
     return html;
   }
@@ -150,7 +150,7 @@
   // ---------------------------------------------------------------------------
   // قائمة القطع والفضلات
   // ---------------------------------------------------------------------------
-  function cutListRowsHtml(sheet, gi, si) {
+  function cutListRowsHtml(sheet, gi, si, sheetNo) {
     if (!sheet.items.length) return '<li class="cut-none">مفيش قطع على اللوح ده.</li>';
     return sheet.items.map((p, ii) => {
       const tags = [];
@@ -163,7 +163,8 @@
       if (p.note) tags.push('<span class="tag tag-note">' + U.esc(p.note) + "</span>");
       return '<li class="cut-row" tabindex="0" data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '">'
         + '<span class="cut-no">' + (ii + 1) + "</span>"
-        + '<span class="cut-main"><span class="cut-name">' + U.esc(p.name) + "</span>"
+        + '<span class="cut-main"><span class="cut-ref">لوح ' + sheetNo + " – قطعة " + (ii + 1) + "</span>"
+        + '<span class="cut-name">' + U.esc(p.name) + "</span>"
         + '<span class="cut-size" dir="ltr">' + len(p.l) + "×" + len(p.w) + " " + lenUnit() + "</span></span>"
         + '<span class="cut-notes">' + tags.join("") + "</span></li>";
     }).join("");
@@ -363,7 +364,7 @@
         + "</div></div></div>";
     }
 
-    html += boardHtml(sheet, gi, si, group, tone);
+    html += boardHtml(sheet, gi, si, group, tone, sheetNo);
 
     const legend = '<div class="sheet-legend">'
       + '<span class="lg"><i class="sw sw-piece"></i>قطعة موزعة</span>'
@@ -377,7 +378,7 @@
     html += '<div class="sheet-details">'
       + '<section class="sheet-panel cut-panel"><div class="panel-head"><h4>' + icon("tag") + "قطع اللوح</h4>"
       + '<span class="panel-sub">مرّر أو اضغط على أي قطعة تتعلّم على اللوح</span></div>'
-      + '<ol class="cut-rows">' + cutListRowsHtml(sheet, gi, si) + "</ol>"
+      + '<ol class="cut-rows">' + cutListRowsHtml(sheet, gi, si, sheetNo) + "</ol>"
       + wasteHtml(sheet, group, an)
       + "</section>"
       + sequencePanelHtml(sheet, gi, si, tone)

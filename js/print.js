@@ -674,10 +674,24 @@
   // ---------------------------------------------------------------------------
   // الملصقات
   // ---------------------------------------------------------------------------
-  function buildLabelsHtml(rows, grooveDist, grooveThickMm) {
+  // ترقيم موحّد: كل قطعة على كل لوح ليها مرجع «لوح S – قطعة N» بنفس المعرّف
+  // المستخدم في الخطة (p{صف}-{نسخة}).
+  function buildPlacements(plan) {
+    const map = Object.create(null);
+    let sheetNo = 0;
+    ((plan && plan.groups) || []).forEach(g => (g.sheets || []).forEach(sh => {
+      sheetNo++;
+      (sh.items || []).forEach((it, ii) => {
+        if (it && it.id) map[it.id] = { sheet: sheetNo, piece: ii + 1 };
+      });
+    }));
+    return map;
+  }
+
+  function buildLabelsHtml(rows, grooveDist, grooveThickMm, placements) {
     const labels = [];
     rows.forEach((r, ri) => {
-      for (let k = 0; k < r.n; k++) labels.push({ ...r, copy: k + 1, total: r.n });
+      for (let k = 0; k < r.n; k++) labels.push({ ...r, copy: k + 1, total: r.n, rowIndex: ri });
     });
     if (!labels.length) return '<section class="print-page"><p class="pp-note">مفيش قطع لطباعة ملصقاتها.</p></section>';
     const perPage = 12;
@@ -687,6 +701,8 @@
       html += '<section class="print-page pp-labels-page"><div class="pp-labels-grid">';
       chunk.forEach((r, i) => {
         const idx = p + i + 1;
+        const ref = placements ? placements["p" + (r.rowIndex + 1) + "-" + r.copy] : null;
+        const refText = ref ? "لوح " + ref.sheet + " – قطعة " + ref.piece : "مش موزعة";
         let meta = "";
         if (r.mat) meta += '<div class="pp-label-row"><span>الخامة</span><b>' + esc(r.mat) + "</b></div>";
         if (r.edge) meta += '<div class="pp-label-row pp-label-edge"><span>' + (r.edgeType === "door" ? "شريط ضلف" : r.edgeType === "body" ? "شريط بدن" : "شريط حرف") + "</span><b>" + esc(sideNames(r.edge)) + "</b></div>";
@@ -699,7 +715,8 @@
         if (r.note) meta += '<div class="pp-label-row"><span>ملاحظة</span><b>' + esc(r.note) + "</b></div>";
         html += '<div class="pp-label">'
           + '<div class="pp-label-top"><b class="pp-label-name">' + esc(r.name) + "</b>"
-          + '<span class="pp-label-seq">' + (r.total > 1 ? iso(r.copy + " / " + r.total) : "قطعة") + " · " + iso("#" + idx) + "</span></div>"
+          + '<span class="pp-label-seq">' + refText
+          + (r.total > 1 ? " · " + iso(r.copy + " / " + r.total) : "") + " · " + iso("#" + idx) + "</span></div>"
           + '<div class="pp-label-size" dir="ltr">' + fmt(r.l) + " × " + fmt(r.w) + ' <small>سم</small></div>'
           + (meta ? '<div class="pp-label-meta">' + meta + "</div>" : "")
           + "</div>";
@@ -963,8 +980,12 @@
     if (res.errors.length) { alert(res.errors.join("\n")); return; }
     if (!res.rows.length) { alert("اكتب قطعة واحدة على الأقل."); return; }
     const groove = ctx.getGroove ? ctx.getGroove() : { dist: NaN, thickMm: NaN };
+    // الترقيم «لوح – قطعة» بيتاخد من الخطة بس لو مطابقة للمدخلات الحالية
+    const plan = ctx.getPlan && ctx.getPlan();
+    const current = !ctx.isCurrent || ctx.isCurrent();
+    const placements = plan && current ? buildPlacements(plan) : null;
     const rootEl = document.getElementById("printRoot");
-    rootEl.innerHTML = buildLabelsHtml(res.rows, groove.dist, groove.thickMm);
+    rootEl.innerHTML = buildLabelsHtml(res.rows, groove.dist, groove.thickMm, placements);
     window.print();
   }
 
@@ -1002,7 +1023,7 @@
 
   return {
     init, printPlan, printLabels, printUnit, printUnits,
-    buildPlanHtml, buildLabelsHtml, buildBoardSvg, buildSummaryPages,
+    buildPlanHtml, buildLabelsHtml, buildBoardSvg, buildSummaryPages, buildPlacements,
     buildUnitPageHtml, buildUnitsPrintHtml, groupUnitPieces,
     planTotals, stepPlainLines, Pager
   };

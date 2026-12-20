@@ -978,6 +978,7 @@
     }
     Print.init({
       getPlan: () => PLAN,
+      isCurrent: () => isCurrent(),
       readRows: () => UI.readRows(),
       getGroove: () => {
         const raw = UI.readSettingsRaw();
