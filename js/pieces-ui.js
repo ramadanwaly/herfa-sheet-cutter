@@ -475,11 +475,23 @@
       if (row && e.target.matches(".edge-type")) updateEdgeSummary(row);
     });
 
+    // Enter بينقل للحقل اللي بعده في نفس الصف، ومن آخر حقل بيفتح صف جديد
     body.addEventListener("keydown", e => {
-      if (e.key !== "Enter" || !e.target.matches(".mat")) return;
+      if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const cells = [".name", ".len", ".wid", ".qty", ".mat"];
+      const idx = cells.findIndex(sel => e.target.matches(sel));
+      if (idx === -1) return;
       e.preventDefault();
-      const row = addRow();
-      row.querySelector(".name").focus();
+      const row = e.target.closest(".piece-row");
+      const next = row && cells[idx + 1] ? row.querySelector(cells[idx + 1]) : null;
+      if (next) {
+        next.focus();
+        if (next.select) next.select();
+      } else {
+        const fresh = addRow();
+        fresh.querySelector(".name").focus();
+        fresh.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
     });
 
     // إعدادات الخامة: تحديث الـ placeholders عند تغيير الإعداد العام

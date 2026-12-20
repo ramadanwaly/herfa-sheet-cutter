@@ -1478,3 +1478,87 @@
   .edge-meta-row { grid-template-columns: 1fr; }
   .ws-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================ الوضع الليلي — مكونات ============================ */
+:root[data-theme="dark"] .project-bar { background: rgba(33, 26, 20, .85); }
+:root[data-theme="dark"] .project-pick select:hover { background-color: var(--surface-2); }
+
+:root[data-theme="dark"] .draft-banner { background: #3A2C14; border-color: var(--amber-line); color: #F0C98A; }
+
+/* الأسطح اللي كانت بيضا */
+:root[data-theme="dark"] .edge-summary,
+:root[data-theme="dark"] .sp-side,
+:root[data-theme="dark"] .tag,
+:root[data-theme="dark"] .jump,
+:root[data-theme="dark"] .unit-type-tag,
+:root[data-theme="dark"] .data-table td,
+:root[data-theme="dark"] .kpi,
+:root[data-theme="dark"] .paste-box textarea,
+:root[data-theme="dark"] .unit-mini-scroll,
+:root[data-theme="dark"] .pcell input,
+:root[data-theme="dark"] .pcell select { background: var(--surface); }
+:root[data-theme="dark"] .edge-summary:hover { background: var(--surface-3); border-color: var(--amber); }
+
+/* الشرائح والوسوم الملونة */
+:root[data-theme="dark"] .chip-edge,
+:root[data-theme="dark"] .tag-edge,
+:root[data-theme="dark"] .pill-amber,
+:root[data-theme="dark"] .kind-length,
+:root[data-theme="dark"] .unit-tag { color: #F2C87E; background: #3A2C14; border-color: #6B522A; }
+:root[data-theme="dark"] .chip-groove,
+:root[data-theme="dark"] .tag-groove { color: #DCC5A6; background: #332A20; border-color: #57452F; }
+:root[data-theme="dark"] .chip-note,
+:root[data-theme="dark"] .tag-note { color: var(--ink-2); background: var(--surface-3); border-color: var(--line-strong); }
+:root[data-theme="dark"] .pill-green { color: #A9E3C2; background: var(--green-soft); border-color: var(--green-line); }
+:root[data-theme="dark"] .pill-red { color: #F0B2A6; background: var(--red-soft); border-color: var(--red-line); }
+:root[data-theme="dark"] .pill-wood { color: #1E1710; background: #E9C79A; border-color: #E9C79A; }
+
+/* الملخص والنتيجة */
+:root[data-theme="dark"] .summary-card {
+  background:
+    radial-gradient(640px 240px at 100% 0%, rgba(216, 154, 78, .12), transparent 72%),
+    var(--surface);
+}
+:root[data-theme="dark"] .kpi.kpi-amber { background: #2E2417; border-color: var(--amber-line); }
+:root[data-theme="dark"] .kpi.kpi-good { background: #1D2A22; border-color: var(--green-line); }
+:root[data-theme="dark"] .kpi-meter { background: rgba(234, 200, 154, .14); }
+:root[data-theme="dark"] .stale-banner { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
+:root[data-theme="dark"] .notice { background: #3A2C14; border-color: var(--amber-line); color: #F0C98A; }
+:root[data-theme="dark"] .notice-danger { background: var(--red-soft); border-color: var(--red-line); color: var(--red); }
+:root[data-theme="dark"] .notice-info { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }
+:root[data-theme="dark"] .notice-success { background: var(--green-soft); border-color: var(--green-line); color: #A9E3C2; }
+:root[data-theme="dark"] .result-error { color: var(--red); }
+:root[data-theme="dark"] .unplaced-box,
+:root[data-theme="dark"] .unplaced-box h4 { color: var(--red); }
+:root[data-theme="dark"] .unplaced-item { background: var(--surface); }
+
+/* المخطط بيفضل فاتح لأنه بيمثل لوح خشب حقيقي */
+:root[data-theme="dark"] .sheet { border-color: #4C2D17; }
+:root[data-theme="dark"] .offcut { color: #6B5B4B; }
+:root[data-theme="dark"] .sheet-panel { background: var(--surface-2); }
+
+:root[data-theme="dark"] .cut-player { background: #33281A; }
+:root[data-theme="dark"] .step-card:hover,
+:root[data-theme="dark"] .step-card:focus-visible { background: var(--surface); }
+:root[data-theme="dark"] .step-card.step-active { background: #33281A; }
+:root[data-theme="dark"] .seq-unavailable { background: #3A2C14; color: #F0C98A; }
+:root[data-theme="dark"] .seq-unavailable strong { color: #F5D8A4; }
+
+/* التبويبات والوحدات */
+:root[data-theme="dark"] .step-tabs { background: rgba(33, 26, 20, .8); }
+:root[data-theme="dark"] .step-tab.is-active { background: linear-gradient(180deg, #A06A38, #7A4B24); }
+:root[data-theme="dark"] .unit-card.is-editing { background: #33281A; }
+:root[data-theme="dark"] .unit-alert-warn { background: #3A2C14; color: #F0C98A; }
+
+/* النوافذ والخيارات */
+:root[data-theme="dark"] .po-option:hover { background: var(--surface-3); }
+:root[data-theme="dark"] .po-option:has(input:checked) { background: #33281A; }
+:root[data-theme="dark"] .zoom-dialog::backdrop { background: rgba(5, 4, 3, .72); }
+
+/* شريط الحساب الثابت */
+:root[data-theme="dark"] .calc-bar {
+  background:
+    radial-gradient(520px 180px at 100% 0%, rgba(255, 214, 140, .16), transparent 70%),
+    linear-gradient(135deg, #3A2414, #553416);
+  border-color: rgba(255, 232, 196, .12);
+}

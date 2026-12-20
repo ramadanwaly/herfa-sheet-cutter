@@ -14,19 +14,146 @@
     grooveDist: "1", grooveThick: "6", direction: "auto"
   };
 
+  const DRAFT_KEY = "herfa-cutter-draft";
+  const THEME_KEY = "herfa-theme";
+
   let PLAN = null;
   let toastTimer = null;
+  let draftTimer = null;
+  let dirty = false;      // فيه تعديلات مش محفوظة في شغلانة
+  let draftOk = true;     // آخر حفظ تلقائي للمسودة نجح
+  let draftFailed = false;
 
   // ---------------------------------------------------------------------------
   // إشعارات
   // ---------------------------------------------------------------------------
-  function showToast(msg) {
+  function showToast(msg, action) {
     const t = $("toast");
     if (!t) return;
-    t.textContent = msg;
-    t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.classList.remove("show"); t.textContent = ""; }, 3600);
+    t.textContent = "";
+    const text = document.createElement("span");
+    text.className = "toast-msg";
+    text.textContent = msg;
+    t.appendChild(text);
+    t.classList.toggle("has-action", !!action);
+    if (action) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-action";
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        clearTimeout(toastTimer);
+        t.classList.remove("show", "has-action");
+        t.textContent = "";
+        action.onClick();
+      }, { once: true });
+      t.appendChild(btn);
+    }
+    t.classList.add("show");
+    toastTimer = setTimeout(() => {
+      t.classList.remove("show", "has-action");
+      t.textContent = "";
+    }, action ? 7000 : 3600);
+  }
+
+  // ---------------------------------------------------------------------------
+  // المسودة التلقائية: أي تعديل بيتحفظ في المتصفح، ولو قفلت الصفحة تقدر تكمل
+  // ---------------------------------------------------------------------------
+  function readDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.project ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function writeDraftNow() {
+    if (!dirty) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), project: collectProject("مسودة") }));
+      draftOk = true;
+      draftFailed = false;
+    } catch (e) {
+      draftOk = false;
+      if (!draftFailed) {
+        draftFailed = true;
+        showToast("مش قادر أحفظ المسودة تلقائيًا (التخزين ممتلئ؟) — احفظ الشغلانة كملف.");
+      }
+    }
+  }
+
+  function scheduleDraftSave() {
+    dirty = true;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(writeDraftNow, 700);
+  }
+
+  function clearDraft() {
+    dirty = false;
+    draftOk = true;
+    draftFailed = false;
+    clearTimeout(draftTimer);
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    const banner = $("draftBanner");
+    if (banner) banner.hidden = true;
+  }
+
+  function renderDraftBanner() {
+    const banner = $("draftBanner");
+    if (!banner) return;
+    const draft = readDraft();
+    if (!draft) { banner.hidden = true; return; }
+    let when = "";
+    try {
+      when = new Date(draft.savedAt).toLocaleString("ar-EG", {
+        hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"
+      });
+    } catch (e) {}
+    const rows = Array.isArray(draft.project.rows) ? draft.project.rows.length : 0;
+    const units = Array.isArray(draft.project.units) ? draft.project.units.length : 0;
+    banner.innerHTML = '<span class="draft-text"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>'
+      + "<span>فيه شغل مش محفوظ من آخر مرة" + (when ? " (" + U.esc(when) + ")" : "")
+      + " · " + rows + " قطعة" + (units ? " · " + units + " وحدة" : "") + ".</span></span>"
+      + '<span class="draft-actions">'
+      + '<button type="button" class="btn btn-primary btn-sm" data-action="restore-draft">استكمال الشغل</button>'
+      + '<button type="button" class="btn btn-quiet btn-sm" data-action="discard-draft">ابدأ من جديد</button>'
+      + "</span>";
+    banner.hidden = false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // الوضع الليلي
+  // ---------------------------------------------------------------------------
+  function currentTheme() {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  }
+
+  function applyTheme(theme, persist) {
+    if (theme === "dark") document.documentElement.dataset.theme = "dark";
+    else delete document.documentElement.dataset.theme;
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    }
+    const dark = theme === "dark";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#16120E" : "#F3EDE2");
+    const btn = $("themeToggle");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", dark ? "true" : "false");
+    btn.setAttribute("aria-label", dark ? "الوضع النهاري" : "الوضع الليلي");
+    btn.title = dark ? "الوضع النهاري" : "الوضع الليلي";
+    const use = btn.querySelector("use");
+    if (use) use.setAttribute("href", dark ? "#i-sun" : "#i-moon");
+  }
+
+  function initTheme() {
+    const btn = $("themeToggle");
+    applyTheme(currentTheme(), false);
+    if (btn) btn.addEventListener("click", () => {
+      const next = currentTheme() === "dark" ? "light" : "dark";
+      applyTheme(next, true);
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -135,7 +262,20 @@
     PLAN = null;
     ME.hidePieceActions();
     clearStaleUi();
+    const last = $("calcLast");
+    if (last) last.hidden = true;
     $("resultContent").innerHTML = '<div class="result-error">' + html + "</div>";
+  }
+
+  function updateCalcLast() {
+    const el = $("calcLast");
+    if (!el) return;
+    if (!PLAN) { el.hidden = true; return; }
+    const sheets = PLAN.groups.reduce((n, g) => n + g.sheets.length, 0);
+    const pieces = PLAN.rows.reduce((n, r) => n + (r.n || 0), 0);
+    const sheetsWord = sheets === 1 ? "لوح واحد" : sheets === 2 ? "لوحين" : (sheets <= 10 ? sheets + " ألواح" : sheets + " لوح");
+    el.hidden = false;
+    el.textContent = "آخر حساب: " + sheetsWord + " · " + pieces + " قطعة";
   }
 
   function scrollToResult() {
@@ -209,6 +349,7 @@
     });
     if (UnitsUI) UnitsUI.updateTabBadges();
     R.renderPlan(PLAN);
+    updateCalcLast();
     clearStaleUi();
     if (opts.scroll) scrollToResult();
   }
@@ -276,7 +417,7 @@
       else $("resultContent").innerHTML = "";
       clearStaleUi();
       if (PLAN && !isCurrent()) markStale();
-      alert("مش قادر أفتح الشغلانة، رجعت للي كان معروض قبلها. السبب: " + (err && err.message ? err.message : err));
+      showToast("مش قادر أفتح الشغلانة، رجعت للي كان معروض قبلها. السبب: " + (err && err.message ? err.message : err));
       return false;
     }
   }
@@ -310,14 +451,15 @@
     const name = (prompt("اسم الشغلانة:") || "").trim();
     if (!name) return;
     const res = Store.putProject(name, collectProject(name));
-    if (res.ok) showToast("اتحفظت «" + name + "» في المتصفح ✅");
-    else if (!res.cancelled && res.error) alert(res.error);
+    if (res.ok) { clearDraft(); showToast("اتحفظت «" + name + "» في المتصفح ✅"); }
+    else if (!res.cancelled && res.error) showToast(res.error);
   }
 
   function saveProjectFile() {
     const name = (prompt("اسم الشغلانة:", "شغلانة") || "").trim();
     if (!name) return;
     Store.downloadJSON(collectProject(name), name);
+    clearDraft();
     showToast("اتنزّل ملف «" + name + ".json» ✅");
   }
 
@@ -329,26 +471,28 @@
     reader.onload = function () {
       let parsed;
       try { parsed = JSON.parse(reader.result); }
-      catch (e) { alert("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
+      catch (e) { showToast("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
       const { project, error } = V.validateProject(parsed);
-      if (error) { alert("مش هفتح الملف: " + error + "\nالبيانات الحالية زي ما هي."); return; }
+      if (error) { showToast("مش هفتح الملف: " + error); return; }
       if (applyProject(project)) {
+        clearDraft();
         showToast("اتفتحت «" + project.name + "» ✅");
         clearStaleUi();
       }
     };
-    reader.onerror = function () { alert("مش قادر أقرأ الملف."); };
+    reader.onerror = function () { showToast("مش قادر أقرأ الملف."); };
     reader.readAsText(file);
   }
 
   function loadProject() {
     const name = $("projectList").value;
-    if (!name) { alert("اختار شغلانة محفوظة الأول."); return; }
+    if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
     const p = Store.getProject(name);
-    if (!p) { alert("الشغلانة مش موجودة."); return; }
+    if (!p) { showToast("الشغلانة مش موجودة."); return; }
     const { project, error } = V.validateProject(p);
-    if (error) { alert("الشغلانة المحفوظة تالفة: " + error); return; }
+    if (error) { showToast("الشغلانة المحفوظة تالفة: " + error); return; }
     if (applyProject(project)) {
+      clearDraft();
       showToast("اتفتحت «" + project.name + "» ✅");
       clearStaleUi();
     }
@@ -356,11 +500,19 @@
 
   function deleteProject() {
     const name = $("projectList").value;
-    if (!name) { alert("اختار شغلانة محفوظة الأول."); return; }
+    if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
     if (!confirm("أمسح «" + name + "»؟")) return;
+    const backup = Store.getProject(name);
     const res = Store.removeProject(name);
-    if (!res.ok) { alert(res.error); return; }
-    showToast("اتمسحت «" + name + "».");
+    if (!res.ok) { showToast(res.error); return; }
+    showToast("اتمسحت «" + name + "».", {
+      label: "تراجع",
+      onClick: () => {
+        if (!backup) return;
+        const back = Store.putProject(name, backup);
+        showToast(back.ok ? "رجعت «" + name + "» ✅" : (back.error || "مش قادر أرجعها."));
+      }
+    });
   }
 
   function setSheetSize(length, width) {
@@ -383,6 +535,7 @@
     const imp = $("importBox"); if (imp) imp.hidden = true;
     const exp = $("exportBox"); if (exp) exp.hidden = true;
     clearStaleUi();
+    clearDraft();
     calc({ scroll: false });
     showToast("شغلانة جديدة جاهزة — عدّل القطع واضغط «احسب التقطيع».");
   }
@@ -395,6 +548,7 @@
       const target = e.target;
       if (!target || !target.closest) return;
       if (target.closest(".topbar")) return;
+      scheduleDraftSave();
       UI.captureMaterialSettings();
       if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
       if (!PLAN) return;
@@ -457,6 +611,7 @@
     bindPrintOptionsDialog();
 
     document.addEventListener("click", e => {
+      document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
       const preset = e.target.closest("[data-preset]");
       if (preset) {
         const [l, w] = preset.dataset.preset.split(",");
@@ -465,9 +620,20 @@
       }
       const actionEl = e.target.closest("[data-action]");
       if (!actionEl) return;
+      const openMenu = actionEl.closest(".proj-menu");
+      if (openMenu) openMenu.open = false;
       const action = actionEl.dataset.action;
       switch (action) {
         case "save-local": saveProject(); break;
+        case "restore-draft": {
+          const draft = readDraft();
+          if (!draft) { renderDraftBanner(); break; }
+          const { project, error } = V.validateProject(draft.project);
+          if (error) showToast("المسودة مش صالحة للفتح: " + error);
+          else if (applyProject(project)) { clearDraft(); showToast("اترجعت المسودة ✅"); }
+          break;
+        }
+        case "discard-draft": clearDraft(); showToast("اتمسحت المسودة — بدأنا من جديد."); break;
         case "load-project": loadProject(); break;
         case "delete-project": deleteProject(); break;
         case "save-file": saveProjectFile(); break;
@@ -479,7 +645,7 @@
         case "copy-export": IO.copyExport(); break;
         case "do-import": IO.doImport(); break;
         case "print-plan":
-          if (!PLAN) { alert("احسب التقطيع الأول عشان نجهّز الخطة للطباعة."); break; }
+          if (!PLAN) { showToast("احسب التقطيع الأول عشان نجهّز الخطة للطباعة."); break; }
           if (!isCurrent()) {
             showToast("المدخلات اتغيرت من آخر حساب — اضغط «احسب التقطيع» الأول قبل الطباعة.");
             $("calcBtn").focus({ preventScroll: false });
@@ -499,12 +665,31 @@
 
     const fileInput = $("projectFile");
     if (fileInput) fileInput.addEventListener("change", () => openProjectFile(fileInput));
+
+    // Ctrl/Cmd+Enter = احسب التقطيع من أي مكان
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (document.querySelector("dialog[open]")) return;
+        e.preventDefault();
+        calc({ scroll: true });
+      }
+    });
+
+    // كتابة المسودة قبل قفل الصفحة مباشرة، وتحذير لو التخزين مش متاح
+    window.addEventListener("pagehide", () => { if (dirty) writeDraftNow(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && dirty) writeDraftNow();
+    });
+    window.addEventListener("beforeunload", e => {
+      if (dirty && !draftOk) { e.preventDefault(); e.returnValue = ""; }
+    });
   }
 
   // ---------------------------------------------------------------------------
   // التهيئة
   // ---------------------------------------------------------------------------
   function init() {
+    initTheme();
     UI.init();
     R.init();
     ME.init({
@@ -513,17 +698,19 @@
       render: () => R.renderPlan(PLAN),
       toast: showToast
     });
-    IO.init({ toast: showToast, rowsReplaced: () => { if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
+    IO.init({ toast: showToast, rowsReplaced: () => { scheduleDraftSave(); if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
     Store.init({ toast: showToast });
     if (UnitsUI) {
       UnitsUI.init({
         toast: showToast,
         getSettingsRaw: () => UI.readSettingsRaw(),
         onUnitsChanged: opts => {
+          scheduleDraftSave();
           if (opts && opts.recalc) calc({ scroll: false });
           else if (PLAN) markStale();
         },
         onWorkshopChanged: () => {
+          scheduleDraftSave();
           if (PLAN) {
             refreshPlanMetadata();
             R.renderPlan(PLAN);
@@ -549,6 +736,7 @@
     });
     bindInputWatch();
     bindActions();
+    renderDraftBanner();
     calc();
   }
 

@@ -2,6 +2,8 @@
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
+html { scroll-padding-bottom: 110px; }
+
 .topbar {
   width: 100%;
   max-width: 1320px;
@@ -27,6 +29,9 @@
 .brand-text h1 { font-size: clamp(21px, 2.4vw, 28px); font-weight: 800; color: var(--wood-deep); }
 .brand-text .sub { margin-top: 1px; color: var(--ink-3); font-size: 13px; }
 
+.topbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.theme-toggle { flex: none; min-width: 38px; }
+
 .project-bar {
   display: flex;
   align-items: center;
@@ -40,6 +45,65 @@
   backdrop-filter: blur(6px);
 }
 .project-pick { display: flex; align-items: center; gap: 2px; min-width: 0; }
+
+/* قائمة خيارات الملفات */
+.proj-menu { position: relative; }
+.proj-menu > summary { list-style: none; cursor: pointer; }
+.proj-menu > summary::-webkit-details-marker { display: none; }
+.proj-menu[open] > summary { background: rgba(110, 67, 35, .09); color: var(--wood-deep); }
+.proj-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 120;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+.proj-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.proj-menu-list button:hover { background: var(--surface-2); color: var(--wood-deep); }
+.proj-menu-list button.danger { color: var(--red); }
+.proj-menu-list button.danger:hover { background: var(--red-soft); }
+
+/* بانر استكمال المسودة */
+.draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #FFF7E6;
+  border: 1px solid var(--amber-line);
+  color: #6F4A0D;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+.draft-text { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .project-pick select {
   min-height: 38px;
   padding: 5px 10px 5px 30px;
@@ -85,6 +149,9 @@
 .card-pad-sm { padding: 14px 16px; }
 
 .calc-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -103,6 +170,7 @@
 .calc-note { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 280px; }
 .calc-note strong { font-size: 17px; font-weight: 800; color: #FFE9C6; }
 .calc-note span { font-size: 13.5px; color: rgba(255, 244, 228, .82); line-height: 1.6; }
+.calc-last { font-weight: 700; color: #FFE9C6 !important; }
 .calc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .result-section {
@@ -132,7 +200,8 @@
   .topbar { padding: 16px 18px 8px; }
   .page { padding: 12px 18px 60px; }
   .site-foot { padding: 0 18px 22px; }
-  .project-bar { width: 100%; justify-content: flex-start; }
+  .topbar-actions { width: 100%; }
+  .project-bar { flex: 1 1 auto; justify-content: flex-start; }
   .brand { flex: 1 1 auto; }
 }
 
@@ -152,10 +221,12 @@
   .section-sub { font-size: 13.5px; }
   .heading-tools { width: 100%; }
   .heading-tools .btn { flex: 0 1 auto; }
-  .calc-bar { padding: 14px; border-radius: var(--radius); }
+  .calc-bar { padding: 10px; border-radius: var(--radius); bottom: 8px; }
+  .calc-note { display: none; }
   .calc-actions { width: 100%; }
   .calc-actions .btn-calc { flex: 1 1 100%; }
-  .calc-actions .btn-bar-outline { flex: 1 1 40%; font-size: 13.5px; padding-inline: 8px; }
+  /* أزرار الطباعة متكررة في قسم النتيجة — بنسيب الشريط الثابت للزر الأساسي بس */
+  .calc-actions .btn-bar-outline { display: none; }
   .result-section { margin-top: 28px; }
 }
 

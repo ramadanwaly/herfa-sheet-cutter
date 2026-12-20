@@ -39,8 +39,8 @@
 
   function exportExcel() {
     const { rows, errors } = UI.readRows();
-    if (errors.length) { alert(errors.join("\n")); return; }
-    if (!rows.length) { alert("اكتب قطعة واحدة على الأقل."); return; }
+    if (errors.length) { if (ctx.toast) ctx.toast(errors[0]); return; }
+    if (!rows.length) { if (ctx.toast) ctx.toast("اكتب قطعة واحدة على الأقل."); return; }
     const { tsv, csv } = buildExport(rows);
     const box = $("exportBox"), text = $("exportText");
     text.value = tsv;

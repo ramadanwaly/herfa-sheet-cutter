@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F3EDE2">
   <title>حاسبة تقطيع الألواح — حرفة</title>
+  <script>
+    // تحديد الوضع الليلي قبل أول رسم عشان مفيش وميض
+    (function () {
+      try {
+        var t = localStorage.getItem("herfa-theme");
+        if (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) t = "dark";
+        if (t === "dark") document.documentElement.dataset.theme = "dark";
+      } catch (e) {}
+    })();
+  </script>
 <style>
 /* ===== css/base.css ===== */
 /* base.css: المتغيرات، إعادة الضبط، الخطوط، الأزرار، الحقول، العناصر العامة */
@@ -17,7 +27,7 @@
   --surface-3: #F1E9DB;
   --ink: #2A2018;
   --ink-2: #5F4E3E;
-  --ink-3: #8B7965;
+  --ink-3: #75634E; /* تباين 4.9:1 على الخلفية — WCAG AA */
   --line: #E4D8C6;
   --line-strong: #CDBBA0;
   --wood: #6E4323;
@@ -156,7 +166,7 @@ select {
   background-size: 16px;
   cursor: pointer;
 }
-input::placeholder, textarea::placeholder { color: #A3927F; font-weight: 400; }
+input::placeholder, textarea::placeholder { color: #857260; font-weight: 400; }
 input:hover, textarea:hover, select:hover { border-color: var(--line-strong); }
 input:focus, textarea:focus, select:focus {
   outline: none;
@@ -308,18 +318,114 @@ label small { font-weight: 500; }
   font-weight: 600;
   text-align: center;
   transition: opacity .2s ease, transform .2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.has-action {
+  pointer-events: auto;
+  border-radius: 14px;
+  padding: 8px 10px 8px 16px;
+  text-align: right;
+}
+.toast-action {
+  flex: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 13px;
+  background: rgba(255, 255, 255, .14);
+  color: #FFE9C6;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.toast-action:hover { background: rgba(255, 255, 255, .24); }
+.toast-action:focus-visible { outline: 2px solid #FFE9C6; outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ============================ الوضع الليلي ============================ */
+/* الألوان الداكنة تخص واجهة البرنامج فقط؛ مخطط الألواح والطباعة بيفضلوا فاتحين
+   لأنهم بيمثلوا الخشب الحقيقي والورق. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16120E;
+  --bg-glow: #1E1812;
+  --surface: #211A14;
+  --surface-2: #292119;
+  --surface-3: #32281E;
+  --ink: #F1E8DB;
+  --ink-2: #CDBDA8;
+  --ink-3: #A8977F;
+  --line: #3B3125;
+  --line-strong: #55462F;
+  --wood-deep: #EAC89A;
+  --wood-soft: #B97F4C;
+  --amber: #D89A4E;
+  --amber-strong: #E3AC63;
+  --amber-soft: #3A2B15;
+  --amber-line: #6B522A;
+  --green: #7FC9A0;
+  --green-soft: #1D3227;
+  --green-line: #355C46;
+  --red: #E99A8A;
+  --red-soft: #38201B;
+  --red-line: #5E332B;
+  --edge-band: #E09A2E;
+  --groove: #C9A87C;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px -16px rgba(0, 0, 0, .7);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 18px 42px -28px rgba(0, 0, 0, .8);
+  --shadow-lg: 0 24px 70px -28px rgba(0, 0, 0, .9);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background-color: #2A221A;
+  color: var(--ink);
+}
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E3AC63' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] input:hover,
+:root[data-theme="dark"] textarea:hover,
+:root[data-theme="dark"] select:hover { border-color: var(--line-strong); }
+:root[data-theme="dark"] input:focus,
+:root[data-theme="dark"] textarea:focus,
+:root[data-theme="dark"] select:focus {
+  background-color: #2E261D;
+  border-color: var(--amber);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: #A3927F; }
+:root[data-theme="dark"] input[readonly] { background: var(--surface-2); color: var(--ink-2); }
+
+:root[data-theme="dark"] .btn:hover { background: #8A5A2F; }
+:root[data-theme="dark"] .btn-primary:hover { background: linear-gradient(180deg, #754624, #4E2E16); }
+/* زر الحساب خلفيته فاتحة دايمًا، فالنص لازم يفضل غامق في الوضع الليلي */
+:root[data-theme="dark"] .btn-calc { color: #3A2412; }
+:root[data-theme="dark"] .btn-quiet:hover { background: rgba(234, 200, 154, .1); }
+:root[data-theme="dark"] .btn-outline { background: var(--surface); }
+:root[data-theme="dark"] .btn-outline:hover { background: var(--amber-soft); }
+
+:root[data-theme="dark"] a { color: #E0A96B; }
+:root[data-theme="dark"] .toast { background: #0E0B08; color: #F2E9DC; border-color: #3B3125; }
+:root[data-theme="dark"] ::selection { background: rgba(216, 154, 78, .35); }
 </style>
 <style>
 /* ===== css/layout.css ===== */
 /* layout.css: الهيكل العام، الهيدر، مسار الخطوات، الاستجابة للمقاسات */
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+html { scroll-padding-bottom: 110px; }
 
 .topbar {
   width: 100%;
@@ -346,6 +452,9 @@ label small { font-weight: 500; }
 .brand-text h1 { font-size: clamp(21px, 2.4vw, 28px); font-weight: 800; color: var(--wood-deep); }
 .brand-text .sub { margin-top: 1px; color: var(--ink-3); font-size: 13px; }
 
+.topbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.theme-toggle { flex: none; min-width: 38px; }
+
 .project-bar {
   display: flex;
   align-items: center;
@@ -359,6 +468,65 @@ label small { font-weight: 500; }
   backdrop-filter: blur(6px);
 }
 .project-pick { display: flex; align-items: center; gap: 2px; min-width: 0; }
+
+/* قائمة خيارات الملفات */
+.proj-menu { position: relative; }
+.proj-menu > summary { list-style: none; cursor: pointer; }
+.proj-menu > summary::-webkit-details-marker { display: none; }
+.proj-menu[open] > summary { background: rgba(110, 67, 35, .09); color: var(--wood-deep); }
+.proj-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 120;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+.proj-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.proj-menu-list button:hover { background: var(--surface-2); color: var(--wood-deep); }
+.proj-menu-list button.danger { color: var(--red); }
+.proj-menu-list button.danger:hover { background: var(--red-soft); }
+
+/* بانر استكمال المسودة */
+.draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #FFF7E6;
+  border: 1px solid var(--amber-line);
+  color: #6F4A0D;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+.draft-text { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .project-pick select {
   min-height: 38px;
   padding: 5px 10px 5px 30px;
@@ -404,6 +572,9 @@ label small { font-weight: 500; }
 .card-pad-sm { padding: 14px 16px; }
 
 .calc-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -422,6 +593,7 @@ label small { font-weight: 500; }
 .calc-note { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 280px; }
 .calc-note strong { font-size: 17px; font-weight: 800; color: #FFE9C6; }
 .calc-note span { font-size: 13.5px; color: rgba(255, 244, 228, .82); line-height: 1.6; }
+.calc-last { font-weight: 700; color: #FFE9C6 !important; }
 .calc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .result-section {
@@ -451,7 +623,8 @@ label small { font-weight: 500; }
   .topbar { padding: 16px 18px 8px; }
   .page { padding: 12px 18px 60px; }
   .site-foot { padding: 0 18px 22px; }
-  .project-bar { width: 100%; justify-content: flex-start; }
+  .topbar-actions { width: 100%; }
+  .project-bar { flex: 1 1 auto; justify-content: flex-start; }
   .brand { flex: 1 1 auto; }
 }
 
@@ -471,10 +644,12 @@ label small { font-weight: 500; }
   .section-sub { font-size: 13.5px; }
   .heading-tools { width: 100%; }
   .heading-tools .btn { flex: 0 1 auto; }
-  .calc-bar { padding: 14px; border-radius: var(--radius); }
+  .calc-bar { padding: 10px; border-radius: var(--radius); bottom: 8px; }
+  .calc-note { display: none; }
   .calc-actions { width: 100%; }
   .calc-actions .btn-calc { flex: 1 1 100%; }
-  .calc-actions .btn-bar-outline { flex: 1 1 40%; font-size: 13.5px; padding-inline: 8px; }
+  /* أزرار الطباعة متكررة في قسم النتيجة — بنسيب الشريط الثابت للزر الأساسي بس */
+  .calc-actions .btn-bar-outline { display: none; }
   .result-section { margin-top: 28px; }
 }
 
@@ -1969,6 +2144,90 @@ label small { font-weight: 500; }
   .edge-meta-row { grid-template-columns: 1fr; }
   .ws-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================ الوضع الليلي — مكونات ============================ */
+:root[data-theme="dark"] .project-bar { background: rgba(33, 26, 20, .85); }
+:root[data-theme="dark"] .project-pick select:hover { background-color: var(--surface-2); }
+
+:root[data-theme="dark"] .draft-banner { background: #3A2C14; border-color: var(--amber-line); color: #F0C98A; }
+
+/* الأسطح اللي كانت بيضا */
+:root[data-theme="dark"] .edge-summary,
+:root[data-theme="dark"] .sp-side,
+:root[data-theme="dark"] .tag,
+:root[data-theme="dark"] .jump,
+:root[data-theme="dark"] .unit-type-tag,
+:root[data-theme="dark"] .data-table td,
+:root[data-theme="dark"] .kpi,
+:root[data-theme="dark"] .paste-box textarea,
+:root[data-theme="dark"] .unit-mini-scroll,
+:root[data-theme="dark"] .pcell input,
+:root[data-theme="dark"] .pcell select { background: var(--surface); }
+:root[data-theme="dark"] .edge-summary:hover { background: var(--surface-3); border-color: var(--amber); }
+
+/* الشرائح والوسوم الملونة */
+:root[data-theme="dark"] .chip-edge,
+:root[data-theme="dark"] .tag-edge,
+:root[data-theme="dark"] .pill-amber,
+:root[data-theme="dark"] .kind-length,
+:root[data-theme="dark"] .unit-tag { color: #F2C87E; background: #3A2C14; border-color: #6B522A; }
+:root[data-theme="dark"] .chip-groove,
+:root[data-theme="dark"] .tag-groove { color: #DCC5A6; background: #332A20; border-color: #57452F; }
+:root[data-theme="dark"] .chip-note,
+:root[data-theme="dark"] .tag-note { color: var(--ink-2); background: var(--surface-3); border-color: var(--line-strong); }
+:root[data-theme="dark"] .pill-green { color: #A9E3C2; background: var(--green-soft); border-color: var(--green-line); }
+:root[data-theme="dark"] .pill-red { color: #F0B2A6; background: var(--red-soft); border-color: var(--red-line); }
+:root[data-theme="dark"] .pill-wood { color: #1E1710; background: #E9C79A; border-color: #E9C79A; }
+
+/* الملخص والنتيجة */
+:root[data-theme="dark"] .summary-card {
+  background:
+    radial-gradient(640px 240px at 100% 0%, rgba(216, 154, 78, .12), transparent 72%),
+    var(--surface);
+}
+:root[data-theme="dark"] .kpi.kpi-amber { background: #2E2417; border-color: var(--amber-line); }
+:root[data-theme="dark"] .kpi.kpi-good { background: #1D2A22; border-color: var(--green-line); }
+:root[data-theme="dark"] .kpi-meter { background: rgba(234, 200, 154, .14); }
+:root[data-theme="dark"] .stale-banner { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
+:root[data-theme="dark"] .notice { background: #3A2C14; border-color: var(--amber-line); color: #F0C98A; }
+:root[data-theme="dark"] .notice-danger { background: var(--red-soft); border-color: var(--red-line); color: var(--red); }
+:root[data-theme="dark"] .notice-info { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }
+:root[data-theme="dark"] .notice-success { background: var(--green-soft); border-color: var(--green-line); color: #A9E3C2; }
+:root[data-theme="dark"] .result-error { color: var(--red); }
+:root[data-theme="dark"] .unplaced-box,
+:root[data-theme="dark"] .unplaced-box h4 { color: var(--red); }
+:root[data-theme="dark"] .unplaced-item { background: var(--surface); }
+
+/* المخطط بيفضل فاتح لأنه بيمثل لوح خشب حقيقي */
+:root[data-theme="dark"] .sheet { border-color: #4C2D17; }
+:root[data-theme="dark"] .offcut { color: #6B5B4B; }
+:root[data-theme="dark"] .sheet-panel { background: var(--surface-2); }
+
+:root[data-theme="dark"] .cut-player { background: #33281A; }
+:root[data-theme="dark"] .step-card:hover,
+:root[data-theme="dark"] .step-card:focus-visible { background: var(--surface); }
+:root[data-theme="dark"] .step-card.step-active { background: #33281A; }
+:root[data-theme="dark"] .seq-unavailable { background: #3A2C14; color: #F0C98A; }
+:root[data-theme="dark"] .seq-unavailable strong { color: #F5D8A4; }
+
+/* التبويبات والوحدات */
+:root[data-theme="dark"] .step-tabs { background: rgba(33, 26, 20, .8); }
+:root[data-theme="dark"] .step-tab.is-active { background: linear-gradient(180deg, #A06A38, #7A4B24); }
+:root[data-theme="dark"] .unit-card.is-editing { background: #33281A; }
+:root[data-theme="dark"] .unit-alert-warn { background: #3A2C14; color: #F0C98A; }
+
+/* النوافذ والخيارات */
+:root[data-theme="dark"] .po-option:hover { background: var(--surface-3); }
+:root[data-theme="dark"] .po-option:has(input:checked) { background: #33281A; }
+:root[data-theme="dark"] .zoom-dialog::backdrop { background: rgba(5, 4, 3, .72); }
+
+/* شريط الحساب الثابت */
+:root[data-theme="dark"] .calc-bar {
+  background:
+    radial-gradient(520px 180px at 100% 0%, rgba(255, 214, 140, .16), transparent 70%),
+    linear-gradient(135deg, #3A2414, #553416);
+  border-color: rgba(255, 232, 196, .12);
+}
 </style>
 <style>
 /* ===== css/print.css ===== */
@@ -2458,6 +2717,9 @@ label small { font-weight: 500; }
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M8 4v6M4 17h16M16 14v6M4 12h16M12 9v6"/></symbol>
     <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
   </svg>
 
   <div class="app" id="app">
@@ -2477,30 +2739,36 @@ label small { font-weight: 500; }
         </div>
       </div>
 
-      <nav class="project-bar" aria-label="إدارة الشغلانات">
-        <button type="button" class="btn btn-quiet btn-sm" data-action="save-local" title="حفظ الشغلانة في متصفحك">
-          <svg class="icon"><use href="#i-save"/></svg><span>حفظ في المتصفح</span>
-        </button>
-        <div class="project-pick">
-          <select id="projectList" aria-label="الشغلانات المحفوظة"><option value="">— شغلانات محفوظة —</option></select>
-          <button type="button" class="btn btn-quiet btn-sm" data-action="load-project">فتح</button>
-          <button type="button" class="btn btn-icon btn-quiet btn-sm danger" data-action="delete-project" title="حذف الشغلانة المحفوظة" aria-label="حذف الشغلانة المحفوظة">
-            <svg class="icon"><use href="#i-trash"/></svg>
+      <div class="topbar-actions">
+        <nav class="project-bar" aria-label="إدارة الشغلانات">
+          <div class="project-pick">
+            <select id="projectList" aria-label="الشغلانات المحفوظة"><option value="">— شغلانات محفوظة —</option></select>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="load-project">فتح</button>
+          </div>
+          <button type="button" class="btn btn-quiet btn-sm" data-action="save-local" title="حفظ الشغلانة في متصفحك">
+            <svg class="icon"><use href="#i-save"/></svg><span>حفظ</span>
           </button>
-        </div>
-        <span class="bar-sep" aria-hidden="true"></span>
-        <button type="button" class="btn btn-quiet btn-sm" data-action="save-file" title="تنزيل الشغلانة كملف JSON">
-          <svg class="icon"><use href="#i-file"/></svg><span>حفظ ملف</span>
+          <details class="proj-menu" id="projMenu">
+            <summary class="btn btn-quiet btn-sm btn-icon" title="خيارات الملفات" aria-label="خيارات الملفات">
+              <svg class="icon"><use href="#i-more"/></svg>
+            </summary>
+            <div class="proj-menu-list">
+              <button type="button" data-action="save-file"><svg class="icon"><use href="#i-file"/></svg>حفظ كملف JSON</button>
+              <button type="button" data-action="open-file"><svg class="icon"><use href="#i-folder"/></svg>فتح من ملف</button>
+              <button type="button" data-action="delete-project" class="danger"><svg class="icon"><use href="#i-trash"/></svg>حذف الشغلانة المحفوظة</button>
+            </div>
+          </details>
+          <input id="projectFile" type="file" accept=".json,application/json" hidden>
+        </nav>
+        <button type="button" class="btn btn-icon btn-quiet btn-sm theme-toggle" id="themeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
+          <svg class="icon"><use href="#i-moon"/></svg>
         </button>
-        <button type="button" class="btn btn-quiet btn-sm" data-action="open-file" title="فتح شغلانة من ملف JSON">
-          <svg class="icon"><use href="#i-folder"/></svg><span>فتح ملف</span>
-        </button>
-        <input id="projectFile" type="file" accept=".json,application/json" hidden>
-      </nav>
+      </div>
     </header>
 
     <main class="page">
       <section class="input-flow" aria-label="المدخلات">
+        <div id="draftBanner" class="draft-banner" hidden></div>
         <!-- الخطوة 1: الوحدات والقطع المطلوبة -->
         <div class="section-heading">
           <div>
@@ -2848,6 +3116,7 @@ label small { font-weight: 500; }
           <div class="calc-note">
             <strong>جاهز تحسب؟</strong>
             <span>هنوزّع القطع على أقل عدد ألواح، ونجهّز المخطط وقوائم القص وتسلسل التنفيذ.</span>
+            <span class="calc-last" id="calcLast" hidden></span>
           </div>
           <div class="calc-actions">
             <button type="button" class="btn btn-calc btn-lg" id="calcBtn">
@@ -7299,11 +7568,23 @@ label small { font-weight: 500; }
       if (row && e.target.matches(".edge-type")) updateEdgeSummary(row);
     });
 
+    // Enter بينقل للحقل اللي بعده في نفس الصف، ومن آخر حقل بيفتح صف جديد
     body.addEventListener("keydown", e => {
-      if (e.key !== "Enter" || !e.target.matches(".mat")) return;
+      if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const cells = [".name", ".len", ".wid", ".qty", ".mat"];
+      const idx = cells.findIndex(sel => e.target.matches(sel));
+      if (idx === -1) return;
       e.preventDefault();
-      const row = addRow();
-      row.querySelector(".name").focus();
+      const row = e.target.closest(".piece-row");
+      const next = row && cells[idx + 1] ? row.querySelector(cells[idx + 1]) : null;
+      if (next) {
+        next.focus();
+        if (next.select) next.select();
+      } else {
+        const fresh = addRow();
+        fresh.querySelector(".name").focus();
+        fresh.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
     });
 
     // إعدادات الخامة: تحديث الـ placeholders عند تغيير الإعداد العام
@@ -7366,8 +7647,8 @@ label small { font-weight: 500; }
 
   function exportExcel() {
     const { rows, errors } = UI.readRows();
-    if (errors.length) { alert(errors.join("\n")); return; }
-    if (!rows.length) { alert("اكتب قطعة واحدة على الأقل."); return; }
+    if (errors.length) { if (ctx.toast) ctx.toast(errors[0]); return; }
+    if (!rows.length) { if (ctx.toast) ctx.toast("اكتب قطعة واحدة على الأقل."); return; }
     const { tsv, csv } = buildExport(rows);
     const box = $("exportBox"), text = $("exportText");
     text.value = tsv;
@@ -7716,8 +7997,8 @@ label small { font-weight: 500; }
     const isUnits = tab === "units";
     const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
     const uPanel = $("unitsTabPanel"), pPanel = $("piecesTabPanel");
-    if (uBtn) { uBtn.classList.toggle("is-active", isUnits); uBtn.setAttribute("aria-selected", isUnits ? "true" : "false"); }
-    if (pBtn) { pBtn.classList.toggle("is-active", !isUnits); pBtn.setAttribute("aria-selected", !isUnits ? "true" : "false"); }
+    if (uBtn) { uBtn.classList.toggle("is-active", isUnits); uBtn.setAttribute("aria-selected", isUnits ? "true" : "false"); uBtn.tabIndex = isUnits ? 0 : -1; }
+    if (pBtn) { pBtn.classList.toggle("is-active", !isUnits); pBtn.setAttribute("aria-selected", !isUnits ? "true" : "false"); pBtn.tabIndex = isUnits ? -1 : 0; }
     if (uPanel) uPanel.hidden = !isUnits;
     if (pPanel) pPanel.hidden = isUnits;
   }
@@ -8034,7 +8315,8 @@ label small { font-weight: 500; }
     const gs = readGlobalSettingsSafe();
     const v = UE.validateUnit(draft, WORKSHOP, gs);
     if (!v.ok) {
-      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      renderUnitPreview();
+      if (ctx.toast) ctx.toast("راجع مقاسات الوحدة — الأخطاء ظاهرة تحت المعاينة.");
       return;
     }
     if (root.Herfa.print && root.Herfa.print.printUnit) {
@@ -8180,7 +8462,8 @@ label small { font-weight: 500; }
     const gs = readGlobalSettingsSafe();
     const v = UE.validateUnit(draft, WORKSHOP, gs);
     if (!v.ok) {
-      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      renderUnitPreview();
+      if (ctx.toast) ctx.toast("راجع مقاسات الوحدة — الأخطاء ظاهرة تحت المعاينة.");
       return;
     }
 
@@ -8360,6 +8643,24 @@ label small { font-weight: 500; }
     const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
     if (uBtn) uBtn.addEventListener("click", () => switchTab("units"));
     if (pBtn) pBtn.addEventListener("click", () => switchTab("pieces"));
+    // تنقل بالكيبورد جوه التبويبات (RTL: شمال = التالي)
+    const tablist = document.querySelector(".step-tabs");
+    if (tablist) {
+      tablist.addEventListener("keydown", e => {
+        const tabs = [uBtn, pBtn].filter(Boolean);
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        let next = null;
+        if (e.key === "ArrowLeft") next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === "ArrowRight") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === "Home") next = tabs[0];
+        else if (e.key === "End") next = tabs[tabs.length - 1];
+        if (!next) return;
+        e.preventDefault();
+        next.focus();
+        switchTab(next === uBtn ? "units" : "pieces");
+      });
+    }
 
     // تصنيفات الوحدات
     document.querySelectorAll("[data-unit-cat]").forEach(btn => {
@@ -10622,19 +10923,146 @@ label small { font-weight: 500; }
     grooveDist: "1", grooveThick: "6", direction: "auto"
   };
 
+  const DRAFT_KEY = "herfa-cutter-draft";
+  const THEME_KEY = "herfa-theme";
+
   let PLAN = null;
   let toastTimer = null;
+  let draftTimer = null;
+  let dirty = false;      // فيه تعديلات مش محفوظة في شغلانة
+  let draftOk = true;     // آخر حفظ تلقائي للمسودة نجح
+  let draftFailed = false;
 
   // ---------------------------------------------------------------------------
   // إشعارات
   // ---------------------------------------------------------------------------
-  function showToast(msg) {
+  function showToast(msg, action) {
     const t = $("toast");
     if (!t) return;
-    t.textContent = msg;
-    t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.classList.remove("show"); t.textContent = ""; }, 3600);
+    t.textContent = "";
+    const text = document.createElement("span");
+    text.className = "toast-msg";
+    text.textContent = msg;
+    t.appendChild(text);
+    t.classList.toggle("has-action", !!action);
+    if (action) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-action";
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        clearTimeout(toastTimer);
+        t.classList.remove("show", "has-action");
+        t.textContent = "";
+        action.onClick();
+      }, { once: true });
+      t.appendChild(btn);
+    }
+    t.classList.add("show");
+    toastTimer = setTimeout(() => {
+      t.classList.remove("show", "has-action");
+      t.textContent = "";
+    }, action ? 7000 : 3600);
+  }
+
+  // ---------------------------------------------------------------------------
+  // المسودة التلقائية: أي تعديل بيتحفظ في المتصفح، ولو قفلت الصفحة تقدر تكمل
+  // ---------------------------------------------------------------------------
+  function readDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.project ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function writeDraftNow() {
+    if (!dirty) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), project: collectProject("مسودة") }));
+      draftOk = true;
+      draftFailed = false;
+    } catch (e) {
+      draftOk = false;
+      if (!draftFailed) {
+        draftFailed = true;
+        showToast("مش قادر أحفظ المسودة تلقائيًا (التخزين ممتلئ؟) — احفظ الشغلانة كملف.");
+      }
+    }
+  }
+
+  function scheduleDraftSave() {
+    dirty = true;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(writeDraftNow, 700);
+  }
+
+  function clearDraft() {
+    dirty = false;
+    draftOk = true;
+    draftFailed = false;
+    clearTimeout(draftTimer);
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    const banner = $("draftBanner");
+    if (banner) banner.hidden = true;
+  }
+
+  function renderDraftBanner() {
+    const banner = $("draftBanner");
+    if (!banner) return;
+    const draft = readDraft();
+    if (!draft) { banner.hidden = true; return; }
+    let when = "";
+    try {
+      when = new Date(draft.savedAt).toLocaleString("ar-EG", {
+        hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"
+      });
+    } catch (e) {}
+    const rows = Array.isArray(draft.project.rows) ? draft.project.rows.length : 0;
+    const units = Array.isArray(draft.project.units) ? draft.project.units.length : 0;
+    banner.innerHTML = '<span class="draft-text"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>'
+      + "<span>فيه شغل مش محفوظ من آخر مرة" + (when ? " (" + U.esc(when) + ")" : "")
+      + " · " + rows + " قطعة" + (units ? " · " + units + " وحدة" : "") + ".</span></span>"
+      + '<span class="draft-actions">'
+      + '<button type="button" class="btn btn-primary btn-sm" data-action="restore-draft">استكمال الشغل</button>'
+      + '<button type="button" class="btn btn-quiet btn-sm" data-action="discard-draft">ابدأ من جديد</button>'
+      + "</span>";
+    banner.hidden = false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // الوضع الليلي
+  // ---------------------------------------------------------------------------
+  function currentTheme() {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  }
+
+  function applyTheme(theme, persist) {
+    if (theme === "dark") document.documentElement.dataset.theme = "dark";
+    else delete document.documentElement.dataset.theme;
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    }
+    const dark = theme === "dark";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#16120E" : "#F3EDE2");
+    const btn = $("themeToggle");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", dark ? "true" : "false");
+    btn.setAttribute("aria-label", dark ? "الوضع النهاري" : "الوضع الليلي");
+    btn.title = dark ? "الوضع النهاري" : "الوضع الليلي";
+    const use = btn.querySelector("use");
+    if (use) use.setAttribute("href", dark ? "#i-sun" : "#i-moon");
+  }
+
+  function initTheme() {
+    const btn = $("themeToggle");
+    applyTheme(currentTheme(), false);
+    if (btn) btn.addEventListener("click", () => {
+      const next = currentTheme() === "dark" ? "light" : "dark";
+      applyTheme(next, true);
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -10743,7 +11171,20 @@ label small { font-weight: 500; }
     PLAN = null;
     ME.hidePieceActions();
     clearStaleUi();
+    const last = $("calcLast");
+    if (last) last.hidden = true;
     $("resultContent").innerHTML = '<div class="result-error">' + html + "</div>";
+  }
+
+  function updateCalcLast() {
+    const el = $("calcLast");
+    if (!el) return;
+    if (!PLAN) { el.hidden = true; return; }
+    const sheets = PLAN.groups.reduce((n, g) => n + g.sheets.length, 0);
+    const pieces = PLAN.rows.reduce((n, r) => n + (r.n || 0), 0);
+    const sheetsWord = sheets === 1 ? "لوح واحد" : sheets === 2 ? "لوحين" : (sheets <= 10 ? sheets + " ألواح" : sheets + " لوح");
+    el.hidden = false;
+    el.textContent = "آخر حساب: " + sheetsWord + " · " + pieces + " قطعة";
   }
 
   function scrollToResult() {
@@ -10817,6 +11258,7 @@ label small { font-weight: 500; }
     });
     if (UnitsUI) UnitsUI.updateTabBadges();
     R.renderPlan(PLAN);
+    updateCalcLast();
     clearStaleUi();
     if (opts.scroll) scrollToResult();
   }
@@ -10884,7 +11326,7 @@ label small { font-weight: 500; }
       else $("resultContent").innerHTML = "";
       clearStaleUi();
       if (PLAN && !isCurrent()) markStale();
-      alert("مش قادر أفتح الشغلانة، رجعت للي كان معروض قبلها. السبب: " + (err && err.message ? err.message : err));
+      showToast("مش قادر أفتح الشغلانة، رجعت للي كان معروض قبلها. السبب: " + (err && err.message ? err.message : err));
       return false;
     }
   }
@@ -10918,14 +11360,15 @@ label small { font-weight: 500; }
     const name = (prompt("اسم الشغلانة:") || "").trim();
     if (!name) return;
     const res = Store.putProject(name, collectProject(name));
-    if (res.ok) showToast("اتحفظت «" + name + "» في المتصفح ✅");
-    else if (!res.cancelled && res.error) alert(res.error);
+    if (res.ok) { clearDraft(); showToast("اتحفظت «" + name + "» في المتصفح ✅"); }
+    else if (!res.cancelled && res.error) showToast(res.error);
   }
 
   function saveProjectFile() {
     const name = (prompt("اسم الشغلانة:", "شغلانة") || "").trim();
     if (!name) return;
     Store.downloadJSON(collectProject(name), name);
+    clearDraft();
     showToast("اتنزّل ملف «" + name + ".json» ✅");
   }
 
@@ -10937,26 +11380,28 @@ label small { font-weight: 500; }
     reader.onload = function () {
       let parsed;
       try { parsed = JSON.parse(reader.result); }
-      catch (e) { alert("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
+      catch (e) { showToast("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
       const { project, error } = V.validateProject(parsed);
-      if (error) { alert("مش هفتح الملف: " + error + "\nالبيانات الحالية زي ما هي."); return; }
+      if (error) { showToast("مش هفتح الملف: " + error); return; }
       if (applyProject(project)) {
+        clearDraft();
         showToast("اتفتحت «" + project.name + "» ✅");
         clearStaleUi();
       }
     };
-    reader.onerror = function () { alert("مش قادر أقرأ الملف."); };
+    reader.onerror = function () { showToast("مش قادر أقرأ الملف."); };
     reader.readAsText(file);
   }
 
   function loadProject() {
     const name = $("projectList").value;
-    if (!name) { alert("اختار شغلانة محفوظة الأول."); return; }
+    if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
     const p = Store.getProject(name);
-    if (!p) { alert("الشغلانة مش موجودة."); return; }
+    if (!p) { showToast("الشغلانة مش موجودة."); return; }
     const { project, error } = V.validateProject(p);
-    if (error) { alert("الشغلانة المحفوظة تالفة: " + error); return; }
+    if (error) { showToast("الشغلانة المحفوظة تالفة: " + error); return; }
     if (applyProject(project)) {
+      clearDraft();
       showToast("اتفتحت «" + project.name + "» ✅");
       clearStaleUi();
     }
@@ -10964,11 +11409,19 @@ label small { font-weight: 500; }
 
   function deleteProject() {
     const name = $("projectList").value;
-    if (!name) { alert("اختار شغلانة محفوظة الأول."); return; }
+    if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
     if (!confirm("أمسح «" + name + "»؟")) return;
+    const backup = Store.getProject(name);
     const res = Store.removeProject(name);
-    if (!res.ok) { alert(res.error); return; }
-    showToast("اتمسحت «" + name + "».");
+    if (!res.ok) { showToast(res.error); return; }
+    showToast("اتمسحت «" + name + "».", {
+      label: "تراجع",
+      onClick: () => {
+        if (!backup) return;
+        const back = Store.putProject(name, backup);
+        showToast(back.ok ? "رجعت «" + name + "» ✅" : (back.error || "مش قادر أرجعها."));
+      }
+    });
   }
 
   function setSheetSize(length, width) {
@@ -10991,6 +11444,7 @@ label small { font-weight: 500; }
     const imp = $("importBox"); if (imp) imp.hidden = true;
     const exp = $("exportBox"); if (exp) exp.hidden = true;
     clearStaleUi();
+    clearDraft();
     calc({ scroll: false });
     showToast("شغلانة جديدة جاهزة — عدّل القطع واضغط «احسب التقطيع».");
   }
@@ -11003,6 +11457,7 @@ label small { font-weight: 500; }
       const target = e.target;
       if (!target || !target.closest) return;
       if (target.closest(".topbar")) return;
+      scheduleDraftSave();
       UI.captureMaterialSettings();
       if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
       if (!PLAN) return;
@@ -11065,6 +11520,7 @@ label small { font-weight: 500; }
     bindPrintOptionsDialog();
 
     document.addEventListener("click", e => {
+      document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
       const preset = e.target.closest("[data-preset]");
       if (preset) {
         const [l, w] = preset.dataset.preset.split(",");
@@ -11073,9 +11529,20 @@ label small { font-weight: 500; }
       }
       const actionEl = e.target.closest("[data-action]");
       if (!actionEl) return;
+      const openMenu = actionEl.closest(".proj-menu");
+      if (openMenu) openMenu.open = false;
       const action = actionEl.dataset.action;
       switch (action) {
         case "save-local": saveProject(); break;
+        case "restore-draft": {
+          const draft = readDraft();
+          if (!draft) { renderDraftBanner(); break; }
+          const { project, error } = V.validateProject(draft.project);
+          if (error) showToast("المسودة مش صالحة للفتح: " + error);
+          else if (applyProject(project)) { clearDraft(); showToast("اترجعت المسودة ✅"); }
+          break;
+        }
+        case "discard-draft": clearDraft(); showToast("اتمسحت المسودة — بدأنا من جديد."); break;
         case "load-project": loadProject(); break;
         case "delete-project": deleteProject(); break;
         case "save-file": saveProjectFile(); break;
@@ -11087,7 +11554,7 @@ label small { font-weight: 500; }
         case "copy-export": IO.copyExport(); break;
         case "do-import": IO.doImport(); break;
         case "print-plan":
-          if (!PLAN) { alert("احسب التقطيع الأول عشان نجهّز الخطة للطباعة."); break; }
+          if (!PLAN) { showToast("احسب التقطيع الأول عشان نجهّز الخطة للطباعة."); break; }
           if (!isCurrent()) {
             showToast("المدخلات اتغيرت من آخر حساب — اضغط «احسب التقطيع» الأول قبل الطباعة.");
             $("calcBtn").focus({ preventScroll: false });
@@ -11107,12 +11574,31 @@ label small { font-weight: 500; }
 
     const fileInput = $("projectFile");
     if (fileInput) fileInput.addEventListener("change", () => openProjectFile(fileInput));
+
+    // Ctrl/Cmd+Enter = احسب التقطيع من أي مكان
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (document.querySelector("dialog[open]")) return;
+        e.preventDefault();
+        calc({ scroll: true });
+      }
+    });
+
+    // كتابة المسودة قبل قفل الصفحة مباشرة، وتحذير لو التخزين مش متاح
+    window.addEventListener("pagehide", () => { if (dirty) writeDraftNow(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && dirty) writeDraftNow();
+    });
+    window.addEventListener("beforeunload", e => {
+      if (dirty && !draftOk) { e.preventDefault(); e.returnValue = ""; }
+    });
   }
 
   // ---------------------------------------------------------------------------
   // التهيئة
   // ---------------------------------------------------------------------------
   function init() {
+    initTheme();
     UI.init();
     R.init();
     ME.init({
@@ -11121,17 +11607,19 @@ label small { font-weight: 500; }
       render: () => R.renderPlan(PLAN),
       toast: showToast
     });
-    IO.init({ toast: showToast, rowsReplaced: () => { if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
+    IO.init({ toast: showToast, rowsReplaced: () => { scheduleDraftSave(); if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
     Store.init({ toast: showToast });
     if (UnitsUI) {
       UnitsUI.init({
         toast: showToast,
         getSettingsRaw: () => UI.readSettingsRaw(),
         onUnitsChanged: opts => {
+          scheduleDraftSave();
           if (opts && opts.recalc) calc({ scroll: false });
           else if (PLAN) markStale();
         },
         onWorkshopChanged: () => {
+          scheduleDraftSave();
           if (PLAN) {
             refreshPlanMetadata();
             R.renderPlan(PLAN);
@@ -11157,6 +11645,7 @@ label small { font-weight: 500; }
     });
     bindInputWatch();
     bindActions();
+    renderDraftBanner();
     calc();
   }
 

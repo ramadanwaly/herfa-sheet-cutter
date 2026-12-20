@@ -60,8 +60,8 @@
     const isUnits = tab === "units";
     const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
     const uPanel = $("unitsTabPanel"), pPanel = $("piecesTabPanel");
-    if (uBtn) { uBtn.classList.toggle("is-active", isUnits); uBtn.setAttribute("aria-selected", isUnits ? "true" : "false"); }
-    if (pBtn) { pBtn.classList.toggle("is-active", !isUnits); pBtn.setAttribute("aria-selected", !isUnits ? "true" : "false"); }
+    if (uBtn) { uBtn.classList.toggle("is-active", isUnits); uBtn.setAttribute("aria-selected", isUnits ? "true" : "false"); uBtn.tabIndex = isUnits ? 0 : -1; }
+    if (pBtn) { pBtn.classList.toggle("is-active", !isUnits); pBtn.setAttribute("aria-selected", !isUnits ? "true" : "false"); pBtn.tabIndex = isUnits ? -1 : 0; }
     if (uPanel) uPanel.hidden = !isUnits;
     if (pPanel) pPanel.hidden = isUnits;
   }
@@ -378,7 +378,8 @@
     const gs = readGlobalSettingsSafe();
     const v = UE.validateUnit(draft, WORKSHOP, gs);
     if (!v.ok) {
-      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      renderUnitPreview();
+      if (ctx.toast) ctx.toast("راجع مقاسات الوحدة — الأخطاء ظاهرة تحت المعاينة.");
       return;
     }
     if (root.Herfa.print && root.Herfa.print.printUnit) {
@@ -524,7 +525,8 @@
     const gs = readGlobalSettingsSafe();
     const v = UE.validateUnit(draft, WORKSHOP, gs);
     if (!v.ok) {
-      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      renderUnitPreview();
+      if (ctx.toast) ctx.toast("راجع مقاسات الوحدة — الأخطاء ظاهرة تحت المعاينة.");
       return;
     }
 
@@ -704,6 +706,24 @@
     const uBtn = $("tabUnitsBtn"), pBtn = $("tabPiecesBtn");
     if (uBtn) uBtn.addEventListener("click", () => switchTab("units"));
     if (pBtn) pBtn.addEventListener("click", () => switchTab("pieces"));
+    // تنقل بالكيبورد جوه التبويبات (RTL: شمال = التالي)
+    const tablist = document.querySelector(".step-tabs");
+    if (tablist) {
+      tablist.addEventListener("keydown", e => {
+        const tabs = [uBtn, pBtn].filter(Boolean);
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        let next = null;
+        if (e.key === "ArrowLeft") next = tabs[(idx + 1) % tabs.length];
+        else if (e.key === "ArrowRight") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === "Home") next = tabs[0];
+        else if (e.key === "End") next = tabs[tabs.length - 1];
+        if (!next) return;
+        e.preventDefault();
+        next.focus();
+        switchTab(next === uBtn ? "units" : "pieces");
+      });
+    }
 
     // تصنيفات الوحدات
     document.querySelectorAll("[data-unit-cat]").forEach(btn => {

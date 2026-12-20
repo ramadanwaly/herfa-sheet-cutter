@@ -8,7 +8,7 @@
   --surface-3: #F1E9DB;
   --ink: #2A2018;
   --ink-2: #5F4E3E;
-  --ink-3: #8B7965;
+  --ink-3: #75634E; /* تباين 4.9:1 على الخلفية — WCAG AA */
   --line: #E4D8C6;
   --line-strong: #CDBBA0;
   --wood: #6E4323;
@@ -147,7 +147,7 @@ select {
   background-size: 16px;
   cursor: pointer;
 }
-input::placeholder, textarea::placeholder { color: #A3927F; font-weight: 400; }
+input::placeholder, textarea::placeholder { color: #857260; font-weight: 400; }
 input:hover, textarea:hover, select:hover { border-color: var(--line-strong); }
 input:focus, textarea:focus, select:focus {
   outline: none;
@@ -299,9 +299,103 @@ label small { font-weight: 500; }
   font-weight: 600;
   text-align: center;
   transition: opacity .2s ease, transform .2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.has-action {
+  pointer-events: auto;
+  border-radius: 14px;
+  padding: 8px 10px 8px 16px;
+  text-align: right;
+}
+.toast-action {
+  flex: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 13px;
+  background: rgba(255, 255, 255, .14);
+  color: #FFE9C6;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.toast-action:hover { background: rgba(255, 255, 255, .24); }
+.toast-action:focus-visible { outline: 2px solid #FFE9C6; outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ============================ الوضع الليلي ============================ */
+/* الألوان الداكنة تخص واجهة البرنامج فقط؛ مخطط الألواح والطباعة بيفضلوا فاتحين
+   لأنهم بيمثلوا الخشب الحقيقي والورق. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16120E;
+  --bg-glow: #1E1812;
+  --surface: #211A14;
+  --surface-2: #292119;
+  --surface-3: #32281E;
+  --ink: #F1E8DB;
+  --ink-2: #CDBDA8;
+  --ink-3: #A8977F;
+  --line: #3B3125;
+  --line-strong: #55462F;
+  --wood-deep: #EAC89A;
+  --wood-soft: #B97F4C;
+  --amber: #D89A4E;
+  --amber-strong: #E3AC63;
+  --amber-soft: #3A2B15;
+  --amber-line: #6B522A;
+  --green: #7FC9A0;
+  --green-soft: #1D3227;
+  --green-line: #355C46;
+  --red: #E99A8A;
+  --red-soft: #38201B;
+  --red-line: #5E332B;
+  --edge-band: #E09A2E;
+  --groove: #C9A87C;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px -16px rgba(0, 0, 0, .7);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 18px 42px -28px rgba(0, 0, 0, .8);
+  --shadow-lg: 0 24px 70px -28px rgba(0, 0, 0, .9);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background-color: #2A221A;
+  color: var(--ink);
+}
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E3AC63' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] input:hover,
+:root[data-theme="dark"] textarea:hover,
+:root[data-theme="dark"] select:hover { border-color: var(--line-strong); }
+:root[data-theme="dark"] input:focus,
+:root[data-theme="dark"] textarea:focus,
+:root[data-theme="dark"] select:focus {
+  background-color: #2E261D;
+  border-color: var(--amber);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: #A3927F; }
+:root[data-theme="dark"] input[readonly] { background: var(--surface-2); color: var(--ink-2); }
+
+:root[data-theme="dark"] .btn:hover { background: #8A5A2F; }
+:root[data-theme="dark"] .btn-primary:hover { background: linear-gradient(180deg, #754624, #4E2E16); }
+/* زر الحساب خلفيته فاتحة دايمًا، فالنص لازم يفضل غامق في الوضع الليلي */
+:root[data-theme="dark"] .btn-calc { color: #3A2412; }
+:root[data-theme="dark"] .btn-quiet:hover { background: rgba(234, 200, 154, .1); }
+:root[data-theme="dark"] .btn-outline { background: var(--surface); }
+:root[data-theme="dark"] .btn-outline:hover { background: var(--amber-soft); }
+
+:root[data-theme="dark"] a { color: #E0A96B; }
+:root[data-theme="dark"] .toast { background: #0E0B08; color: #F2E9DC; border-color: #3B3125; }
+:root[data-theme="dark"] ::selection { background: rgba(216, 154, 78, .35); }
