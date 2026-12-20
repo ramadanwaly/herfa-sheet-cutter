@@ -372,4 +372,89 @@
   .pp-label-row b { color: #2A2018; font-weight: 700; }
   .pp-label-edge b { color: #7A4A05; }
   .pp-label-groove b { color: #3D2612; }
+
+  /* ------------------------------ بطاقات الوحدات ------------------------------ */
+  .pp-unit-page { display: flex; flex-direction: column; }
+  .pp-unit-page > * { flex-shrink: 0; }
+  .pp-unit-page .pp-brand h1 { font-size: 16.5pt; overflow-wrap: anywhere; }
+  .pp-unit-page .pp-head-meta b small { font-size: 8pt; font-weight: 600; color: #5F4E3E; }
+  .pp-unit-figure {
+    margin: 0 0 2.5mm;
+    padding: 1mm 2mm 1.2mm;
+    border: 0.3mm solid #E0D3C0;
+    border-radius: 2.4mm;
+    background: #FDFAF4;
+    overflow: hidden;
+  }
+  .pp-unit-fig-svg { height: 118mm; }
+  .pp-unit-fig-svg .unit-3d-svg { display: block; width: 100%; height: 100%; max-width: none; }
+  .pp-unit-page.pp-unit-dense .pp-unit-fig-svg { height: 102mm; }
+  .pp-unit-page.pp-unit-xdense .pp-unit-fig-svg { height: 78mm; }
+  .pp-unit-figure figcaption {
+    text-align: center;
+    font-size: 7.8pt;
+    color: #6B5B4B;
+    padding-top: 0.8mm;
+    line-height: 1.35;
+  }
+  .pp-unit-dims {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2.2mm;
+    margin-bottom: 3mm;
+  }
+  .pp-dim {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5mm 2mm;
+    border: 0.3mm solid #DCCBB4;
+    border-radius: 2.2mm;
+    background: #FAF5EC;
+    min-width: 0;
+  }
+  .pp-dim span { font-size: 8pt; font-weight: 700; color: #6B5B4B; line-height: 1.3; }
+  .pp-dim b { font-size: 13pt; font-weight: 800; color: #4C2D17; line-height: 1.3; white-space: nowrap; }
+  .pp-dim b small { font-size: 8.5pt; font-weight: 600; color: #5F4E3E; }
+  .pp-unit-pieces-block { margin-top: 0; }
+  .pp-unit-table thead th { font-size: 8.4pt; padding: 1.1mm 1.2mm; }
+  .pp-unit-table tbody td { font-size: 8.8pt; line-height: 1.3; padding: 0.95mm 1.2mm; }
+  .pp-unit-page.pp-unit-compact .pp-unit-table thead th { font-size: 8pt; padding: 0.9mm 1.1mm; }
+  .pp-unit-page.pp-unit-compact .pp-unit-table tbody td { font-size: 8pt; line-height: 1.25; padding: 0.55mm 1.1mm; }
+  .pp-unit-more { margin-top: 1.8mm; font-size: 8pt; font-weight: 700; color: #6B5B4B; text-align: left; }
+  .pp-unit-cont-head { margin-bottom: 3mm; padding-bottom: 2.2mm; }
+  .pp-unit-cont-head .pp-brand h1 { font-size: 14.5pt; }
+  .pp-unit-acc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5mm;
+    margin-top: 2.4mm;
+  }
+  .pp-unit-acc-title { font-size: 8.8pt; font-weight: 800; color: #4C2D17; }
+  .pp-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1mm;
+    padding: 0.8mm 2.2mm;
+    border: 0.25mm solid #DCCBB4;
+    border-radius: 999px;
+    background: #FAF5EC;
+    font-size: 8.4pt;
+    color: #5F4E3E;
+    line-height: 1.35;
+  }
+  .pp-chip b { font-weight: 800; color: #2A2018; }
+  .pp-unit-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 3mm;
+    margin-top: auto;
+    padding-top: 2mm;
+    border-top: 0.25mm solid #E4D8C6;
+    font-size: 7.6pt;
+    color: #6B5B4B;
+  }
 }

@@ -211,6 +211,35 @@
                       <label for="uf_stretcherW">عرض العارضة <small>سم</small></label>
                       <input id="uf_stretcherW" type="text" inputmode="decimal" placeholder="8" autocomplete="off">
                     </div>
+                    <div class="field" id="uf_railOrientField">
+                      <label for="uf_railOrient">تجميع العوارض</label>
+                      <select id="uf_railOrient">
+                        <option value="standing">واقفة (زي الحالة)</option>
+                        <option value="flat">نايمة (بالعرض)</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_frontRailModeField">
+                      <label for="uf_frontRailMode">مكان العارضة الأمامية</label>
+                      <select id="uf_frontRailMode">
+                        <option value="flush">متحدة مع وش العلبة</option>
+                        <option value="inset">داخلة لجوه العلبة بمسافة</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_frontRailInsetField">
+                      <label for="uf_frontRailInset">مسافة دخول العارضة الأمامية <small>سم</small></label>
+                      <input id="uf_frontRailInset" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
+                    </div>
+                    <div class="field" id="uf_doorShortenModeField">
+                      <label for="uf_doorShortenMode">قصر الضلف للمقبض البلتي</label>
+                      <select id="uf_doorShortenMode">
+                        <option value="none">بدون قصر</option>
+                        <option value="handle">قصر الضلف (مقبض بلت إن)</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_doorShortenCmField">
+                      <label for="uf_doorShortenCm">مقدار قصر الضلف <small>سم</small></label>
+                      <input id="uf_doorShortenCm" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
+                    </div>
                     <div class="field">
                       <label for="uf_backMode">تركيب الضهر</label>
                       <select id="uf_backMode">
@@ -257,7 +286,21 @@
               <div class="unit-preview-col">
                 <div class="unit-preview-box">
                   <div class="unit-preview-head">
-                    <strong>معاينة الوحدة والقطع الناتجة</strong>
+                    <div class="unit-preview-title-row">
+                      <strong>معاينة الوحدة والقطع الناتجة</strong>
+                      <div class="unit-preview-tools">
+                        <div class="seg-toggle" role="group" aria-label="طريقة المعاينة">
+                          <button type="button" class="seg-btn" data-unit-preview="2d" aria-pressed="false">2D</button>
+                          <button type="button" class="seg-btn is-active" data-unit-preview="3d" aria-pressed="true">3D</button>
+                        </div>
+                        <button type="button" class="btn btn-soft btn-xs" id="unitDoorsToggle" aria-pressed="false" hidden>
+                          <svg class="icon"><use href="#i-cube"/></svg><span>فتح الضلف</span>
+                        </button>
+                        <button type="button" class="btn btn-soft btn-xs" id="printUnitBtn">
+                          <svg class="icon"><use href="#i-print"/></svg>طباعة الوحدة
+                        </button>
+                      </div>
+                    </div>
                     <div class="unit-preview-kpis" id="unitPreviewKpis"></div>
                   </div>
                   <div id="unitPreviewAlerts"></div>
@@ -534,6 +577,7 @@
   <!-- ترتيب التحميل مهم: كل ملف بيضيف واجهة على Herfa -->
   <script src="js/utils.js"></script>
   <script src="js/units-engine.js"></script>
+  <script src="js/units-3d.js"></script>
   <script src="js/packing.js"></script>
   <script src="js/validation.js"></script>
   <script src="js/pieces-ui.js"></script>

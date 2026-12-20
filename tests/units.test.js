@@ -259,3 +259,87 @@ test("الطباعة: خيار رسمة الألواح فقط يطبع مخطط�
   assert.equal((packedPages.match(/class="print-page /g) || []).length, 1);
   assert.equal((packedPages.match(/class="pp-sheet-only-block"/g) || []).length, 2);
 });
+
+test("العوارض: خيارات التجميع (واقفة/نايمة) وإزاحة العارضة الأمامية", () => {
+  const base = {
+    id: "u1", type: "base_cabinet", name: "سفلية 80", qty: 1,
+    w: 80, h: 72, d: 56, doors: 2, shelves: 1
+  };
+  const def = UE.generateUnitPieces(base, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(def.dim.railFlat, false);
+  assert.equal(def.dim.frontRailInset, 0);
+  const defRail = def.pieces.find(p => p.name === "عارضة علوية (أمامية/خلفية)");
+  assert.match(defRail.note, /واقفة/);
+  assert.match(defRail.note, /متحدة مع الوش/);
+
+  // نايمة: نفس مقاس القطعة لكن اتجاه التجميع يتغير
+  const flat = UE.generateUnitPieces({ ...base, railOrient: "flat" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(flat.errors.length, 0);
+  assert.equal(flat.dim.railFlat, true);
+  assert.equal(flat.dim.railDepth, 8);
+  const flatRail = flat.pieces.find(p => p.name === "عارضة علوية (أمامية/خلفية)");
+  assert.equal(flatRail.l, 76.4);
+  assert.equal(flatRail.w, 8);
+  assert.match(flatRail.note, /نايمة/);
+
+  // العارضة الأمامية داخلة بمسافة اختيارية
+  const inset = UE.generateUnitPieces({ ...base, frontRailMode: "inset", frontRailInset: 4 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(inset.errors.length, 0);
+  assert.equal(inset.dim.frontRailInset, 4);
+  assert.match(inset.pieces.find(p => p.name === "عارضة علوية (أمامية/خلفية)").note, /داخلة 4 سم/);
+
+  // المسافة الافتراضية عند اختيار داخلة = 3.5 سم
+  const insetDefault = UE.validateUnit({ ...base, frontRailMode: "inset" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(insetDefault.dim.frontRailInset, 3.5);
+
+  // مسافة أكبر من عمق العلبة ترفض
+  const bad = UE.validateUnit({ ...base, frontRailMode: "inset", frontRailInset: 60 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some(e => e.includes("العارضة الأمامية")));
+});
+
+test("قصر الضلف للمقبض البلتي: 3.5 سم افتراضيًا وقابل للتعديل", () => {
+  const base = {
+    id: "u1", type: "base_cabinet", name: "سفلية 80", qty: 1,
+    w: 80, h: 72, d: 56, doors: 2, shelves: 1
+  };
+  const res = UE.generateUnitPieces({ ...base, doorShortenMode: "handle" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.dim.doorShorten, 3.5);
+  const door = res.pieces.find(p => p.name === "ضلفة");
+  assert.equal(door.l, 68.1); // 71.6 - 3.5
+  assert.equal(door.w, 39.6);
+  assert.match(door.note, /مقصور 3.5 سم/);
+  assert.equal(res.accessories.handles, 0);
+  assert.equal(res.accessories.builtInHandleCm, 79.2);
+
+  const custom = UE.generateUnitPieces({ ...base, doorShortenMode: "handle", doorShortenCm: 5 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(custom.dim.doorShorten, 5);
+  assert.equal(custom.pieces.find(p => p.name === "ضلفة").l, 66.6);
+
+  // ضلف قلاب: الضلفة العلوية فقط هي اللي تتقصر
+  const flip = UE.generateUnitPieces({
+    id: "u2", type: "upper_cabinet", name: "علوية قلاب", qty: 1,
+    w: 80, h: 72, d: 32, doors: 2, shelves: 1, doorType: "flip", doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  const flipPieces = flip.pieces.filter(p => p.name === "ضلفة قلاب");
+  assert.equal(flipPieces.length, 2);
+  assert.equal(flipPieces.find(p => p.n === 1).w, 32.1);
+  assert.equal(flipPieces.find(p => p.n === 1 && !/مقصور/.test(p.note)).w, 35.6);
+  assert.equal(flip.accessories.handles, 1);
+  assert.equal(flip.accessories.builtInHandleCm, 79.6);
+
+  // ضلف جرار
+  const slide = UE.generateUnitPieces({
+    id: "u3", type: "wardrobe", name: "دولاب سحاب", qty: 1,
+    w: 160, h: 210, d: 60, baysCount: 2, doorType: "sliding", doors: 2, shelvesPerBay: 2, rodsCount: 1,
+    doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(slide.errors.length, 0);
+  assert.equal(slide.pieces.find(p => p.name === "ضلفة جرار").l, 202.5); // 210 - 4 - 3.5
+
+  // مقدار قصر أكبر من الارتفاع يرفض
+  const bad = UE.validateUnit({ ...base, doorShortenMode: "handle", doorShortenCm: 80 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some(e => e.includes("قصر الضلف")));
+});

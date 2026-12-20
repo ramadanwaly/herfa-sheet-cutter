@@ -223,6 +223,11 @@
       assembly: raw.assembly === "base" || raw.assembly === "upper" ? raw.assembly : defs.assembly,
       topType: raw.topType === "stretchers" || raw.topType === "full" ? raw.topType : defs.topType,
       stretcherW: raw.stretcherW !== undefined && raw.stretcherW !== "" ? posNum(raw.stretcherW, ws.stretcherW) : "",
+      railOrient: raw.railOrient === "flat" ? "flat" : "standing",
+      frontRailMode: raw.frontRailMode === "inset" ? "inset" : "flush",
+      frontRailInset: raw.frontRailInset !== undefined && raw.frontRailInset !== "" ? nonNegNum(raw.frontRailInset, 3.5) : "",
+      doorShortenMode: raw.doorShortenMode === "handle" ? "handle" : "none",
+      doorShortenCm: raw.doorShortenCm !== undefined && raw.doorShortenCm !== "" ? posNum(raw.doorShortenCm, 3.5) : "",
       backMode: ["groove", "flush", "inset", "partial", "none"].includes(raw.backMode) ? raw.backMode : defs.backMode,
       matBody: typeof raw.matBody === "string" ? raw.matBody.trim() : "",
       matDoor: typeof raw.matDoor === "string" ? raw.matDoor.trim() : "",
@@ -305,10 +310,19 @@
     const innerH = unit.assembly === "base" && unit.topType === "stretchers"
       ? r2(netH - tBody)
       : r2(netH - 2 * tBody);
+    const railFlat = unit.railOrient === "flat";
+    const railDepth = railFlat ? stretcherW : tBody;
+    const frontRailInset = unit.frontRailMode === "inset"
+      ? (unit.frontRailInset !== "" ? unit.frontRailInset : 3.5)
+      : 0;
+    const doorShorten = unit.doorShortenMode === "handle"
+      ? (unit.doorShortenCm !== "" ? unit.doorShortenCm : 3.5)
+      : 0;
 
     return {
       tBody, tDoor, tBack, tDrawerBottom, grooveDist, grooveDepth, backClearance,
       doorGap, shelfWidthGap, shelfDepthSetback: ws.shelfDepthSetback, stretcherW,
+      railFlat, railDepth, frontRailInset, doorShorten,
       legH, netH, netD, clearD, innerW, sideH, innerH,
       matBody: unit.matBody || ws.matBody,
       matDoor: unit.matDoor || ws.matDoor,
@@ -365,6 +379,20 @@
       if (unit.lowerH + unit.ovenH + unit.microH > dim.netH) {
         errors.push("مجموع ارتفاع الجزء السفلي والفرن والميكروويف أكبر من ارتفاع الدولاب الطولي.");
       }
+    }
+    if (unit.assembly === "base" && unit.topType === "stretchers") {
+      const minD = unit.type === "corner_l"
+        ? Math.min(dim.netD, unit.depthMode === "total" ? r2(unit.dLeft - dim.tDoor - 0.2) : r2(unit.dLeft))
+        : dim.netD;
+      if (dim.railDepth > minD - dim.tBody) {
+        errors.push("عرض العارضة (" + fmt1(dim.stretcherW) + " سم) أكبر من عمق العلبة المتاح.");
+      } else if (unit.frontRailMode === "inset" && dim.frontRailInset + 2 * dim.railDepth > minD) {
+        const maxInset = Math.max(0, r2(minD - 2 * dim.railDepth));
+        errors.push("مسافة دخول العارضة الأمامية كبيرة على عمق العلبة (الحد الأقصى " + fmt1(maxInset) + " سم).");
+      }
+    }
+    if (dim.doorShorten > 0 && (unit.doors || 0) > 0 && dim.doorShorten >= dim.netH - 4) {
+      errors.push("مقدار قصر الضلف أكبر من ارتفاع الوحدة.");
     }
 
     return { ok: errors.length === 0, errors, warnings, unit, dim };
@@ -546,6 +574,13 @@
     // 3) السقف أو العوارض
     if (hasTop) {
       if (unit.assembly === "base" && unit.topType === "stretchers") {
+        const railNote = [
+          "العارضة الأمامية " + (unit.frontRailMode === "inset"
+            ? "داخلة " + fmt1(dim.frontRailInset) + " سم"
+            : "متحدة مع الوش"),
+          "خلفية قدام الضهر",
+          unit.railOrient === "flat" ? "نايمة" : "واقفة"
+        ].join(" · ");
         pieces.push({
           name: "عارضة علوية (أمامية/خلفية)",
           l: dim.innerW,
@@ -556,7 +591,7 @@
           edge: "t",
           groove: "",
           edgeType: "body",
-          note: "عارضة خلفية قدام الضهر"
+          note: railNote
         });
       } else {
         pieces.push({
@@ -662,30 +697,69 @@
     if (!(count > 0)) return;
     opts = opts || {};
     const doorType = opts.doorType || "hinged";
+    const shorten = dim.doorShorten || 0;
+    const shortenNote = shorten > 0 ? "مقصور " + fmt1(shorten) + " سم للمقبض البلتي" : "";
     if (doorType === "flip") {
       const dh = r2((totalH / count) - 2 * dim.doorGap);
       const dw = r2(totalW - 2 * dim.doorGap);
-      pieces.push({
-        name: opts.name || "ضلفة قلاب",
-        l: dw,
-        w: dh,
-        n: count,
-        mat: dim.matDoor,
-        grain: grainOf(ws, "horizontal"),
-        edge: "tbrl",
-        groove: "",
-        edgeType: "door",
-        note: "قلاب علوي"
-      });
+      const topDh = r2(dh - shorten);
+      const flipShort = shorten > 0 && topDh > 0;
+      if (flipShort) {
+        pieces.push({
+          name: opts.name || "ضلفة قلاب",
+          l: dw,
+          w: topDh,
+          n: 1,
+          mat: dim.matDoor,
+          grain: grainOf(ws, "horizontal"),
+          edge: "tbrl",
+          groove: "",
+          edgeType: "door",
+          note: ["قلاب علوي", shortenNote].join(" · ")
+        });
+        if (count > 1) {
+          pieces.push({
+            name: opts.name || "ضلفة قلاب",
+            l: dw,
+            w: dh,
+            n: count - 1,
+            mat: dim.matDoor,
+            grain: grainOf(ws, "horizontal"),
+            edge: "tbrl",
+            groove: "",
+            edgeType: "door",
+            note: "قلاب علوي"
+          });
+        }
+      } else {
+        pieces.push({
+          name: opts.name || "ضلفة قلاب",
+          l: dw,
+          w: dh,
+          n: count,
+          mat: dim.matDoor,
+          grain: grainOf(ws, "horizontal"),
+          edge: "tbrl",
+          groove: "",
+          edgeType: "door",
+          note: "قلاب علوي"
+        });
+      }
       acc.flipStays += count;
       acc.hinges += count * 2;
-      acc.handles += count;
+      if (flipShort) {
+        acc.builtInHandleCm += dw;
+        acc.handles += Math.max(0, count - 1);
+      } else {
+        acc.handles += count;
+      }
       return;
     }
     if (doorType === "sliding") {
       const trackDed = 4.0;
       const overlap = 2.5;
-      const dh = r2(totalH - trackDed);
+      const dh = r2(totalH - trackDed - shorten);
+      if (!(dh > 0)) return;
       const dw = r2(((totalW - 2 * dim.tBody + overlap * (count - 1)) / count));
       pieces.push({
         name: opts.name || "ضلفة جرار",
@@ -697,13 +771,15 @@
         edge: "tbrl",
         groove: "",
         edgeType: "door",
-        note: "جرار (خصم مسار 4 سم + ركوب 2.5 سم)"
+        note: "جرار (خصم مسار 4 سم + ركوب 2.5 سم)" + (shorten > 0 ? " · " + shortenNote : "")
       });
       acc.slidingSets += 1;
-      acc.handles += count;
+      if (shorten > 0) acc.builtInHandleCm += count * dw;
+      else acc.handles += count;
       return;
     }
-    const dh = r2(totalH - 2 * dim.doorGap);
+    const dh = r2(totalH - shorten - 2 * dim.doorGap);
+    if (!(dh > 0)) return;
     const dw = r2((totalW / count) - 2 * dim.doorGap);
     pieces.push({
       name: opts.name || "ضلفة",
@@ -715,10 +791,11 @@
       edge: "tbrl",
       groove: "",
       edgeType: "door",
-      note: ""
+      note: shortenNote
     });
     acc.hinges += count * hingesPerDoor(dh);
-    acc.handles += count;
+    if (shorten > 0) acc.builtInHandleCm += count * dw;
+    else acc.handles += count;
   }
 
   function newAcc(unit, dim) {
@@ -738,6 +815,7 @@
       runners: [],
       legs,
       handles: 0,
+      builtInHandleCm: 0,
       shelfPins: 0,
       rods: 0,
       sinkProtectorCm: 0
@@ -930,8 +1008,12 @@
           note: ""
         });
         if (unit.topType === "stretchers") {
-          pieces.push({ name: "عارضة أمامية يمين", l: r2(cutR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
-          pieces.push({ name: "عارضة أمامية شمال", l: r2(cutL - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
+          const cFrontRailNote = [
+            unit.frontRailMode === "inset" ? "داخلة " + fmt1(dim.frontRailInset) + " سم" : "متحدة مع الوش",
+            unit.railOrient === "flat" ? "نايمة" : "واقفة"
+          ].join(" · ");
+          pieces.push({ name: "عارضة أمامية يمين", l: r2(cutR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: cFrontRailNote });
+          pieces.push({ name: "عارضة أمامية شمال", l: r2(cutL - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: cFrontRailNote });
           pieces.push({ name: "عارضة خلفية يمين", l: r2(wR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
           pieces.push({ name: "عارضة خلفية شمال", l: r2(wL - dim.tBody - dim.stretcherW), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
         } else {
@@ -999,51 +1081,58 @@
         }
         // ضلف زاوية L (مفصلية 165° + بي فولد)
         if (unit.doors > 0) {
-          const dh = r2(dim.netH - 2 * dim.doorGap);
+          const cornerShorten = dim.doorShorten || 0;
+          const cornerDoorNote = cornerShorten > 0 ? "مقصور " + fmt1(cornerShorten) + " سم للمقبض البلتي" : "";
+          const dh = r2(dim.netH - cornerShorten - 2 * dim.doorGap);
           if (unit.doors === 1) {
+            const dwCorner = r2(cutR - 2 * dim.doorGap);
             pieces.push({
               name: "ضلفة زاوية L",
               l: dh,
-              w: r2(cutR - 2 * dim.doorGap),
+              w: dwCorner,
               n: 1,
               mat: dim.matDoor,
               grain: grainOf(ws, "door"),
               edge: "tbrl",
               groove: "",
               edgeType: "door",
-              note: ""
+              note: cornerDoorNote
             });
             acc.cornerHinges += hingesPerDoor(dh);
-            acc.handles += 1;
+            if (cornerShorten > 0) acc.builtInHandleCm += dwCorner;
+            else acc.handles += 1;
           } else {
+            const dwRight = r2(cutR - dim.tDoor - 2 * dim.doorGap);
+            const dwLeft = r2(cutL - 2 * dim.doorGap);
             pieces.push({
               name: "ضلفة زاوية يمين",
               l: dh,
-              w: r2(cutR - dim.tDoor - 2 * dim.doorGap),
+              w: dwRight,
               n: 1,
               mat: dim.matDoor,
               grain: grainOf(ws, "door"),
               edge: "tbrl",
               groove: "",
               edgeType: "door",
-              note: "ضلفة زاوية مزدوجة"
+              note: ["ضلفة زاوية مزدوجة", cornerDoorNote].filter(Boolean).join(" · ")
             });
             pieces.push({
               name: "ضلفة زاوية شمال",
               l: dh,
-              w: r2(cutL - 2 * dim.doorGap),
+              w: dwLeft,
               n: 1,
               mat: dim.matDoor,
               grain: grainOf(ws, "door"),
               edge: "tbrl",
               groove: "",
               edgeType: "door",
-              note: "ضلفة زاوية مزدوجة"
+              note: ["ضلفة زاوية مزدوجة", cornerDoorNote].filter(Boolean).join(" · ")
             });
             const hCount = hingesPerDoor(dh);
             acc.cornerHinges += hCount;
             acc.bifoldHinges += hCount;
-            acc.handles += 1;
+            if (cornerShorten > 0) acc.builtInHandleCm += dwRight + dwLeft;
+            else acc.handles += 1;
           }
         }
         break;
@@ -1221,6 +1310,7 @@
       runners: acc.runners.map(r => ({ depth: r.depth, count: r.count * qty })),
       legs: acc.legs * qty,
       handles: acc.handles * qty,
+      builtInHandleCm: r2(acc.builtInHandleCm * qty),
       shelfPins: acc.shelfPins * qty,
       rods: acc.rods * qty,
       sinkProtectorCm: r2(acc.sinkProtectorCm * qty)
@@ -1233,7 +1323,7 @@
     const out = {
       hinges: 0, cornerHinges: 0, bifoldHinges: 0, flipStays: 0, slidingSets: 0,
       runnersByDepth: Object.create(null), totalRunners: 0,
-      legs: 0, handles: 0, shelfPins: 0, rods: 0, sinkProtectorCm: 0
+      legs: 0, handles: 0, builtInHandleCm: 0, shelfPins: 0, rods: 0, sinkProtectorCm: 0
     };
     (list || []).forEach(a => {
       if (!a) return;
@@ -1244,6 +1334,7 @@
       out.slidingSets += a.slidingSets || 0;
       out.legs += a.legs || 0;
       out.handles += a.handles || 0;
+      out.builtInHandleCm = r2(out.builtInHandleCm + (a.builtInHandleCm || 0));
       out.shelfPins += a.shelfPins || 0;
       out.rods += a.rods || 0;
       out.sinkProtectorCm = r2(out.sinkProtectorCm + (a.sinkProtectorCm || 0));
@@ -1381,20 +1472,27 @@
       const doorAreaH = unit.type === "tall_cabinet" && unit.tallLayout === "fridge"
         ? Math.max(12, (dim.netH - unit.fridgeH) * scaleY)
         : cabH;
+      const doorShortPx = (dim.doorShorten || 0) * scaleY;
       if (unit.doorType === "flip") {
         const fh = doorAreaH / doors;
         for (let i = 0; i < doors; i++) {
-          const dy = doorStart + i * fh;
-          svg += '<rect x="' + (ox + 2) + '" y="' + (dy + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(8, fh - 4) + '" rx="2" fill="rgba(235,215,184,0.82)" stroke="#6E4323" stroke-width="1.2"/>';
-          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (dy + fh - 7) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (dy + fh - 7) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
+          const topShift = i === 0 ? doorShortPx : 0;
+          const dy = doorStart + i * fh + topShift;
+          const ph = Math.max(8, fh - 4 - topShift);
+          svg += '<rect x="' + (ox + 2) + '" y="' + (dy + 2) + '" width="' + (boxW - 4) + '" height="' + ph + '" rx="2" fill="rgba(235,215,184,0.82)" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (dy + 2 + ph - 5) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (dy + 2 + ph - 5) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
         }
       } else {
         const dw = boxW / doors;
+        const doorTop = doorStart + 2 + doorShortPx;
+        const doorH = Math.max(10, doorAreaH - 4 - doorShortPx);
+        const hMid = doorTop + doorH / 2;
+        const hHalf = Math.max(4, doorH * 0.08);
         for (let i = 0; i < doors; i++) {
           const dx = ox + i * dw;
-          svg += '<rect x="' + (dx + 2) + '" y="' + (doorStart + 2) + '" width="' + Math.max(8, dw - 4) + '" height="' + Math.max(10, doorAreaH - 4) + '" rx="2" fill="rgba(235,215,184,0.72)" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<rect x="' + (dx + 2) + '" y="' + doorTop + '" width="' + Math.max(8, dw - 4) + '" height="' + doorH + '" rx="2" fill="rgba(235,215,184,0.72)" stroke="#6E4323" stroke-width="1.2"/>';
           const hx = i % 2 === 0 ? dx + dw - 7 : dx + 7;
-          svg += '<line x1="' + hx + '" y1="' + (doorStart + doorAreaH * 0.42) + '" x2="' + hx + '" y2="' + (doorStart + doorAreaH * 0.58) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
+          svg += '<line x1="' + hx + '" y1="' + (hMid - hHalf) + '" x2="' + hx + '" y2="' + (hMid + hHalf) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
         }
       }
     }

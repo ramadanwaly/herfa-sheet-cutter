@@ -1776,6 +1776,31 @@ label small { font-weight: 500; }
 }
 .unit-preview-head { display: flex; flex-direction: column; gap: 6px; }
 .unit-preview-head strong { font-size: 14.5px; color: var(--wood-deep); }
+.unit-preview-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.unit-preview-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.unit-preview-tools .btn-xs .icon { width: 15px; height: 15px; }
+.seg-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-3);
+}
+.seg-btn {
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.seg-btn.is-active { background: var(--wood); color: #FFF6E8; box-shadow: 0 1px 2px rgba(76, 45, 23, .22); }
+#unitDoorsToggle.is-open { background: var(--wood); border-color: var(--wood); color: #FFF6E8; }
 .unit-preview-kpis { display: flex; flex-wrap: wrap; gap: 5px; }
 
 .unit-alert {
@@ -1800,6 +1825,10 @@ label small { font-weight: 500; }
 }
 .unit-svg { width: 100%; max-width: 300px; height: auto; display: block; }
 .unit-svg-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
+.unit-svg-wrap.is-3d { padding: 4px; }
+.unit-3d-svg { display: block; width: 100%; max-width: 480px; height: clamp(250px, 42vh, 360px); margin: 0 auto; }
+.unit-3d-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
+.units-print-all { margin-inline-start: auto; }
 
 .unit-mini-scroll { overflow-x: auto; max-height: 280px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
 .unit-mini-table { width: 100%; font-size: 12.5px; min-width: 410px; }
@@ -2317,6 +2346,91 @@ label small { font-weight: 500; }
   .pp-label-row b { color: #2A2018; font-weight: 700; }
   .pp-label-edge b { color: #7A4A05; }
   .pp-label-groove b { color: #3D2612; }
+
+  /* ------------------------------ بطاقات الوحدات ------------------------------ */
+  .pp-unit-page { display: flex; flex-direction: column; }
+  .pp-unit-page > * { flex-shrink: 0; }
+  .pp-unit-page .pp-brand h1 { font-size: 16.5pt; overflow-wrap: anywhere; }
+  .pp-unit-page .pp-head-meta b small { font-size: 8pt; font-weight: 600; color: #5F4E3E; }
+  .pp-unit-figure {
+    margin: 0 0 2.5mm;
+    padding: 1mm 2mm 1.2mm;
+    border: 0.3mm solid #E0D3C0;
+    border-radius: 2.4mm;
+    background: #FDFAF4;
+    overflow: hidden;
+  }
+  .pp-unit-fig-svg { height: 118mm; }
+  .pp-unit-fig-svg .unit-3d-svg { display: block; width: 100%; height: 100%; max-width: none; }
+  .pp-unit-page.pp-unit-dense .pp-unit-fig-svg { height: 102mm; }
+  .pp-unit-page.pp-unit-xdense .pp-unit-fig-svg { height: 78mm; }
+  .pp-unit-figure figcaption {
+    text-align: center;
+    font-size: 7.8pt;
+    color: #6B5B4B;
+    padding-top: 0.8mm;
+    line-height: 1.35;
+  }
+  .pp-unit-dims {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2.2mm;
+    margin-bottom: 3mm;
+  }
+  .pp-dim {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5mm 2mm;
+    border: 0.3mm solid #DCCBB4;
+    border-radius: 2.2mm;
+    background: #FAF5EC;
+    min-width: 0;
+  }
+  .pp-dim span { font-size: 8pt; font-weight: 700; color: #6B5B4B; line-height: 1.3; }
+  .pp-dim b { font-size: 13pt; font-weight: 800; color: #4C2D17; line-height: 1.3; white-space: nowrap; }
+  .pp-dim b small { font-size: 8.5pt; font-weight: 600; color: #5F4E3E; }
+  .pp-unit-pieces-block { margin-top: 0; }
+  .pp-unit-table thead th { font-size: 8.4pt; padding: 1.1mm 1.2mm; }
+  .pp-unit-table tbody td { font-size: 8.8pt; line-height: 1.3; padding: 0.95mm 1.2mm; }
+  .pp-unit-page.pp-unit-compact .pp-unit-table thead th { font-size: 8pt; padding: 0.9mm 1.1mm; }
+  .pp-unit-page.pp-unit-compact .pp-unit-table tbody td { font-size: 8pt; line-height: 1.25; padding: 0.55mm 1.1mm; }
+  .pp-unit-more { margin-top: 1.8mm; font-size: 8pt; font-weight: 700; color: #6B5B4B; text-align: left; }
+  .pp-unit-cont-head { margin-bottom: 3mm; padding-bottom: 2.2mm; }
+  .pp-unit-cont-head .pp-brand h1 { font-size: 14.5pt; }
+  .pp-unit-acc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5mm;
+    margin-top: 2.4mm;
+  }
+  .pp-unit-acc-title { font-size: 8.8pt; font-weight: 800; color: #4C2D17; }
+  .pp-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1mm;
+    padding: 0.8mm 2.2mm;
+    border: 0.25mm solid #DCCBB4;
+    border-radius: 999px;
+    background: #FAF5EC;
+    font-size: 8.4pt;
+    color: #5F4E3E;
+    line-height: 1.35;
+  }
+  .pp-chip b { font-weight: 800; color: #2A2018; }
+  .pp-unit-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 3mm;
+    margin-top: auto;
+    padding-top: 2mm;
+    border-top: 0.25mm solid #E4D8C6;
+    font-size: 7.6pt;
+    color: #6B5B4B;
+  }
 }
 </style>
 </head>
@@ -2521,6 +2635,35 @@ label small { font-weight: 500; }
                       <label for="uf_stretcherW">عرض العارضة <small>سم</small></label>
                       <input id="uf_stretcherW" type="text" inputmode="decimal" placeholder="8" autocomplete="off">
                     </div>
+                    <div class="field" id="uf_railOrientField">
+                      <label for="uf_railOrient">تجميع العوارض</label>
+                      <select id="uf_railOrient">
+                        <option value="standing">واقفة (زي الحالة)</option>
+                        <option value="flat">نايمة (بالعرض)</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_frontRailModeField">
+                      <label for="uf_frontRailMode">مكان العارضة الأمامية</label>
+                      <select id="uf_frontRailMode">
+                        <option value="flush">متحدة مع وش العلبة</option>
+                        <option value="inset">داخلة لجوه العلبة بمسافة</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_frontRailInsetField">
+                      <label for="uf_frontRailInset">مسافة دخول العارضة الأمامية <small>سم</small></label>
+                      <input id="uf_frontRailInset" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
+                    </div>
+                    <div class="field" id="uf_doorShortenModeField">
+                      <label for="uf_doorShortenMode">قصر الضلف للمقبض البلتي</label>
+                      <select id="uf_doorShortenMode">
+                        <option value="none">بدون قصر</option>
+                        <option value="handle">قصر الضلف (مقبض بلت إن)</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_doorShortenCmField">
+                      <label for="uf_doorShortenCm">مقدار قصر الضلف <small>سم</small></label>
+                      <input id="uf_doorShortenCm" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
+                    </div>
                     <div class="field">
                       <label for="uf_backMode">تركيب الضهر</label>
                       <select id="uf_backMode">
@@ -2567,7 +2710,21 @@ label small { font-weight: 500; }
               <div class="unit-preview-col">
                 <div class="unit-preview-box">
                   <div class="unit-preview-head">
-                    <strong>معاينة الوحدة والقطع الناتجة</strong>
+                    <div class="unit-preview-title-row">
+                      <strong>معاينة الوحدة والقطع الناتجة</strong>
+                      <div class="unit-preview-tools">
+                        <div class="seg-toggle" role="group" aria-label="طريقة المعاينة">
+                          <button type="button" class="seg-btn" data-unit-preview="2d" aria-pressed="false">2D</button>
+                          <button type="button" class="seg-btn is-active" data-unit-preview="3d" aria-pressed="true">3D</button>
+                        </div>
+                        <button type="button" class="btn btn-soft btn-xs" id="unitDoorsToggle" aria-pressed="false" hidden>
+                          <svg class="icon"><use href="#i-cube"/></svg><span>فتح الضلف</span>
+                        </button>
+                        <button type="button" class="btn btn-soft btn-xs" id="printUnitBtn">
+                          <svg class="icon"><use href="#i-print"/></svg>طباعة الوحدة
+                        </button>
+                      </div>
+                    </div>
                     <div class="unit-preview-kpis" id="unitPreviewKpis"></div>
                   </div>
                   <div id="unitPreviewAlerts"></div>
@@ -3200,6 +3357,11 @@ label small { font-weight: 500; }
       assembly: raw.assembly === "base" || raw.assembly === "upper" ? raw.assembly : defs.assembly,
       topType: raw.topType === "stretchers" || raw.topType === "full" ? raw.topType : defs.topType,
       stretcherW: raw.stretcherW !== undefined && raw.stretcherW !== "" ? posNum(raw.stretcherW, ws.stretcherW) : "",
+      railOrient: raw.railOrient === "flat" ? "flat" : "standing",
+      frontRailMode: raw.frontRailMode === "inset" ? "inset" : "flush",
+      frontRailInset: raw.frontRailInset !== undefined && raw.frontRailInset !== "" ? nonNegNum(raw.frontRailInset, 3.5) : "",
+      doorShortenMode: raw.doorShortenMode === "handle" ? "handle" : "none",
+      doorShortenCm: raw.doorShortenCm !== undefined && raw.doorShortenCm !== "" ? posNum(raw.doorShortenCm, 3.5) : "",
       backMode: ["groove", "flush", "inset", "partial", "none"].includes(raw.backMode) ? raw.backMode : defs.backMode,
       matBody: typeof raw.matBody === "string" ? raw.matBody.trim() : "",
       matDoor: typeof raw.matDoor === "string" ? raw.matDoor.trim() : "",
@@ -3282,10 +3444,19 @@ label small { font-weight: 500; }
     const innerH = unit.assembly === "base" && unit.topType === "stretchers"
       ? r2(netH - tBody)
       : r2(netH - 2 * tBody);
+    const railFlat = unit.railOrient === "flat";
+    const railDepth = railFlat ? stretcherW : tBody;
+    const frontRailInset = unit.frontRailMode === "inset"
+      ? (unit.frontRailInset !== "" ? unit.frontRailInset : 3.5)
+      : 0;
+    const doorShorten = unit.doorShortenMode === "handle"
+      ? (unit.doorShortenCm !== "" ? unit.doorShortenCm : 3.5)
+      : 0;
 
     return {
       tBody, tDoor, tBack, tDrawerBottom, grooveDist, grooveDepth, backClearance,
       doorGap, shelfWidthGap, shelfDepthSetback: ws.shelfDepthSetback, stretcherW,
+      railFlat, railDepth, frontRailInset, doorShorten,
       legH, netH, netD, clearD, innerW, sideH, innerH,
       matBody: unit.matBody || ws.matBody,
       matDoor: unit.matDoor || ws.matDoor,
@@ -3342,6 +3513,20 @@ label small { font-weight: 500; }
       if (unit.lowerH + unit.ovenH + unit.microH > dim.netH) {
         errors.push("مجموع ارتفاع الجزء السفلي والفرن والميكروويف أكبر من ارتفاع الدولاب الطولي.");
       }
+    }
+    if (unit.assembly === "base" && unit.topType === "stretchers") {
+      const minD = unit.type === "corner_l"
+        ? Math.min(dim.netD, unit.depthMode === "total" ? r2(unit.dLeft - dim.tDoor - 0.2) : r2(unit.dLeft))
+        : dim.netD;
+      if (dim.railDepth > minD - dim.tBody) {
+        errors.push("عرض العارضة (" + fmt1(dim.stretcherW) + " سم) أكبر من عمق العلبة المتاح.");
+      } else if (unit.frontRailMode === "inset" && dim.frontRailInset + 2 * dim.railDepth > minD) {
+        const maxInset = Math.max(0, r2(minD - 2 * dim.railDepth));
+        errors.push("مسافة دخول العارضة الأمامية كبيرة على عمق العلبة (الحد الأقصى " + fmt1(maxInset) + " سم).");
+      }
+    }
+    if (dim.doorShorten > 0 && (unit.doors || 0) > 0 && dim.doorShorten >= dim.netH - 4) {
+      errors.push("مقدار قصر الضلف أكبر من ارتفاع الوحدة.");
     }
 
     return { ok: errors.length === 0, errors, warnings, unit, dim };
@@ -3523,6 +3708,13 @@ label small { font-weight: 500; }
     // 3) السقف أو العوارض
     if (hasTop) {
       if (unit.assembly === "base" && unit.topType === "stretchers") {
+        const railNote = [
+          "العارضة الأمامية " + (unit.frontRailMode === "inset"
+            ? "داخلة " + fmt1(dim.frontRailInset) + " سم"
+            : "متحدة مع الوش"),
+          "خلفية قدام الضهر",
+          unit.railOrient === "flat" ? "نايمة" : "واقفة"
+        ].join(" · ");
         pieces.push({
           name: "عارضة علوية (أمامية/خلفية)",
           l: dim.innerW,
@@ -3533,7 +3725,7 @@ label small { font-weight: 500; }
           edge: "t",
           groove: "",
           edgeType: "body",
-          note: "عارضة خلفية قدام الضهر"
+          note: railNote
         });
       } else {
         pieces.push({
@@ -3639,30 +3831,69 @@ label small { font-weight: 500; }
     if (!(count > 0)) return;
     opts = opts || {};
     const doorType = opts.doorType || "hinged";
+    const shorten = dim.doorShorten || 0;
+    const shortenNote = shorten > 0 ? "مقصور " + fmt1(shorten) + " سم للمقبض البلتي" : "";
     if (doorType === "flip") {
       const dh = r2((totalH / count) - 2 * dim.doorGap);
       const dw = r2(totalW - 2 * dim.doorGap);
-      pieces.push({
-        name: opts.name || "ضلفة قلاب",
-        l: dw,
-        w: dh,
-        n: count,
-        mat: dim.matDoor,
-        grain: grainOf(ws, "horizontal"),
-        edge: "tbrl",
-        groove: "",
-        edgeType: "door",
-        note: "قلاب علوي"
-      });
+      const topDh = r2(dh - shorten);
+      const flipShort = shorten > 0 && topDh > 0;
+      if (flipShort) {
+        pieces.push({
+          name: opts.name || "ضلفة قلاب",
+          l: dw,
+          w: topDh,
+          n: 1,
+          mat: dim.matDoor,
+          grain: grainOf(ws, "horizontal"),
+          edge: "tbrl",
+          groove: "",
+          edgeType: "door",
+          note: ["قلاب علوي", shortenNote].join(" · ")
+        });
+        if (count > 1) {
+          pieces.push({
+            name: opts.name || "ضلفة قلاب",
+            l: dw,
+            w: dh,
+            n: count - 1,
+            mat: dim.matDoor,
+            grain: grainOf(ws, "horizontal"),
+            edge: "tbrl",
+            groove: "",
+            edgeType: "door",
+            note: "قلاب علوي"
+          });
+        }
+      } else {
+        pieces.push({
+          name: opts.name || "ضلفة قلاب",
+          l: dw,
+          w: dh,
+          n: count,
+          mat: dim.matDoor,
+          grain: grainOf(ws, "horizontal"),
+          edge: "tbrl",
+          groove: "",
+          edgeType: "door",
+          note: "قلاب علوي"
+        });
+      }
       acc.flipStays += count;
       acc.hinges += count * 2;
-      acc.handles += count;
+      if (flipShort) {
+        acc.builtInHandleCm += dw;
+        acc.handles += Math.max(0, count - 1);
+      } else {
+        acc.handles += count;
+      }
       return;
     }
     if (doorType === "sliding") {
       const trackDed = 4.0;
       const overlap = 2.5;
-      const dh = r2(totalH - trackDed);
+      const dh = r2(totalH - trackDed - shorten);
+      if (!(dh > 0)) return;
       const dw = r2(((totalW - 2 * dim.tBody + overlap * (count - 1)) / count));
       pieces.push({
         name: opts.name || "ضلفة جرار",
@@ -3674,13 +3905,15 @@ label small { font-weight: 500; }
         edge: "tbrl",
         groove: "",
         edgeType: "door",
-        note: "جرار (خصم مسار 4 سم + ركوب 2.5 سم)"
+        note: "جرار (خصم مسار 4 سم + ركوب 2.5 سم)" + (shorten > 0 ? " · " + shortenNote : "")
       });
       acc.slidingSets += 1;
-      acc.handles += count;
+      if (shorten > 0) acc.builtInHandleCm += count * dw;
+      else acc.handles += count;
       return;
     }
-    const dh = r2(totalH - 2 * dim.doorGap);
+    const dh = r2(totalH - shorten - 2 * dim.doorGap);
+    if (!(dh > 0)) return;
     const dw = r2((totalW / count) - 2 * dim.doorGap);
     pieces.push({
       name: opts.name || "ضلفة",
@@ -3692,10 +3925,11 @@ label small { font-weight: 500; }
       edge: "tbrl",
       groove: "",
       edgeType: "door",
-      note: ""
+      note: shortenNote
     });
     acc.hinges += count * hingesPerDoor(dh);
-    acc.handles += count;
+    if (shorten > 0) acc.builtInHandleCm += count * dw;
+    else acc.handles += count;
   }
 
   function newAcc(unit, dim) {
@@ -3715,6 +3949,7 @@ label small { font-weight: 500; }
       runners: [],
       legs,
       handles: 0,
+      builtInHandleCm: 0,
       shelfPins: 0,
       rods: 0,
       sinkProtectorCm: 0
@@ -3907,8 +4142,12 @@ label small { font-weight: 500; }
           note: ""
         });
         if (unit.topType === "stretchers") {
-          pieces.push({ name: "عارضة أمامية يمين", l: r2(cutR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
-          pieces.push({ name: "عارضة أمامية شمال", l: r2(cutL - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
+          const cFrontRailNote = [
+            unit.frontRailMode === "inset" ? "داخلة " + fmt1(dim.frontRailInset) + " سم" : "متحدة مع الوش",
+            unit.railOrient === "flat" ? "نايمة" : "واقفة"
+          ].join(" · ");
+          pieces.push({ name: "عارضة أمامية يمين", l: r2(cutR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: cFrontRailNote });
+          pieces.push({ name: "عارضة أمامية شمال", l: r2(cutL - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: cFrontRailNote });
           pieces.push({ name: "عارضة خلفية يمين", l: r2(wR - dim.tBody), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
           pieces.push({ name: "عارضة خلفية شمال", l: r2(wL - dim.tBody - dim.stretcherW), w: r2(dim.stretcherW), n: 1, mat: dim.matBody, grain: "auto", edge: "t", groove: "", edgeType: "body", note: "" });
         } else {
@@ -3976,51 +4215,58 @@ label small { font-weight: 500; }
         }
         // ضلف زاوية L (مفصلية 165° + بي فولد)
         if (unit.doors > 0) {
-          const dh = r2(dim.netH - 2 * dim.doorGap);
+          const cornerShorten = dim.doorShorten || 0;
+          const cornerDoorNote = cornerShorten > 0 ? "مقصور " + fmt1(cornerShorten) + " سم للمقبض البلتي" : "";
+          const dh = r2(dim.netH - cornerShorten - 2 * dim.doorGap);
           if (unit.doors === 1) {
+            const dwCorner = r2(cutR - 2 * dim.doorGap);
             pieces.push({
               name: "ضلفة زاوية L",
               l: dh,
-              w: r2(cutR - 2 * dim.doorGap),
+              w: dwCorner,
               n: 1,
               mat: dim.matDoor,
               grain: grainOf(ws, "door"),
               edge: "tbrl",
               groove: "",
               edgeType: "door",
-              note: ""
+              note: cornerDoorNote
             });
             acc.cornerHinges += hingesPerDoor(dh);
-            acc.handles += 1;
+            if (cornerShorten > 0) acc.builtInHandleCm += dwCorner;
+            else acc.handles += 1;
           } else {
+            const dwRight = r2(cutR - dim.tDoor - 2 * dim.doorGap);
+            const dwLeft = r2(cutL - 2 * dim.doorGap);
             pieces.push({
               name: "ضلفة زاوية يمين",
               l: dh,
-              w: r2(cutR - dim.tDoor - 2 * dim.doorGap),
+              w: dwRight,
               n: 1,
               mat: dim.matDoor,
               grain: grainOf(ws, "door"),
               edge: "tbrl",
               groove: "",
               edgeType: "door",
-              note: "ضلفة زاوية مزدوجة"
+              note: ["ضلفة زاوية مزدوجة", cornerDoorNote].filter(Boolean).join(" · ")
             });
             pieces.push({
               name: "ضلفة زاوية شمال",
               l: dh,
-              w: r2(cutL - 2 * dim.doorGap),
+              w: dwLeft,
               n: 1,
               mat: dim.matDoor,
               grain: grainOf(ws, "door"),
               edge: "tbrl",
               groove: "",
               edgeType: "door",
-              note: "ضلفة زاوية مزدوجة"
+              note: ["ضلفة زاوية مزدوجة", cornerDoorNote].filter(Boolean).join(" · ")
             });
             const hCount = hingesPerDoor(dh);
             acc.cornerHinges += hCount;
             acc.bifoldHinges += hCount;
-            acc.handles += 1;
+            if (cornerShorten > 0) acc.builtInHandleCm += dwRight + dwLeft;
+            else acc.handles += 1;
           }
         }
         break;
@@ -4198,6 +4444,7 @@ label small { font-weight: 500; }
       runners: acc.runners.map(r => ({ depth: r.depth, count: r.count * qty })),
       legs: acc.legs * qty,
       handles: acc.handles * qty,
+      builtInHandleCm: r2(acc.builtInHandleCm * qty),
       shelfPins: acc.shelfPins * qty,
       rods: acc.rods * qty,
       sinkProtectorCm: r2(acc.sinkProtectorCm * qty)
@@ -4210,7 +4457,7 @@ label small { font-weight: 500; }
     const out = {
       hinges: 0, cornerHinges: 0, bifoldHinges: 0, flipStays: 0, slidingSets: 0,
       runnersByDepth: Object.create(null), totalRunners: 0,
-      legs: 0, handles: 0, shelfPins: 0, rods: 0, sinkProtectorCm: 0
+      legs: 0, handles: 0, builtInHandleCm: 0, shelfPins: 0, rods: 0, sinkProtectorCm: 0
     };
     (list || []).forEach(a => {
       if (!a) return;
@@ -4221,6 +4468,7 @@ label small { font-weight: 500; }
       out.slidingSets += a.slidingSets || 0;
       out.legs += a.legs || 0;
       out.handles += a.handles || 0;
+      out.builtInHandleCm = r2(out.builtInHandleCm + (a.builtInHandleCm || 0));
       out.shelfPins += a.shelfPins || 0;
       out.rods += a.rods || 0;
       out.sinkProtectorCm = r2(out.sinkProtectorCm + (a.sinkProtectorCm || 0));
@@ -4358,20 +4606,27 @@ label small { font-weight: 500; }
       const doorAreaH = unit.type === "tall_cabinet" && unit.tallLayout === "fridge"
         ? Math.max(12, (dim.netH - unit.fridgeH) * scaleY)
         : cabH;
+      const doorShortPx = (dim.doorShorten || 0) * scaleY;
       if (unit.doorType === "flip") {
         const fh = doorAreaH / doors;
         for (let i = 0; i < doors; i++) {
-          const dy = doorStart + i * fh;
-          svg += '<rect x="' + (ox + 2) + '" y="' + (dy + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(8, fh - 4) + '" rx="2" fill="rgba(235,215,184,0.82)" stroke="#6E4323" stroke-width="1.2"/>';
-          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (dy + fh - 7) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (dy + fh - 7) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
+          const topShift = i === 0 ? doorShortPx : 0;
+          const dy = doorStart + i * fh + topShift;
+          const ph = Math.max(8, fh - 4 - topShift);
+          svg += '<rect x="' + (ox + 2) + '" y="' + (dy + 2) + '" width="' + (boxW - 4) + '" height="' + ph + '" rx="2" fill="rgba(235,215,184,0.82)" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (dy + 2 + ph - 5) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (dy + 2 + ph - 5) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
         }
       } else {
         const dw = boxW / doors;
+        const doorTop = doorStart + 2 + doorShortPx;
+        const doorH = Math.max(10, doorAreaH - 4 - doorShortPx);
+        const hMid = doorTop + doorH / 2;
+        const hHalf = Math.max(4, doorH * 0.08);
         for (let i = 0; i < doors; i++) {
           const dx = ox + i * dw;
-          svg += '<rect x="' + (dx + 2) + '" y="' + (doorStart + 2) + '" width="' + Math.max(8, dw - 4) + '" height="' + Math.max(10, doorAreaH - 4) + '" rx="2" fill="rgba(235,215,184,0.72)" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<rect x="' + (dx + 2) + '" y="' + doorTop + '" width="' + Math.max(8, dw - 4) + '" height="' + doorH + '" rx="2" fill="rgba(235,215,184,0.72)" stroke="#6E4323" stroke-width="1.2"/>';
           const hx = i % 2 === 0 ? dx + dw - 7 : dx + 7;
-          svg += '<line x1="' + hx + '" y1="' + (doorStart + doorAreaH * 0.42) + '" x2="' + hx + '" y2="' + (doorStart + doorAreaH * 0.58) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
+          svg += '<line x1="' + hx + '" y1="' + (hMid - hHalf) + '" x2="' + hx + '" y2="' + (hMid + hHalf) + '" stroke="#4C2D17" stroke-width="2.2" stroke-linecap="round"/>';
         }
       }
     }
@@ -4409,6 +4664,1223 @@ label small { font-weight: 500; }
     generateAllUnits,
     mergeAccessories,
     buildUnitSvg
+  };
+});
+</script>
+<script>
+/* ===== js/units-3d.js ===== */
+/* حاسبة تقطيع الألواح — حرفة
+ * units-3d.js: رسم الوحدة ثلاثي الأبعاد (إسقاط isometric) بـ SVG خالص
+ * بدون أي مكتبات خارجية — يشتغل أوفلاين ويطبع vector على A4.
+ * الدوال خالصة (بدون DOM) وقابلة للاختبار في Node.
+ */
+(function (root, factory) {
+  const UE = (root.Herfa && root.Herfa.unitsEngine) || (typeof require === "function" ? require("./units-engine.js") : null);
+  const U = (root.Herfa && root.Herfa.utils) || (typeof require === "function" ? require("./utils.js") : null);
+  const api = factory(UE, U);
+  root.Herfa = root.Herfa || {};
+  root.Herfa.units3d = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (UE, U) {
+  "use strict";
+
+  const num = U && U.num ? U.num : v => parseFloat(v);
+  const esc = U && U.esc ? U.esc : s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  function r2(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
+  function fmt1(v) { return Math.round(v * 10) / 10; }
+
+  const OPEN_ANGLE = 65 * Math.PI / 180;
+  const FLIP_ANGLE = 75 * Math.PI / 180;
+
+  const MAT_COLORS = {
+    body: "#F1DFC1",
+    door: "#E7CEA7",
+    shelf: "#E6D0AD",
+    back: "#D7BD96",
+    leg: "#7D6B58",
+    dark: "#3A3531",
+    glass: "#1F1C1A",
+    handle: "#4C2D17",
+    blind: "#D9BE96",
+    steel: "#B9B5AF",
+    steelDark: "#9F9B95"
+  };
+  const DARK_MATS = { dark: 1, glass: 1, handle: 1, leg: 1 };
+  const LIGHT_DIR = (function () {
+    const v = [0.327, 0.794, 0.514];
+    const len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
+    return [v[0] / len, v[1] / len, v[2] / len];
+  })();
+
+  function hexToRgb(hex) {
+    const h = String(hex || "#000").replace("#", "");
+    const full = h.length === 3 ? h.split("").map(c => c + c).join("") : h;
+    const n = parseInt(full, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function shade(hex, f) {
+    const [r, g, b] = hexToRgb(hex);
+    const cl = v => Math.max(0, Math.min(255, Math.round(v * f)));
+    return "#" + [cl(r), cl(g), cl(b)].map(v => v.toString(16).padStart(2, "0")).join("");
+  }
+
+  // ---------------------------------------------------------------------------
+  // الهندسة: صناديق + دوران بسيط حول محور
+  // ---------------------------------------------------------------------------
+  function rotateVec(dx, dy, dz, axis, angle) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    if (axis === "y") return { x: dx * c + dz * s, y: dy, z: -dx * s + dz * c };
+    if (axis === "x") return { x: dx, y: dy * c - dz * s, z: dy * s + dz * c };
+    return { x: dx * c - dy * s, y: dx * s + dy * c, z: dz };
+  }
+  function transformPoint(x, y, z, rot) {
+    if (!rot) return { x, y, z };
+    const dx = x - rot.pivot.x, dy = y - rot.pivot.y, dz = z - rot.pivot.z;
+    const v = rotateVec(dx, dy, dz, rot.axis, rot.angle);
+    return { x: rot.pivot.x + v.x, y: rot.pivot.y + v.y, z: rot.pivot.z + v.z };
+  }
+  function transformNormal(nx, ny, nz, rot) {
+    if (!rot) return { x: nx, y: ny, z: nz };
+    return rotateVec(nx, ny, nz, rot.axis, rot.angle);
+  }
+
+  function addBox(scene, x0, x1, y0, y1, z0, z1, mat, opts) {
+    opts = opts || {};
+    if (!(x1 > x0) || !(y1 > y0) || !(z1 > z0)) return;
+    scene.boxes.push({
+      x0, x1, y0, y1, z0, z1,
+      mat: mat || "body",
+      rot: opts.rot || null,
+      stroke: opts.stroke || null,
+      strokeWidth: opts.strokeWidth || null,
+      opacity: opts.opacity === undefined ? 1 : opts.opacity
+    });
+  }
+
+  function addNote(scene, x, y, z, text, opts) {
+    opts = opts || {};
+    scene.notes.push({
+      x, y, z, text,
+      fill: opts.fill || "#4C2D17",
+      size: opts.size || 4,
+      halo: !!opts.halo
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // الإسقاط isometric
+  // ---------------------------------------------------------------------------
+  function makeProjector(yawDeg, pitchDeg) {
+    const yaw = yawDeg * Math.PI / 180;
+    const pitch = pitchDeg * Math.PI / 180;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return {
+      point(x, y, z) {
+        const x1 = x * cy + z * sy;
+        const z1 = -x * sy + z * cy;
+        const y2 = y * cp - z1 * sp;
+        const depth = y * sp + z1 * cp;
+        return { x: x1, y: -y2, depth };
+      },
+      // اتجاه الكاميرا في إحداثيات العالم (نقطة من الجسم نحو الكاميرا)
+      dir: { x: -sy * cp, y: sp, z: cy * cp }
+    };
+  }
+
+  const BOX_FACES = [
+    { n: [0, 0, 1], v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },  // أمامي +z
+    { n: [0, 0, -1], v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]] }, // خلفي -z
+    { n: [1, 0, 0], v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] },  // يمين +x
+    { n: [-1, 0, 0], v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] }, // شمال -x
+    { n: [0, 1, 0], v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },  // أعلى +y
+    { n: [0, -1, 0], v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] }  // أسفل -y
+  ];
+
+  function makePlane(pts, fallbackNormal) {
+    // Newell's method للحصول على متجه عمودي ثابت
+    let nx = 0, ny = 0, nz = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      nx += (a.y - b.y) * (a.z + b.z);
+      ny += (a.z - b.z) * (a.x + b.x);
+      nz += (a.x - b.x) * (a.y + b.y);
+    }
+    const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len < 1e-9) return null;
+    nx /= len; ny /= len; nz /= len;
+    if (fallbackNormal && nx * fallbackNormal.x + ny * fallbackNormal.y + nz * fallbackNormal.z < 0) {
+      nx = -nx; ny = -ny; nz = -nz;
+    }
+    return { nx, ny, nz, d: nx * pts[0].x + ny * pts[0].y + nz * pts[0].z };
+  }
+
+  function collectPolygons(scene, proj) {
+    const polys = [];
+    const dir = proj.dir;
+    scene.boxes.forEach(box => {
+      const { x0, x1, y0, y1, z0, z1 } = box;
+      const corners = [];
+      for (let ix = 0; ix < 2; ix++) {
+        for (let iy = 0; iy < 2; iy++) {
+          for (let iz = 0; iz < 2; iz++) {
+            corners.push(transformPoint(ix ? x1 : x0, iy ? y1 : y0, iz ? z1 : z0, box.rot));
+          }
+        }
+      }
+      // ترتيب corners: index = ix*4 + iy*2 + iz
+      const ci = (ix, iy, iz) => ix * 4 + iy * 2 + iz;
+      BOX_FACES.forEach(f => {
+        const n = transformNormal(f.n[0], f.n[1], f.n[2], box.rot);
+        const dotDir = n.x * dir.x + n.y * dir.y + n.z * dir.z;
+        if (dotDir <= 0.0001) return; // backface culling
+        const pts = f.v.map(([ix, iy, iz]) => corners[ci(ix, iy, iz)]);
+        const plane = makePlane(pts, n);
+        if (!plane) return;
+        const light = Math.max(0, n.x * LIGHT_DIR[0] + n.y * LIGHT_DIR[1] + n.z * LIGHT_DIR[2]);
+        const base = MAT_COLORS[box.mat] || MAT_COLORS.body;
+        const fill = shade(base, 0.72 + 0.34 * light);
+        const stroke = box.stroke || (DARK_MATS[box.mat] ? "#1F1B18" : "#6E4323");
+        polys.push({
+          pts,
+          cuts: [false, false, false, false],
+          plane,
+          fill,
+          stroke,
+          strokeWidth: box.strokeWidth || 0.34,
+          opacity: box.opacity
+        });
+      });
+    });
+    return polys;
+  }
+
+  // ---------------------------------------------------------------------------
+  // BSP: ترتيب الأوجه من الأبعد للأقرب مع تقسيم المضلعات المتقاطعة
+  // ---------------------------------------------------------------------------
+  const EPS = 1e-4;
+
+  function classifyAgainst(poly, plane) {
+    let pos = false, neg = false;
+    for (let i = 0; i < poly.pts.length; i++) {
+      const p = poly.pts[i];
+      const d = plane.nx * p.x + plane.ny * p.y + plane.nz * p.z - plane.d;
+      if (d > EPS) pos = true;
+      else if (d < -EPS) neg = true;
+      if (pos && neg) return "split";
+    }
+    if (pos) return "front";
+    if (neg) return "back";
+    return "coplanar";
+  }
+
+  function clipSide(pts, dists, keepFront) {
+    const out = [];
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const da = dists[i], db = dists[(i + 1) % n];
+      const aIn = keepFront ? da >= -EPS : da <= EPS;
+      if (aIn) out.push(a);
+      if ((da > EPS && db < -EPS) || (da < -EPS && db > EPS)) {
+        const t = da / (da - db);
+        out.push({
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t,
+          z: a.z + (b.z - a.z) * t
+        });
+      }
+    }
+    return out;
+  }
+
+  function onSegment(p, a, b) {
+    const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+    const len2 = abx * abx + aby * aby + abz * abz;
+    if (len2 < 1e-12) return false;
+    const apx = p.x - a.x, apy = p.y - a.y, apz = p.z - a.z;
+    const cx = aby * apz - abz * apy;
+    const cy = abz * apx - abx * apz;
+    const cz = abx * apy - aby * apx;
+    const dist = Math.sqrt(cx * cx + cy * cy + cz * cz) / Math.sqrt(len2);
+    if (dist > 1e-3) return false;
+    const t = (apx * abx + apy * aby + apz * abz) / len2;
+    return t >= -1e-4 && t <= 1 + 1e-4;
+  }
+
+  function isOriginalEdge(origPts, p, q) {
+    const n = origPts.length;
+    for (let i = 0; i < n; i++) {
+      const a = origPts[i], b = origPts[(i + 1) % n];
+      if (onSegment(p, a, b) && onSegment(q, a, b)) return true;
+    }
+    return false;
+  }
+
+  function buildSubPoly(orig, rawPts) {
+    const clean = [];
+    for (const p of rawPts) {
+      const last = clean[clean.length - 1];
+      if (!last || Math.abs(last.x - p.x) + Math.abs(last.y - p.y) + Math.abs(last.z - p.z) > 1e-6) clean.push(p);
+    }
+    if (clean.length > 1) {
+      const f = clean[0], l = clean[clean.length - 1];
+      if (Math.abs(f.x - l.x) + Math.abs(f.y - l.y) + Math.abs(f.z - l.z) <= 1e-6) clean.pop();
+    }
+    if (clean.length < 3) return null;
+    const n = clean.length;
+    const cuts = new Array(n);
+    for (let i = 0; i < n; i++) {
+      cuts[i] = !isOriginalEdge(orig.pts, clean[i], clean[(i + 1) % n]);
+    }
+    return {
+      pts: clean,
+      cuts,
+      plane: orig.plane,
+      fill: orig.fill,
+      stroke: orig.stroke,
+      strokeWidth: orig.strokeWidth,
+      opacity: orig.opacity
+    };
+  }
+
+  function splitPoly(poly, plane) {
+    const dists = poly.pts.map(p => plane.nx * p.x + plane.ny * p.y + plane.nz * p.z - plane.d);
+    return {
+      front: buildSubPoly(poly, clipSide(poly.pts, dists, true)),
+      back: buildSubPoly(poly, clipSide(poly.pts, dists, false))
+    };
+  }
+
+  function buildBsp(polys) {
+    if (!polys.length) return null;
+    let splitterIdx = 0;
+    if (polys.length > 4) {
+      const step = Math.max(1, Math.floor(polys.length / 12));
+      let bestScore = Infinity;
+      for (let ci = 0; ci < polys.length; ci += step) {
+        const plane = polys[ci].plane;
+        let f = 0, b = 0, s = 0;
+        for (let j = 0; j < polys.length; j++) {
+          if (j === ci) continue;
+          const c = classifyAgainst(polys[j], plane);
+          if (c === "front") f++;
+          else if (c === "back") b++;
+          else if (c === "split") s++;
+        }
+        const score = s * 8 + Math.abs(f - b);
+        if (score < bestScore) { bestScore = score; splitterIdx = ci; }
+      }
+    }
+    const splitter = polys[splitterIdx];
+    const plane = splitter.plane;
+    const front = [], back = [], coplanar = [];
+    for (let j = 0; j < polys.length; j++) {
+      if (j === splitterIdx) { coplanar.push(polys[j]); continue; }
+      const p = polys[j];
+      const c = classifyAgainst(p, plane);
+      if (c === "coplanar") coplanar.push(p);
+      else if (c === "front") front.push(p);
+      else if (c === "back") back.push(p);
+      else {
+        const parts = splitPoly(p, plane);
+        if (parts.front) front.push(parts.front);
+        if (parts.back) back.push(parts.back);
+      }
+    }
+    return {
+      coplanar,
+      front: buildBsp(front),
+      back: buildBsp(back)
+    };
+  }
+
+  function traverseBsp(node, out) {
+    if (!node) return;
+    traverseBsp(node.back, out);
+    for (let i = 0; i < node.coplanar.length; i++) out.push(node.coplanar[i]);
+    traverseBsp(node.front, out);
+  }
+
+  function sortPolygons(polys) {
+    const tree = buildBsp(polys);
+    const out = [];
+    traverseBsp(tree, out);
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------
+  // عناصر مساعدة للبناء
+  // ---------------------------------------------------------------------------
+  function addLegsRect(scene, W, D, legH, count) {
+    const inset = 3.2, s = 4.6;
+    const pts = [
+      [inset, inset], [W - inset, inset],
+      [inset, D - inset], [W - inset, D - inset]
+    ];
+    if (count >= 6) pts.push([W / 2, inset], [W / 2, D - inset]);
+    pts.forEach(([x, z]) => addBox(scene, x - s / 2, x + s / 2, 0, legH, z - s / 2, z + s / 2, "leg", { stroke: "#5A4A3A" }));
+  }
+
+  function addStandardCarcass(scene, unit, dim, ws, opts) {
+    opts = opts || {};
+    const W = unit.w, H = unit.h, netD = dim.netD;
+    const tB = dim.tBody, tD = dim.tDoor, tBack = dim.tBack;
+    const legH = dim.legH, netH = dim.netH;
+    const y0 = legH, y1 = H;
+    const isBase = unit.assembly === "base";
+    const topStretchers = isBase && unit.topType === "stretchers";
+    const isFloor = unit.type !== "upper_cabinet";
+
+    if (legH > 0.05 && opts.legs !== false && isFloor) addLegsRect(scene, W, netD, legH, W > 95 ? 6 : 4);
+    if (legH > 0.05 && isFloor && unit.heightMode === "total" && ws.includeToeKick) {
+      addBox(scene, 0, W, 0, Math.max(0.5, legH - 0.3), netD, netD + tD, "door");
+    }
+
+    if (isBase) {
+      addBox(scene, 0, W, y0, y0 + tB, 0, netD, "body");
+      addBox(scene, 0, tB, y0 + tB, y1, 0, netD, "body");
+      addBox(scene, W - tB, W, y0 + tB, y1, 0, netD, "body");
+      if (topStretchers) {
+        const sw = Math.min(dim.stretcherW, Math.max(1, netH - tB));
+        const flat = !!dim.railFlat;
+        const railD = Math.min(dim.railDepth || (flat ? sw : tB), Math.max(0.5, netD - 0.5));
+        const inset = Math.min(dim.frontRailInset || 0, Math.max(0, netD - railD - 0.5));
+        const frontZ1 = netD - inset;
+        const frontZ0 = Math.max(0.1, frontZ1 - railD);
+        if (flat) {
+          addBox(scene, tB, W - tB, y1 - tB, y1, frontZ0, frontZ1, "body");
+          addBox(scene, tB, W - tB, y1 - tB, y1, 0, railD, "body");
+        } else {
+          addBox(scene, tB, W - tB, y1 - sw, y1, frontZ0, frontZ1, "body");
+          addBox(scene, tB, W - tB, y1 - sw, y1, 0, railD, "body");
+        }
+      } else {
+        addBox(scene, tB, W - tB, y1 - tB, y1, 0, netD, "body");
+      }
+    } else {
+      addBox(scene, 0, tB, y0, y1, 0, netD, "body");
+      addBox(scene, W - tB, W, y0, y1, 0, netD, "body");
+      addBox(scene, tB, W - tB, y0, y0 + tB, 0, netD, "body");
+      addBox(scene, tB, W - tB, y1 - tB, y1, 0, netD, "body");
+    }
+
+    // الضهر
+    if (unit.backMode !== "none") {
+      const bz1 = Math.max(0.5, tBack);
+      if (unit.backMode === "flush") {
+        addBox(scene, 0, W, y0, y1, 0, bz1, "back");
+      } else if (unit.backMode === "partial") {
+        const bh = Math.min(unit.partialBackH || 28, netH - tB);
+        addBox(scene, tB, W - tB, y0 + tB, y0 + tB + bh, 0.2, 0.2 + bz1, "back");
+      } else if (unit.backMode === "inset") {
+        addBox(scene, tB, W - tB, y0 + tB, y1 - tB, 0.2, 0.2 + bz1, "back");
+      } else {
+        const by0 = y0 + tB;
+        const by1 = topStretchers ? y1 : y1 - tB;
+        addBox(scene, tB, W - tB, by0, by1, 0.2, 0.2 + bz1, "back");
+      }
+    }
+
+    return {
+      W, H, legH, netH, netD, tB, tD, tBack,
+      y0, y1,
+      innerBottom: y0 + tB,
+      innerTop: y1 - tB,
+      innerW: W - 2 * tB,
+      shelfZ0: 0.2 + tBack + Math.max(0, dim.grooveDist),
+      shelfZ1: Math.max(1, netD - dim.shelfDepthSetback),
+      zFront: netD
+    };
+  }
+
+  function addShelf(scene, c, x0, x1, y, z0, z1, mat) {
+    const t = c.tB;
+    addBox(scene, x0, x1, y - t / 2, y + t / 2,
+      z0 === undefined ? c.shelfZ0 : z0,
+      z1 === undefined ? c.shelfZ1 : z1,
+      mat || "shelf");
+  }
+
+  function addDoorPanel(scene, o) {
+    const gap = o.gap === undefined ? 0.2 : o.gap;
+    const tD = o.tDoor;
+    const shorten = o.shorten || 0;
+    const plane = o.plane || "front";
+    const stripTop = o.stripTop !== undefined ? o.stripTop : o.y1;
+    const stripH = o.stripH !== undefined ? o.stripH : shorten;
+    const stripY0 = stripTop - stripH + 0.15;
+    const stripY1 = stripTop - 0.15;
+    if (plane === "side") {
+      // باب على وش جانبي facing +x
+      const x0 = o.xFace, x1 = o.xFace + tD;
+      const y0 = o.y0 + gap, y1 = o.y1 - shorten - gap;
+      const z0 = o.z0 + gap, z1 = o.z1 - gap;
+      if (z1 <= z0 || y1 <= y0) return;
+      let rot = null;
+      if (o.open && o.hinge) {
+        if (o.hinge === "back") rot = { axis: "y", angle: OPEN_ANGLE, pivot: { x: o.xFace, y: 0, z: o.z0 } };
+        else if (o.hinge === "front") rot = { axis: "y", angle: -OPEN_ANGLE, pivot: { x: o.xFace, y: 0, z: o.z1 } };
+      }
+      addBox(scene, x0, x1, y0, y1, z0, z1, o.mat || "door", { rot });
+      if (o.builtInHandle) {
+        addBox(scene, o.xFace + tD * 0.15, o.xFace + tD * 0.85, stripY0, stripY1, z0, z1, "handle", { stroke: "#3A2110" });
+      } else if (o.handle !== false) {
+        const freeFront = o.hinge === "back";
+        const hz0 = freeFront ? z1 - 2.6 : z0 + 1.4;
+        const cy = (y0 + y1) / 2;
+        const hh = Math.min(9, Math.max(4, (y1 - y0) * 0.16));
+        addBox(scene, x1, x1 + 1.1, cy - hh / 2, cy + hh / 2, hz0, hz0 + 1.2, "handle", { rot, stroke: "#3A2110" });
+      }
+      return;
+    }
+    const x0 = o.x0 + gap, x1 = o.x1 - gap;
+    const y0 = o.y0 + gap, y1 = o.y1 - shorten - gap;
+    if (x1 <= x0 || y1 <= y0) return;
+    const z0 = o.zFront, z1 = o.zFront + tD;
+    let rot = null;
+    if (o.open && o.hinge) {
+      if (o.hinge === "left") rot = { axis: "y", angle: -OPEN_ANGLE, pivot: { x: o.x0, y: 0, z: z0 } };
+      else if (o.hinge === "right") rot = { axis: "y", angle: OPEN_ANGLE, pivot: { x: o.x1, y: 0, z: z0 } };
+      else if (o.hinge === "top") rot = { axis: "x", angle: -FLIP_ANGLE, pivot: { x: 0, y: o.y1, z: z0 } };
+      else if (o.hinge === "bottom") rot = { axis: "x", angle: FLIP_ANGLE, pivot: { x: 0, y: o.y0, z: z0 } };
+    }
+    addBox(scene, x0, x1, y0, y1, z0, z1, o.mat || "door", { rot });
+    if (o.builtInHandle) {
+      addBox(scene, o.x0 + 0.05, o.x1 - 0.05, stripY0, stripY1, o.zFront, o.zFront + tD * 0.72, "handle", { stroke: "#3A2110" });
+    } else if (o.handle !== false) {
+      if (o.hinge === "top" || o.hinge === "bottom") {
+        const mid = (x0 + x1) / 2;
+        const hw = Math.min(12, Math.max(4, (x1 - x0) * 0.22));
+        const hy = o.hinge === "top" ? y0 + 1.4 : y1 - 2.6;
+        addBox(scene, mid - hw / 2, mid + hw / 2, hy, hy + 1.2, z1, z1 + 1.1, "handle", { rot, stroke: "#3A2110" });
+      } else {
+        const freeRight = o.hinge !== "right";
+        const hx = freeRight ? x1 - 2.2 : x0 + 1.0;
+        const cy = (y0 + y1) / 2;
+        const hh = Math.min(9, Math.max(4, (y1 - y0) * 0.16));
+        addBox(scene, hx, hx + 1.2, cy - hh / 2, cy + hh / 2, z1, z1 + 1.1, "handle", { rot, stroke: "#3A2110" });
+      }
+    }
+  }
+
+  function addHingedDoorGroup(scene, o) {
+    if (!(o.count > 0)) return;
+    const totalW = o.x1 - o.x0;
+    if (totalW <= 0) return;
+    const dw = totalW / o.count;
+    for (let i = 0; i < o.count; i++) {
+      const x0 = o.x0 + i * dw;
+      addDoorPanel(scene, {
+        x0, x1: x0 + dw,
+        y0: o.y0, y1: o.y1,
+        zFront: o.zFront, tDoor: o.tDoor, gap: o.gap,
+        shorten: o.shorten || 0,
+        builtInHandle: !!o.builtInHandle,
+        open: o.open,
+        hinge: o.hingeFor ? o.hingeFor(i) : (i % 2 === 0 ? "left" : "right"),
+        mat: o.mat || "door"
+      });
+    }
+  }
+
+  function addFlipDoorGroup(scene, o) {
+    if (!(o.count > 0)) return;
+    const dh = (o.y1 - o.y0) / o.count;
+    const shorten = o.shorten || 0;
+    const origTop = o.y1;
+    for (let i = 0; i < o.count; i++) {
+      const y1 = origTop - i * dh - (i === 0 ? shorten : 0);
+      const y0 = origTop - (i + 1) * dh;
+      addDoorPanel(scene, {
+        x0: o.x0, x1: o.x1, y0, y1,
+        zFront: o.zFront, tDoor: o.tDoor, gap: o.gap,
+        open: o.open, hinge: "top", mat: o.mat || "door",
+        builtInHandle: i === 0 && !!o.builtInHandle,
+        stripTop: i === 0 ? origTop : undefined,
+        stripH: i === 0 ? shorten : 0
+      });
+    }
+  }
+
+  function addDrawerFront(scene, o) {
+    const gap = o.gap === undefined ? 0.2 : o.gap;
+    const x0 = o.x0 + gap, x1 = o.x1 - gap;
+    const y0 = o.y0 + gap, y1 = o.y1 - gap;
+    if (x1 <= x0 || y1 <= y0) return;
+    const z0 = o.zFront, z1 = o.zFront + o.tDoor;
+    addBox(scene, x0, x1, y0, y1, z0, z1, o.mat || "door");
+    const mid = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const hw = Math.min(14, Math.max(4, (x1 - x0) * 0.22));
+    addBox(scene, mid - hw / 2, mid + hw / 2, cy - 0.7, cy + 0.7, z1, z1 + 1.1, "handle", { stroke: "#3A2110" });
+  }
+
+  function parseHeights(text, count, totalH) {
+    const parts = String(text || "").split(/[,\s،/+]+/).map(s => num(s)).filter(n => isFinite(n) && n > 0);
+    let heights;
+    if (!parts.length) {
+      heights = Array.from({ length: count }, () => totalH / count);
+    } else {
+      heights = [];
+      for (let i = 0; i < count; i++) heights.push(parts[i] !== undefined ? parts[i] : parts[parts.length - 1]);
+    }
+    const sum = heights.reduce((a, b) => a + b, 0);
+    return sum > 0 ? heights.map(h => h * totalH / sum) : Array.from({ length: count }, () => totalH / count);
+  }
+
+  // ---------------------------------------------------------------------------
+  // بناء المشهد حسب نوع الوحدة
+  // ---------------------------------------------------------------------------
+  function buildScene(unit, dim, ws, opts) {
+    opts = opts || {};
+    const scene = { boxes: [], notes: [] };
+    const doorsOpen = !!opts.doorsOpen;
+    const W = unit.w, H = unit.h, netD = dim.netD;
+    const tB = dim.tBody, tD = dim.tDoor, gap = dim.doorGap;
+    const zFront = netD;
+    const doors = unit.doors || 0;
+    const doorShorten = dim.doorShorten || 0;
+    const builtInHandle = unit.doorShortenMode === "handle" && doorShorten > 0;
+
+    function shelvesEvenly(c, count, x0, x1, yA, yB) {
+      if (!(count > 0) || !(yB > yA)) return;
+      for (let i = 1; i <= count; i++) {
+        const y = yA + (yB - yA) * i / (count + 1);
+        addShelf(scene, c, x0 === undefined ? c.tB : x0, x1 === undefined ? W - c.tB : x1, y);
+      }
+    }
+
+    switch (unit.type) {
+      case "base_cabinet":
+      case "upper_cabinet":
+      case "sink_cabinet": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        shelvesEvenly(c, unit.shelves || 0, undefined, undefined, c.innerBottom, c.innerTop);
+        if (doors > 0) {
+          if (unit.type === "upper_cabinet" && unit.doorType === "flip") {
+            addFlipDoorGroup(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y1, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+          } else {
+            addHingedDoorGroup(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y1, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+          }
+        }
+        break;
+      }
+
+      case "drawer_unit": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        const heights = parseHeights(unit.drawerMode === "custom" ? unit.customHeights : "", unit.drawerCount || 1, c.netH);
+        let yTop = c.y1;
+        heights.forEach(h => {
+          const yBot = yTop - h;
+          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+          yTop = yBot;
+        });
+        break;
+      }
+
+      case "chest_komod": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        const openShelfH = unit.openShelfH || 0;
+        const hasOpen = openShelfH > 0 && openShelfH < c.netH - 12;
+        const drawTop = hasOpen ? H - openShelfH - tB : H;
+        if (hasOpen) {
+          addBox(scene, tB, W - tB, H - openShelfH - tB, H - openShelfH, c.shelfZ0, c.shelfZ1, "shelf");
+        }
+        const drawH = drawTop - c.y0;
+        const heights = parseHeights(unit.drawerMode === "custom" ? unit.customHeights : "", unit.drawerCount || 1, drawH);
+        let yTop = drawTop;
+        heights.forEach(h => {
+          const yBot = yTop - h;
+          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+          yTop = yBot;
+        });
+        break;
+      }
+
+      case "oven_unit": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        const ovenH = unit.ovenOpeningH || 59;
+        const yOvenTop = H - tB;
+        const yOvenBottom = Math.max(c.y0, yOvenTop - ovenH);
+        const remH = yOvenBottom - tB - c.y0;
+        if (remH >= 8) {
+          addDrawerFront(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y0 + remH, zFront, tDoor: tD, gap });
+        }
+        addBox(scene, tB, W - tB, yOvenBottom - tB, yOvenBottom, c.shelfZ0, Math.max(c.shelfZ1, netD - 2), "shelf");
+        const ox0 = tB + 0.4, ox1 = W - tB - 0.4;
+        const oy0 = yOvenBottom + 0.2, oy1 = yOvenTop - 0.2;
+        const oz0 = Math.max(0.5, netD - 4), oz1 = netD + tD;
+        addBox(scene, ox0, ox1, oy0, oy1, oz0, oz1, "dark", { stroke: "#1F1B18" });
+        addBox(scene, ox0 + 4, ox1 - 4, oy0 + 7, oy1 - 9, oz1, oz1 + 0.25, "glass", { stroke: "#11100F", strokeWidth: 0.2 });
+        addBox(scene, ox0 + 5, ox1 - 5, oy1 - 6.5, oy1 - 5.1, oz1 + 0.25, oz1 + 1.3, "handle", { stroke: "#1F1B18" });
+        addNote(scene, (ox0 + ox1) / 2, (oy0 + oy1) / 2 + 2, oz1 + 0.4, "فرن", { fill: "#F5E6CC", size: 4.2 });
+        break;
+      }
+
+      case "tall_cabinet": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        const layout = unit.tallLayout || "pantry";
+        if (layout === "pantry") {
+          const divY = Math.min(c.innerTop - 1, Math.max(c.innerBottom + 1, c.y0 + (unit.lowerH || 72)));
+          addShelf(scene, c, tB, W - tB, divY);
+          shelvesEvenly(c, unit.shelvesLower || 0, undefined, undefined, c.innerBottom, divY - tB / 2);
+          shelvesEvenly(c, unit.shelvesUpper || 0, undefined, undefined, divY + tB / 2, c.innerTop);
+          if (doors > 0) {
+            const lowerH = Math.max(1, unit.lowerH || 72);
+            addHingedDoorGroup(scene, { x0: 0, x1: W, y0: c.y0, y1: Math.min(H, c.y0 + lowerH), zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+            if (c.netH - lowerH >= 15) {
+              addHingedDoorGroup(scene, { x0: 0, x1: W, y0: c.y0 + lowerH, y1: H, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+            }
+          }
+        } else if (layout === "oven_tall") {
+          const lowerH = unit.lowerH || 72;
+          const ovenH = unit.ovenH || 59;
+          const microH = unit.microH || 0;
+          const yLow = c.y0 + lowerH;
+          const yOvenTop = yLow + ovenH;
+          const yMicroTop = yOvenTop + microH;
+          addShelf(scene, c, tB, W - tB, Math.min(c.innerTop, yLow));
+          if (ovenH > 0) addShelf(scene, c, tB, W - tB, Math.min(c.innerTop, yOvenTop));
+          if (microH > 0) addShelf(scene, c, tB, W - tB, Math.min(c.innerTop, yMicroTop));
+          shelvesEvenly(c, unit.shelvesLower || 0, undefined, undefined, c.innerBottom, Math.min(c.innerTop, yLow) - tB / 2);
+          if (yMicroTop < c.innerTop - 2) shelvesEvenly(c, unit.shelvesUpper || 0, undefined, undefined, yMicroTop + tB / 2, c.innerTop);
+          if (ovenH > 0) {
+            const ox0 = tB + 0.4, ox1 = W - tB - 0.4;
+            const oy0 = yLow + 0.2, oy1 = Math.min(H - tB, yOvenTop) - 0.2;
+            const oz0 = Math.max(0.5, netD - 4), oz1 = netD + tD;
+            if (oy1 > oy0 + 2) {
+              addBox(scene, ox0, ox1, oy0, oy1, oz0, oz1, "dark", { stroke: "#1F1B18" });
+              addBox(scene, ox0 + 4, ox1 - 4, oy0 + 7, oy1 - 9, oz1, oz1 + 0.25, "glass", { stroke: "#11100F", strokeWidth: 0.2 });
+              addBox(scene, ox0 + 5, ox1 - 5, oy1 - 6.5, oy1 - 5.1, oz1 + 0.25, oz1 + 1.3, "handle", { stroke: "#1F1B18" });
+              addNote(scene, (ox0 + ox1) / 2, (oy0 + oy1) / 2 + 2, oz1 + 0.4, "فرن", { fill: "#F5E6CC", size: 4.0 });
+            }
+          }
+          if (microH > 0) {
+            const mx0 = tB + 0.4, mx1 = W - tB - 0.4;
+            const my0 = yOvenTop + 0.2, my1 = Math.min(H - tB, yMicroTop) - 0.2;
+            const mz0 = Math.max(0.5, netD - 3), mz1 = netD + tD;
+            if (my1 > my0 + 2) {
+              addBox(scene, mx0, mx1, my0, my1, mz0, mz1, "dark", { stroke: "#1F1B18" });
+              addBox(scene, mx0 + 4, mx1 - 4, my0 + 4, my1 - 4, mz1, mz1 + 0.25, "glass", { stroke: "#11100F", strokeWidth: 0.2 });
+              addBox(scene, mx0 + 5, mx1 - 5, my0 + 2, my0 + 3.2, mz1 + 0.25, mz1 + 1.2, "handle", { stroke: "#1F1B18" });
+              addNote(scene, (mx0 + mx1) / 2, (my0 + my1) / 2, mz1 + 0.4, "ميكروويف", { fill: "#F5E6CC", size: 3.4 });
+            }
+          }
+          if (doors > 0) {
+            if (lowerH > 0) addHingedDoorGroup(scene, { x0: 0, x1: W, y0: c.y0, y1: yLow, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+            const remaining = c.netH - lowerH - ovenH - microH;
+            if (remaining >= 15) addHingedDoorGroup(scene, { x0: 0, x1: W, y0: yMicroTop, y1: H, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+          }
+        } else {
+          // فوق الثلاجة
+          const fridgeH = unit.fridgeH || 175;
+          const fridgeTop = Math.min(c.innerTop - tB, c.y0 + fridgeH);
+          addBox(scene, tB, W - tB, fridgeTop, Math.min(H - tB, fridgeTop + tB), c.shelfZ0, c.shelfZ1, "shelf");
+          const fy0 = c.y0 + tB, fy1 = fridgeTop;
+          if (fy1 > fy0 + 2) {
+            const fx0 = tB + 0.5, fx1 = W - tB - 0.5;
+            const fz0 = 1.2, fz1 = Math.max(2, netD - 1.2);
+            addBox(scene, fx0, fx1, fy0, fy1, fz0, fz1, "steel", { stroke: "#6B6660" });
+            const splitY = fy0 + (fy1 - fy0) * 0.68;
+            const frontZ0 = fz1, frontZ1 = netD + tD - 0.3;
+            addBox(scene, fx0 + 0.4, fx1 - 0.4, fy0 + 0.4, splitY - 0.5, frontZ0, frontZ1, "steel", { stroke: "#6B6660" });
+            addBox(scene, fx0 + 0.4, fx1 - 0.4, splitY + 0.5, fy1 - 0.4, frontZ0, frontZ1, "steel", { stroke: "#6B6660" });
+            const hx = fx0 + 3;
+            const hZ0 = frontZ1, hZ1 = frontZ1 + 1.2;
+            const cyLow = (fy0 + splitY) / 2;
+            addBox(scene, hx, hx + 1.2, cyLow - 7, cyLow + 2, hZ0, hZ1, "handle", { stroke: "#2B2724" });
+            const cyUp = (splitY + fy1) / 2;
+            addBox(scene, hx, hx + 1.2, cyUp - 4, cyUp + 3, hZ0, hZ1, "handle", { stroke: "#2B2724" });
+            addNote(scene, (fx0 + fx1) / 2, (fy0 + fy1) / 2, frontZ1 + 0.4, "ثلاجة", { fill: "#3A3531", size: 4.0 });
+          }
+          if (doors > 0) {
+            const upperBottom = fridgeTop + tB;
+            if (H - upperBottom >= 15) {
+              addHingedDoorGroup(scene, { x0: 0, x1: W, y0: upperBottom, y1: H, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+            }
+          }
+        }
+        break;
+      }
+
+      case "corner_blind": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        shelvesEvenly(c, unit.shelves || 0, undefined, undefined, c.innerBottom, c.innerTop);
+        const blindW = Math.min(W, unit.blindW || 0);
+        const fillerW = Math.min(Math.max(0, W - blindW), unit.fillerW || 0);
+        const doorAreaX0 = blindW + fillerW;
+        const doorAreaW = Math.max(0, W - doorAreaX0);
+        if (blindW > 0.5) {
+          addBox(scene, 0, blindW, c.y0 + 0.2, H - 0.2, netD, netD + tD, "blind");
+          if (blindW >= 18) addNote(scene, blindW / 2, (c.y0 + H) / 2, netD + tD + 0.3, "سُدّة", { fill: "#4C2D17", size: 4.0, halo: true });
+        }
+        if (fillerW > 0.2) addBox(scene, blindW, blindW + fillerW, c.y0 + 0.2, H - 0.2, netD, netD + tD, "door");
+        if (doors > 0 && doorAreaW > 2) {
+          addHingedDoorGroup(scene, { x0: doorAreaX0, x1: W, y0: c.y0, y1: H, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+        }
+        break;
+      }
+
+      case "corner_l": {
+        const wR = W, wL = unit.wLeft || W;
+        const dR = netD;
+        const dL = unit.depthMode === "total" ? r2(unit.dLeft - tD - 0.2) : (unit.dLeft || netD);
+        const y0 = dim.legH, y1 = H;
+        const tBack = dim.tBack;
+        const topStretchers = unit.topType === "stretchers";
+        const sideBottom = unit.assembly === "base" ? y0 + tB : y0;
+        const shelfZBack = 0.2 + tBack + Math.max(0, dim.grooveDist);
+        const setback = dim.shelfDepthSetback;
+
+        if (y0 > 0.05) {
+          const inset = 3.0, s = 4.6;
+          const legs = [
+            [inset, inset], [wR - inset, inset], [wR - inset, dR - inset],
+            [dL - inset, wL - inset], [inset, wL - inset], [Math.max(inset, dL - inset), Math.min(wL - inset, dR + inset)]
+          ];
+          legs.forEach(([x, z]) => addBox(scene, x - s / 2, x + s / 2, 0, y0, z - s / 2, z + s / 2, "leg", { stroke: "#5A4A3A" }));
+        }
+        if (y0 > 0.05 && unit.heightMode === "total" && ws.includeToeKick) {
+          addBox(scene, dL, wR, 0, Math.max(0.5, y0 - 0.3), dR, dR + tD, "door");
+          addBox(scene, dL, dL + tD, 0, Math.max(0.5, y0 - 0.3), dR, wL, "door");
+        }
+        // قاعدة L (شكل L بالظبط: جناح يمين + جناح شمال)
+        addBox(scene, 0, wR, y0, y0 + tB, 0, dR, "body");
+        addBox(scene, 0, dL, y0, y0 + tB, dR, wL, "body");
+        // جوانب خارجية: نهاية اليمين (x=wR) ونهاية الشمال (z=wL)
+        addBox(scene, wR - tB, wR, sideBottom, y1, 0, dR, "body");
+        addBox(scene, 0, dL, sideBottom, y1, wL - tB, wL, "body");
+        // سقف / عوارض
+        if (topStretchers) {
+          const sw = Math.min(dim.stretcherW, Math.max(1, dim.netH - tB));
+          const flat = !!dim.railFlat;
+          const railD = Math.min(dim.railDepth || (flat ? sw : tB), Math.max(0.5, Math.min(dR, dL) - 0.5));
+          const fi = Math.min(dim.frontRailInset || 0, Math.max(0, Math.min(dR, dL) - 2 * railD - 0.5));
+          const railH = flat ? tB : sw;
+          const frontZ1 = dR - fi;
+          const frontZ0 = Math.max(0.1, frontZ1 - railD);
+          const frontX1 = dL - fi;
+          const frontX0 = Math.max(0.1, frontX1 - railD);
+          addBox(scene, dL, wR - tB, y1 - railH, y1, frontZ0, frontZ1, "body");
+          addBox(scene, frontX0, frontX1, y1 - railH, y1, frontZ0, wL - tB, "body");
+          addBox(scene, railD, wR - tB, y1 - railH, y1, 0, railD, "body");
+          addBox(scene, 0, railD, y1 - railH, y1, 0, wL - tB, "body");
+        } else {
+          addBox(scene, 0, wR, y1 - tB, y1, 0, dR, "body");
+          addBox(scene, 0, dL, y1 - tB, y1, dR, wL, "body");
+        }
+        // ضهرين متعامدين (x=0 و z=0)
+        if (unit.backMode !== "none") {
+          const bz = Math.max(0.5, tBack);
+          const by0 = y0 + tB;
+          const by1 = topStretchers ? y1 : y1 - tB;
+          if (unit.backMode === "partial") {
+            const bh = Math.min(unit.partialBackH || 28, dim.netH - tB);
+            addBox(scene, tB, wR - 0.1, by0, by0 + bh, 0.2, 0.2 + bz, "back");
+            addBox(scene, 0.2, 0.2 + bz, by0, by0 + bh, tB, wL - 0.1, "back");
+          } else if (unit.backMode === "flush") {
+            addBox(scene, 0, wR, y0, y1, 0, bz, "back");
+            addBox(scene, 0, bz, y0, y1, 0, wL, "back");
+          } else {
+            addBox(scene, tB, wR - 0.1, by0, by1, 0.2, 0.2 + bz, "back");
+            addBox(scene, 0.2, 0.2 + bz, by0, by1, tB, wL - 0.1, "back");
+          }
+        }
+        // أرفف L (قطعتين متلاصقتين بدون تراكب)
+        const shelfN = unit.shelves || 0;
+        const innerBottom = y0 + tB, innerTop = y1 - tB;
+        for (let i = 1; i <= shelfN; i++) {
+          const y = innerBottom + (innerTop - innerBottom) * i / (shelfN + 1);
+          const sy0 = y - tB / 2, sy1 = y + tB / 2;
+          const zJoin = Math.max(shelfZBack + 1, dR - setback);
+          addBox(scene, tB, wR - tB, sy0, sy1, shelfZBack, zJoin, "shelf");
+          addBox(scene, shelfZBack, Math.max(shelfZBack + 1, dL - setback), sy0, sy1, zJoin, wL - tB, "shelf");
+        }
+        // ضلف
+        if (doors > 0) {
+          if (doors === 1) {
+            addDoorPanel(scene, { plane: "front", x0: dL, x1: wR, y0, y1, zFront: dR, tDoor: tD, gap, open: doorsOpen, hinge: "right", shorten: doorShorten, builtInHandle });
+          } else {
+            addDoorPanel(scene, { plane: "front", x0: dL + tD, x1: wR, y0, y1, zFront: dR, tDoor: tD, gap, open: doorsOpen, hinge: "right", shorten: doorShorten, builtInHandle });
+            addDoorPanel(scene, { plane: "side", xFace: dL, z0: dR, z1: wL, y0, y1, tDoor: tD, gap, open: doorsOpen, hinge: "back", shorten: doorShorten, builtInHandle });
+          }
+        }
+        break;
+      }
+
+      case "wardrobe": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        const bays = Math.max(1, unit.baysCount || 1);
+        const dividers = bays - 1;
+        const bayW = Math.max(1, (c.innerW - dividers * tB) / bays);
+        for (let b = 1; b < bays; b++) {
+          const dx0 = tB + b * bayW + (b - 1) * tB;
+          addBox(scene, dx0, dx0 + tB, c.innerBottom, c.innerTop, c.shelfZ0, Math.max(c.shelfZ0 + 1, netD - 0.6), "body");
+        }
+        const perBay = unit.shelvesPerBay || 0;
+        for (let b = 0; b < bays; b++) {
+          const bx0 = tB + b * (bayW + tB) + 0.1;
+          const bx1 = bx0 + bayW - 0.2;
+          for (let s = 1; s <= perBay; s++) {
+            const y = c.innerBottom + (c.innerTop - c.innerBottom) * s / (perBay + 1);
+            addShelf(scene, c, bx0, bx1, y);
+          }
+        }
+        // مواسير الشماعة
+        const rods = unit.rodsCount || 0;
+        for (let r = 0; r < rods; r++) {
+          const bayIdx = r % bays;
+          const level = Math.floor(r / bays);
+          const bx0 = tB + bayIdx * (bayW + tB) + 0.6;
+          const bx1 = bx0 + bayW - 1.2;
+          const y = c.innerTop - 12 - level * 14;
+          const z = netD * 0.5;
+          if (y > c.innerBottom + 5) addBox(scene, bx0, bx1, y - 0.8, y + 0.8, z - 0.8, z + 0.8, "steel", { stroke: "#6B6660" });
+        }
+        // أدراج داخلية
+        const intDrawers = unit.internalDrawers || 0;
+        if (intDrawers > 0) {
+          const bx0 = tB + 2.5, bx1 = tB + bayW - 2.5;
+          const z0 = Math.max(1, netD - 2.2 - tD), z1 = Math.max(z0 + 1, netD - 0.4);
+          for (let k = 0; k < intDrawers; k++) {
+            const y0 = c.innerBottom + k * 18;
+            const y1 = Math.min(c.innerTop, y0 + 18);
+            if (y1 - y0 < 4) break;
+            addBox(scene, bx0, bx1, y0 + 0.3, y1 - 0.3, z0, z1, "door");
+            const mid = (bx0 + bx1) / 2, cy = (y0 + y1) / 2;
+            const hw = Math.min(12, Math.max(4, (bx1 - bx0) * 0.22));
+            addBox(scene, mid - hw / 2, mid + hw / 2, cy - 0.6, cy + 0.6, z1, z1 + 1.0, "handle", { stroke: "#3A2110" });
+          }
+        }
+        // الضلف
+        if (doors > 0) {
+          if (unit.doorType === "sliding") {
+            const count = doors;
+            const trackDed = 4.0, overlap = 2.5;
+            const dh = Math.max(10, c.netH - trackDed - doorShorten);
+            const dw = Math.max(5, (W - 2 * tB + overlap * (count - 1)) / count);
+            const startX = tB;
+            const baseY = c.y0 + 2.0;
+            for (let i = 0; i < count; i++) {
+              let x0 = startX + i * (dw - overlap);
+              if (doorsOpen && i % 2 === 1) x0 -= (dw - overlap);
+              const x1 = x0 + dw;
+              const z0 = netD + (i % 2 === 0 ? 0.2 : 0.2 + tD * 0.85);
+              const z1 = z0 + tD;
+              addBox(scene, x0, x1, baseY, baseY + dh, z0, z1, "door");
+              if (builtInHandle) {
+                addBox(scene, x0 + 0.05, x1 - 0.05, baseY + dh + 0.1, c.y1 - 0.2, z0, z0 + tD * 0.72, "handle", { stroke: "#3A2110" });
+              } else {
+                const hx = (i % 2 === 0) ? x1 - 2.4 : x0 + 1.2;
+                const cy = baseY + dh / 2;
+                const hh = Math.min(14, dh * 0.18);
+                addBox(scene, hx, hx + 1.2, cy - hh / 2, cy + hh / 2, z1, z1 + 1.1, "handle", { stroke: "#3A2110" });
+              }
+            }
+          } else {
+            addHingedDoorGroup(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y1, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+          }
+        }
+        break;
+      }
+
+      case "bookcase_tv": {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        const bays = Math.max(1, unit.baysCount || 1);
+        const dividers = bays - 1;
+        const bayW = Math.max(1, (c.innerW - dividers * tB) / bays);
+        for (let b = 1; b < bays; b++) {
+          const dx0 = tB + b * bayW + (b - 1) * tB;
+          addBox(scene, dx0, dx0 + tB, c.innerBottom, c.innerTop, c.shelfZ0, Math.max(c.shelfZ0 + 1, netD - 0.6), "body");
+        }
+        const perBay = unit.shelvesPerBay || 0;
+        for (let b = 0; b < bays; b++) {
+          const bx0 = tB + b * (bayW + tB) + 0.1;
+          const bx1 = bx0 + bayW - 0.2;
+          for (let s = 1; s <= perBay; s++) {
+            const y = c.innerBottom + (c.innerTop - c.innerBottom) * s / (perBay + 1);
+            addShelf(scene, c, bx0, bx1, y);
+          }
+        }
+        const bottomDoors = unit.bottomDoors || 0;
+        const bottomDrawers = unit.bottomDrawers || 0;
+        if (bottomDoors > 0 || bottomDrawers > 0) {
+          let doorsW, drawersX0, drawersW;
+          if (bottomDrawers > 0) {
+            doorsW = bottomDoors > 0 ? W * (bottomDoors / (bottomDoors + 1)) : 0;
+            drawersX0 = doorsW;
+            drawersW = W - doorsW;
+          } else {
+            doorsW = W;
+            drawersX0 = W;
+            drawersW = 0;
+          }
+          if (bottomDoors > 0 && doorsW > 2) {
+            addHingedDoorGroup(scene, { x0: 0, x1: doorsW, y0: c.y0, y1: c.y1, zFront, tDoor: tD, count: bottomDoors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+          }
+          if (bottomDrawers > 0 && drawersW > 2) {
+            const dh = c.netH / bottomDrawers;
+            let yTop = c.y1;
+            for (let i = 0; i < bottomDrawers; i++) {
+              const yBot = yTop - dh;
+              addDrawerFront(scene, { x0: drawersX0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+              yTop = yBot;
+            }
+          }
+        }
+        break;
+      }
+
+      default: {
+        const c = addStandardCarcass(scene, unit, dim, ws);
+        shelvesEvenly(c, unit.shelves || 0, undefined, undefined, c.innerBottom, c.innerTop);
+        if (doors > 0) addHingedDoorGroup(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y1, zFront, tDoor: tD, count: doors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+      }
+    }
+    return scene;
+  }
+
+  // ---------------------------------------------------------------------------
+  // الأبعاد
+  // ---------------------------------------------------------------------------
+  function buildDimensionSpecs(unit, dim) {
+    const W = unit.w, H = unit.h;
+    const netD = dim.netD, tD = dim.tDoor;
+    if (unit.type === "corner_l") {
+      const wL = unit.wLeft || W;
+      const dLNet = unit.depthMode === "total" ? r2(unit.dLeft - tD - 0.2) : (unit.dLeft || netD);
+      const dRVal = unit.depthMode === "total" ? unit.d : netD;
+      const dLVal = unit.depthMode === "total" ? unit.dLeft : dLNet;
+      return [
+        { a: [0, 0, wL], b: [W, 0, netD], offA: [0, 0, 16], offB: [0, 0, 16 + (wL - netD)], label: "العرض " + fmt1(W) + " سم" },
+        { a: [0, 0, wL], b: [dLNet, 0, wL], offA: [0, 0, 8], offB: [0, 0, 8], label: "عمق شمال " + fmt1(dLVal) + " سم" },
+        { a: [W, 0, 0], b: [W, 0, netD], offA: [8, 0, 0], offB: [8, 0, 0], label: "عمق يمين " + fmt1(dRVal) + " سم" },
+        { a: [W, 0, 0], b: [W, H, 0], offA: [8, 0, 0], offB: [8, 0, 0], label: "الارتفاع " + fmt1(H) + " سم" },
+        { a: [0, H, 0], b: [0, H, wL], offA: [-8, 0, 0], offB: [-8, 0, 0], label: "الشمال " + fmt1(wL) + " سم" }
+      ];
+    }
+    const depthIsTotal = unit.depthMode === "total";
+    const depthZ = depthIsTotal ? Math.min(netD + tD, unit.d) : netD;
+    const depthVal = depthIsTotal ? unit.d : netD;
+    return [
+      { a: [0, 0, netD], b: [W, 0, netD], offA: [0, 0, 8], offB: [0, 0, 8], label: "العرض " + fmt1(W) + " سم" },
+      { a: [W, 0, 0], b: [W, 0, depthZ], offA: [8, 0, 0], offB: [8, 0, 0], label: "العمق " + fmt1(depthVal) + " سم" },
+      { a: [W, 0, 0], b: [W, H, 0], offA: [8, 0, 0], offB: [8, 0, 0], label: "الارتفاع " + fmt1(H) + " سم" }
+    ];
+  }
+
+  // أبعاد مختصرة لبطاقات الطباعة (نفس القيم المعروضة على الرسم)
+  function getDimensionRows(unit, dim) {
+    if (!unit) return [];
+    dim = dim || {};
+    const netD = dim.netD !== undefined ? dim.netD : unit.d;
+    const tDoor = dim.tDoor !== undefined ? dim.tDoor : 0;
+    if (unit.type === "corner_l") {
+      const wL = unit.wLeft || unit.w;
+      const dLNet = unit.depthMode === "total" ? r2(unit.dLeft - tDoor - 0.2) : (unit.dLeft || netD);
+      const dRVal = unit.depthMode === "total" ? unit.d : netD;
+      const dLVal = unit.depthMode === "total" ? unit.dLeft : dLNet;
+      return [
+        { key: "w", name: "العرض", value: fmt1(unit.w) },
+        { key: "wLeft", name: "الشمال", value: fmt1(wL) },
+        { key: "h", name: "الارتفاع", value: fmt1(unit.h) },
+        { key: "dRight", name: "عمق يمين", value: fmt1(dRVal) },
+        { key: "dLeft", name: "عمق شمال", value: fmt1(dLVal) }
+      ];
+    }
+    const depthIsTotal = unit.depthMode === "total";
+    return [
+      { key: "w", name: "العرض", value: fmt1(unit.w) },
+      { key: "h", name: "الارتفاع", value: fmt1(unit.h) },
+      { key: "d", name: "العمق", value: fmt1(depthIsTotal ? unit.d : netD) }
+    ];
+  }
+
+  function estimateTextWidth(text, fs) {
+    let w = 0;
+    Array.from(String(text)).forEach(ch => {
+      if (ch === " ") w += 0.28;
+      else if (/[\u0600-\u06FF]/.test(ch)) w += 0.52;
+      else w += 0.56;
+    });
+    return w * fs;
+  }
+
+  function renderDimensions(dims, proj, center, scale) {
+    const out = [];
+    const bounds = [];
+    const s = scale || 1;
+    const FS = 4.0 * s;
+    dims.forEach(d => {
+      const a = proj.point(d.a[0], d.a[1], d.a[2]);
+      const b = proj.point(d.b[0], d.b[1], d.b[2]);
+      const offA = d.offA || d.off || [0, 0, 0];
+      const offB = d.offB || d.off || [0, 0, 0];
+      const a2 = proj.point(d.a[0] + offA[0], d.a[1] + offA[1], d.a[2] + offA[2]);
+      const b2 = proj.point(d.b[0] + offB[0], d.b[1] + offB[1], d.b[2] + offB[2]);
+      const offVecA = { x: a2.x - a.x, y: a2.y - a.y };
+      const offLenA = Math.hypot(offVecA.x, offVecA.y) || 1;
+      const offUA = { x: offVecA.x / offLenA, y: offVecA.y / offLenA };
+      const offVecB = { x: b2.x - b.x, y: b2.y - b.y };
+      const offLenB = Math.hypot(offVecB.x, offVecB.y) || 1;
+      const offUB = { x: offVecB.x / offLenB, y: offVecB.y / offLenB };
+      const extA = { x: a2.x + offUA.x * 1.6 * s, y: a2.y + offUA.y * 1.6 * s };
+      const extB = { x: b2.x + offUB.x * 1.6 * s, y: b2.y + offUB.y * 1.6 * s };
+      // خطوط الامتداد
+      out.push('<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + extA.x.toFixed(2) + '" y2="' + extA.y.toFixed(2)
+        + '" stroke="#8B7965" stroke-width="' + (0.24 * s).toFixed(2) + '" stroke-dasharray="' + (1.4 * s).toFixed(2) + " " + s.toFixed(2) + '"/>');
+      out.push('<line x1="' + b.x.toFixed(2) + '" y1="' + b.y.toFixed(2) + '" x2="' + extB.x.toFixed(2) + '" y2="' + extB.y.toFixed(2)
+        + '" stroke="#8B7965" stroke-width="' + (0.24 * s).toFixed(2) + '" stroke-dasharray="' + (1.4 * s).toFixed(2) + " " + s.toFixed(2) + '"/>');
+      // خط البُعد
+      out.push('<line x1="' + a2.x.toFixed(2) + '" y1="' + a2.y.toFixed(2) + '" x2="' + b2.x.toFixed(2) + '" y2="' + b2.y.toFixed(2)
+        + '" stroke="#6E4323" stroke-width="' + (0.34 * s).toFixed(2) + '"/>');
+      // أسهم
+      const dx = b2.x - a2.x, dy = b2.y - a2.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const px = -uy, py = ux;
+      const arrowLen = 2.4 * s, arrowHalf = 0.85 * s;
+      const arrow = (tipX, tipY, dirX, dirY) => {
+        const bx = tipX + dirX * arrowLen, by = tipY + dirY * arrowLen;
+        return '<polygon points="' + tipX.toFixed(2) + "," + tipY.toFixed(2) + " "
+          + (bx + px * arrowHalf).toFixed(2) + "," + (by + py * arrowHalf).toFixed(2) + " "
+          + (bx - px * arrowHalf).toFixed(2) + "," + (by - py * arrowHalf).toFixed(2)
+          + '" fill="#6E4323"/>';
+      };
+      out.push(arrow(a2.x, a2.y, ux, uy));
+      out.push(arrow(b2.x, b2.y, -ux, -uy));
+      // الليبل
+      const mx = (a2.x + b2.x) / 2, my = (a2.y + b2.y) / 2;
+      let nx = -uy, ny = ux;
+      const toCenterX = center.x - mx, toCenterY = center.y - my;
+      if (nx * toCenterX + ny * toCenterY > 0) { nx = -nx; ny = -ny; }
+      const lx = mx + nx * 5.6 * s, ly = my + ny * 5.6 * s;
+      const tw = estimateTextWidth(d.label, FS) + 2.6 * s;
+      const th = FS * 1.45;
+      out.push('<rect x="' + (lx - tw / 2).toFixed(2) + '" y="' + (ly - th / 2).toFixed(2) + '" width="' + tw.toFixed(2)
+        + '" height="' + th.toFixed(2) + '" rx="' + s.toFixed(2) + '" fill="#FFFFFF" fill-opacity="0.9"/>');
+      out.push('<text x="' + lx.toFixed(2) + '" y="' + (ly + 0.1).toFixed(2) + '" text-anchor="middle" dominant-baseline="central" font-size="'
+        + FS.toFixed(2) + '" font-weight="800" fill="#4C2D17">' + esc(d.label) + "</text>");
+      bounds.push(a, b, a2, b2, extA, extB, { x: lx - tw / 2, y: ly - th / 2 }, { x: lx + tw / 2, y: ly + th / 2 });
+    });
+    return { html: out.join(""), bounds };
+  }
+
+  function renderNotes(notes, proj, scale) {
+    const out = [];
+    const bounds = [];
+    const s = scale || 1;
+    notes.forEach(n => {
+      const p = proj.point(n.x, n.y, n.z);
+      const fs = n.size * s;
+      const tw = estimateTextWidth(n.text, fs) + 2.2 * s;
+      const th = fs * 1.4;
+      if (n.halo) {
+        out.push('<rect x="' + (p.x - tw / 2).toFixed(2) + '" y="' + (p.y - th / 2).toFixed(2) + '" width="' + tw.toFixed(2)
+          + '" height="' + th.toFixed(2) + '" rx="' + s.toFixed(2) + '" fill="#FFFFFF" fill-opacity="0.82"/>');
+      }
+      out.push('<text x="' + p.x.toFixed(2) + '" y="' + (p.y + 0.1).toFixed(2) + '" text-anchor="middle" dominant-baseline="central" font-size="'
+        + fs.toFixed(2) + '" font-weight="800" fill="' + n.fill + '">' + esc(n.text) + "</text>");
+      bounds.push({ x: p.x - tw / 2, y: p.y - th / 2 }, { x: p.x + tw / 2, y: p.y + th / 2 });
+    });
+    return { html: out.join(""), bounds };
+  }
+
+  function renderSortedPolygons(polys, proj, scale) {
+    let html = "";
+    const s = scale || 1;
+    for (let pi = 0; pi < polys.length; pi++) {
+      const poly = polys[pi];
+      const sp = poly.pts.map(p => proj.point(p.x, p.y, p.z));
+      const ptsStr = sp.map(p => p.x.toFixed(2) + "," + p.y.toFixed(2)).join(" ");
+      html += '<polygon points="' + ptsStr + '" fill="' + poly.fill + '" stroke="none"'
+        + (poly.opacity < 1 ? ' fill-opacity="' + poly.opacity + '"' : "") + "/>";
+      let d = "";
+      const n = sp.length;
+      for (let i = 0; i < n; i++) {
+        if (poly.cuts[i]) continue;
+        const a = sp[i], b = sp[(i + 1) % n];
+        if (Math.hypot(b.x - a.x, b.y - a.y) < 0.05) continue;
+        d += "M" + a.x.toFixed(2) + " " + a.y.toFixed(2) + "L" + b.x.toFixed(2) + " " + b.y.toFixed(2);
+      }
+      if (d) {
+        html += '<path d="' + d + '" fill="none" stroke="' + poly.stroke + '" stroke-width="' + (poly.strokeWidth * s).toFixed(2) + '" stroke-linecap="round"/>';
+      }
+    }
+    return html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // الدالة الرئيسية
+  // ---------------------------------------------------------------------------
+  function buildUnit3dSvg(rawUnit, workshop, globalSettings, opts) {
+    if (!UE) return '<div class="unit-3d-empty">محرك الوحدات غير متاح</div>';
+    opts = opts || {};
+    const ws = UE.normalizeWorkshop(workshop);
+    const v = UE.validateUnit(rawUnit, ws, globalSettings);
+    if (!v.ok) return '<div class="unit-3d-empty">عدّل المقاسات لعرض المعاينة</div>';
+    const { unit, dim } = v;
+
+    const proj = makeProjector(opts.yaw === undefined ? -35 : opts.yaw, opts.pitch === undefined ? 28 : opts.pitch);
+    const labelScale = Math.min(2.1, Math.max(1, Math.sqrt(Math.max(unit.h, 1) / 72)));
+    const scene = buildScene(unit, dim, ws, { doorsOpen: !!opts.doorsOpen });
+    const rawPolys = collectPolygons(scene, proj);
+    const polys = sortPolygons(rawPolys);
+    const bodyHtml = renderSortedPolygons(polys, proj, labelScale);
+
+    const min = { x: Infinity, y: Infinity }, max = { x: -Infinity, y: -Infinity };
+    const addPt = (x, y) => {
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (x < min.x) min.x = x;
+      if (y < min.y) min.y = y;
+      if (x > max.x) max.x = x;
+      if (y > max.y) max.y = y;
+    };
+
+    polys.forEach(poly => {
+      poly.pts.forEach(p => {
+        const sp = proj.point(p.x, p.y, p.z);
+        addPt(sp.x, sp.y);
+      });
+    });
+
+    let dimHtml = "";
+    if (opts.showDimensions !== false) {
+      const specs = buildDimensionSpecs(unit, dim);
+      const center3 = unit.type === "corner_l"
+        ? proj.point(unit.w / 2, unit.h / 2, (unit.wLeft || unit.w) / 2)
+        : proj.point(unit.w / 2, unit.h / 2, dim.netD / 2);
+      const dims = renderDimensions(specs, proj, center3, labelScale);
+      dims.bounds.forEach(p => addPt(p.x, p.y));
+      dimHtml = dims.html;
+    }
+
+    const notes = renderNotes(scene.notes, proj, labelScale);
+    notes.bounds.forEach(p => addPt(p.x, p.y));
+
+    if (!isFinite(min.x) || !isFinite(max.x)) {
+      min.x = 0; min.y = 0; max.x = 100; max.y = 100;
+    }
+    const pad = 4;
+    const vx = min.x - pad, vy = min.y - pad;
+    const vw = Math.max(10, max.x - min.x + pad * 2);
+    const vh = Math.max(10, max.y - min.y + pad * 2);
+
+    let svg = '<svg class="unit-3d-svg" xmlns="http://www.w3.org/2000/svg" viewBox="'
+      + vx.toFixed(1) + " " + vy.toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1)
+      + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="معاينة ثلاثية الأبعاد — ' + esc(unit.name) + '">';
+    svg += '<g class="u3d-faces">' + bodyHtml + "</g>";
+    svg += '<g class="u3d-notes">' + notes.html + "</g>";
+    svg += '<g class="u3d-dims">' + dimHtml + "</g>";
+    svg += "</svg>";
+    return svg;
+  }
+
+  return {
+    buildUnit3dSvg,
+    buildDimensionSpecs,
+    getDimensionRows,
+    makeProjector
   };
 });
 </script>
@@ -6201,6 +7673,8 @@ label small { font-weight: 500; }
   let draft = makeInitialDraft("base_cabinet");
   let nextUnitSeq = 1;
   let showAccessories = true;
+  let previewMode = "3d";
+  let doorsOpen = false;
 
   function makeInitialDraft(type) {
     const meta = UE.UNIT_CATALOG[type] || UE.UNIT_CATALOG.base_cabinet;
@@ -6357,7 +7831,21 @@ label small { font-weight: 500; }
     $("uf_topType").disabled = u.assembly !== "base";
     $("uf_stretcherW").value = u.stretcherW === "" ? "" : u.stretcherW;
     $("uf_stretcherW").placeholder = String(WORKSHOP.stretcherW);
-    $("uf_stretcherField").hidden = !(u.assembly === "base" && u.topType === "stretchers");
+    const showRails = u.assembly === "base" && u.topType === "stretchers";
+    $("uf_stretcherField").hidden = !showRails;
+    $("uf_railOrientField").hidden = !showRails;
+    $("uf_frontRailModeField").hidden = !showRails;
+    $("uf_frontRailInsetField").hidden = !showRails || u.frontRailMode !== "inset";
+    $("uf_railOrient").value = u.railOrient;
+    $("uf_frontRailMode").value = u.frontRailMode;
+    $("uf_frontRailInset").value = u.frontRailInset === "" ? "" : u.frontRailInset;
+    $("uf_frontRailInset").placeholder = "3.5";
+    const hasDoorSetting = u.doors !== undefined || u.bottomDoors !== undefined;
+    $("uf_doorShortenModeField").hidden = !hasDoorSetting;
+    $("uf_doorShortenCmField").hidden = !hasDoorSetting || u.doorShortenMode !== "handle";
+    $("uf_doorShortenMode").value = u.doorShortenMode;
+    $("uf_doorShortenCm").value = u.doorShortenCm === "" ? "" : u.doorShortenCm;
+    $("uf_doorShortenCm").placeholder = "3.5";
     $("uf_backMode").value = u.backMode;
     $("uf_sideEdgeMode").value = u.sideEdgeMode;
     $("uf_matBody").value = u.matBody;
@@ -6504,6 +7992,11 @@ label small { font-weight: 500; }
     raw.assembly = $("uf_assembly").value;
     raw.topType = $("uf_topType").value;
     raw.stretcherW = $("uf_stretcherW").value;
+    raw.railOrient = $("uf_railOrient").value;
+    raw.frontRailMode = $("uf_frontRailMode").value;
+    raw.frontRailInset = $("uf_frontRailInset").value;
+    raw.doorShortenMode = $("uf_doorShortenMode").value;
+    raw.doorShortenCm = $("uf_doorShortenCm").value;
     raw.backMode = $("uf_backMode").value;
     raw.sideEdgeMode = $("uf_sideEdgeMode").value;
     raw.matBody = $("uf_matBody").value;
@@ -6516,11 +8009,43 @@ label small { font-weight: 500; }
   }
 
   // ---------------------------------------------------------------------------
-  // معاينة الوحدة الحالية (SVG + قائمة القطع)
+  // معاينة الوحدة الحالية (SVG ثنائي/ثلاثي الأبعاد + قائمة القطع)
   // ---------------------------------------------------------------------------
+  function updatePreviewTools() {
+    document.querySelectorAll("[data-unit-preview]").forEach(btn => {
+      const active = btn.dataset.unitPreview === previewMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    const doorsBtn = $("unitDoorsToggle");
+    if (doorsBtn) {
+      doorsBtn.hidden = previewMode !== "3d";
+      doorsBtn.classList.toggle("is-open", doorsOpen);
+      doorsBtn.setAttribute("aria-pressed", doorsOpen ? "true" : "false");
+      const label = doorsBtn.querySelector("span");
+      if (label) label.textContent = doorsOpen ? "غلق الضلف" : "فتح الضلف";
+    }
+    const wrap = $("unitPreviewSvg");
+    if (wrap) wrap.classList.toggle("is-3d", previewMode === "3d");
+  }
+
+  function printDraftUnit() {
+    draft = readDraftFromDom();
+    const gs = readGlobalSettingsSafe();
+    const v = UE.validateUnit(draft, WORKSHOP, gs);
+    if (!v.ok) {
+      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      return;
+    }
+    if (root.Herfa.print && root.Herfa.print.printUnit) {
+      root.Herfa.print.printUnit({ unit: draft, workshop: WORKSHOP, globalSettings: gs, doorsOpen });
+    }
+  }
+
   function renderUnitPreview() {
     const gs = readGlobalSettingsSafe();
     const res = UE.generateUnitPieces(draft, WORKSHOP, gs);
+    updatePreviewTools();
 
     const alertsEl = $("unitPreviewAlerts");
     let alertHtml = "";
@@ -6536,7 +8061,14 @@ label small { font-weight: 500; }
     if (alertsEl) alertsEl.innerHTML = alertHtml;
 
     const svgEl = $("unitPreviewSvg");
-    if (svgEl) svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+    const U3 = root.Herfa.units3d;
+    if (svgEl) {
+      if (previewMode === "3d" && U3) {
+        svgEl.innerHTML = U3.buildUnit3dSvg(draft, WORKSHOP, gs, { doorsOpen });
+      } else {
+        svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+      }
+    }
 
     const kpisEl = $("unitPreviewKpis");
     const piecesEl = $("unitPreviewPieces");
@@ -6612,6 +8144,7 @@ label small { font-weight: 500; }
         + (u.heightMode === "total" ? "<span>صافي بعد خصم الأرجل</span>" : "")
         + "</div></div>"
         + '<div class="unit-card-actions">'
+        + '<button type="button" class="btn btn-icon btn-soft btn-sm" data-unit-item="print" title="طباعة صورة الوحدة" aria-label="طباعة صورة الوحدة"><svg class="icon"><use href="#i-print"/></svg></button>'
         + '<button type="button" class="btn btn-soft btn-sm" data-unit-item="edit">تعديل</button>'
         + '<button type="button" class="btn btn-quiet btn-sm" data-unit-item="duplicate" title="تكرار الوحدة">تكرار</button>'
         + '<button type="button" class="btn btn-icon btn-quiet btn-sm danger" data-unit-item="delete" title="حذف الوحدة" aria-label="حذف الوحدة"><svg class="icon"><use href="#i-trash"/></svg></button>'
@@ -6627,7 +8160,8 @@ label small { font-weight: 500; }
       strip.innerHTML = '<span class="pill pill-wood">' + UNITS.length + " وحدة</span>"
         + '<span class="pill">' + totalPieces + " قطعة مولّدة</span>"
         + (em.body > 0 ? '<span class="pill pill-amber">' + U.esc(WORKSHOP.bodyEdgeLabel) + ": <b>" + em.body.toFixed(2) + " م</b></span>" : "")
-        + (em.door > 0 ? '<span class="pill pill-wood">' + U.esc(WORKSHOP.doorEdgeLabel) + ": <b>" + em.door.toFixed(2) + " م</b></span>" : "");
+        + (em.door > 0 ? '<span class="pill pill-wood">' + U.esc(WORKSHOP.doorEdgeLabel) + ": <b>" + em.door.toFixed(2) + " م</b></span>" : "")
+        + '<button type="button" class="btn btn-soft btn-xs units-print-all" data-unit-action="print-all"><svg class="icon"><use href="#i-print"/></svg>طباعة صور الوحدات</button>';
     }
   }
 
@@ -6850,7 +8384,8 @@ label small { font-weight: 500; }
         }
         draft = readDraftFromDom();
         if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
-          "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout"].includes(e.target.id)) {
+          "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout",
+          "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode"].includes(e.target.id)) {
           renderUnitForm();
         } else {
           renderUnitPreview();
@@ -6862,6 +8397,23 @@ label small { font-weight: 500; }
         renderUnitPreview();
       });
       card.addEventListener("click", e => {
+        const modeBtn = e.target.closest("[data-unit-preview]");
+        if (modeBtn) {
+          previewMode = modeBtn.dataset.unitPreview === "3d" ? "3d" : "2d";
+          draft = readDraftFromDom();
+          renderUnitPreview();
+          return;
+        }
+        if (e.target.closest("#unitDoorsToggle")) {
+          doorsOpen = !doorsOpen;
+          draft = readDraftFromDom();
+          renderUnitPreview();
+          return;
+        }
+        if (e.target.closest("#printUnitBtn")) {
+          printDraftUnit();
+          return;
+        }
         const act = e.target.closest("[data-unit-action]");
         if (!act) return;
         if (act.dataset.unitAction === "sync-groove") {
@@ -6890,6 +8442,19 @@ label small { font-weight: 500; }
     });
 
     // أحداث قائمة الوحدات
+    const summaryStrip = $("unitsSummaryStrip");
+    if (summaryStrip) {
+      summaryStrip.addEventListener("click", e => {
+        const btn = e.target.closest('[data-unit-action="print-all"]');
+        if (!btn || !UNITS.length) return;
+        if (root.Herfa.print && root.Herfa.print.printUnits) {
+          root.Herfa.print.printUnits({
+            units: UNITS, workshop: WORKSHOP, globalSettings: readGlobalSettingsSafe(), doorsOpen
+          });
+        }
+      });
+    }
+
     const listHost = $("unitsListContainer");
     if (listHost) {
       listHost.addEventListener("click", e => {
@@ -6909,6 +8474,12 @@ label small { font-weight: 500; }
           renderUnitForm();
           renderUnitsList();
           if ($("unitBuilderCard")) $("unitBuilderCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } else if (action === "print") {
+          if (root.Herfa.print && root.Herfa.print.printUnit) {
+            root.Herfa.print.printUnit({
+              unit: UNITS[idx], workshop: WORKSHOP, globalSettings: readGlobalSettingsSafe(), doorsOpen
+            });
+          }
         } else if (action === "duplicate") {
           const src = UNITS[idx];
           const copy = UE.normalizeUnit({ ...src, id: nextId(), name: src.name + " (نسخة)" }, WORKSHOP);
@@ -8043,11 +9614,13 @@ label small { font-weight: 500; }
 (function (root, factory) {
   const U = (root.Herfa && root.Herfa.utils) || (typeof require === "function" ? require("./utils.js") : null);
   const P = (root.Herfa && root.Herfa.packing) || (typeof require === "function" ? require("./packing.js") : null);
-  const api = factory(root, U, P);
+  const UE = (root.Herfa && root.Herfa.unitsEngine) || (typeof require === "function" ? require("./units-engine.js") : null);
+  const U3 = (root.Herfa && root.Herfa.units3d) || (typeof require === "function" ? require("./units-3d.js") : null);
+  const api = factory(root, U, P, UE, U3);
   root.Herfa = root.Herfa || {};
   root.Herfa.print = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root, U, P) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root, U, P, UE, U3) {
   "use strict";
   const TONES = ["#E7D3B0", "#D8C5DE", "#C9DBC9", "#E3C2B4", "#C9D6E4", "#E6DDA8"];
   const SIDE_NAMES = { t: "فوق", b: "تحت", r: "يمين", l: "شمال" };
@@ -8512,6 +10085,7 @@ label small { font-weight: 500; }
       });
       if (acc.legs > 0) accPairs.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
       if (acc.handles > 0) accPairs.push(["مقابض", acc.handles + " مقبض"]);
+      if (acc.builtInHandleCm > 0) accPairs.push(["مقبض بلت إن ألومنيوم", fmt(acc.builtInHandleCm) + " سم"]);
       if (acc.shelfPins > 0) accPairs.push(["دعامات أرفف", acc.shelfPins + " دعامة"]);
       if (acc.rods > 0) accPairs.push(["مواسير شماعة", acc.rods + " ماسورة"]);
       if (acc.sinkProtectorCm > 0) accPairs.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
@@ -8784,6 +10358,179 @@ label small { font-weight: 500; }
   }
 
   // ---------------------------------------------------------------------------
+  // بطاقات الوحدات: صورة ثلاثية الأبعاد + المقاسات + جدول مختصر
+  // ---------------------------------------------------------------------------
+  function cleanPieceName(name) {
+    return String(name == null ? "" : name).replace(/\s*#\d+\s*$/, "").trim();
+  }
+
+  // تجميع القطع المتشابهة (نفس الاسم بعد شيل #N + نفس المقاس والخامة والحواف)
+  function groupUnitPieces(pieces) {
+    const map = new Map();
+    const out = [];
+    (pieces || []).forEach(p => {
+      const name = cleanPieceName(p.name);
+      const key = [name, p.l, p.w, p.mat || "", p.edge || "", p.groove || "", p.edgeType || "", p.note || ""].join("|");
+      const existing = map.get(key);
+      if (existing) {
+        existing.n += p.n;
+      } else {
+        const row = {
+          name,
+          l: p.l,
+          w: p.w,
+          n: p.n,
+          mat: p.mat || "",
+          edge: p.edge || "",
+          edgeType: p.edgeType || "",
+          groove: p.groove || "",
+          note: p.note || ""
+        };
+        map.set(key, row);
+        out.push(row);
+      }
+    });
+    return out;
+  }
+
+  function unitAccessoryPairs(acc) {
+    const pairs = [];
+    if (!acc) return pairs;
+    if (acc.hinges > 0) pairs.push(["مفصلات عادية", acc.hinges + " مفصلة"]);
+    if (acc.cornerHinges > 0) pairs.push(["مفصلات زاوية 165°", acc.cornerHinges + " مفصلة"]);
+    if (acc.bifoldHinges > 0) pairs.push(["مفصلات بي-فولد", acc.bifoldHinges + " مفصلة"]);
+    if (acc.flipStays > 0) pairs.push(["طقم باكم / قلاب", acc.flipStays + " طقم"]);
+    if (acc.slidingSets > 0) pairs.push(["طقم مجاري جرار", acc.slidingSets + " طقم"]);
+    const runners = Array.isArray(acc.runners) ? acc.runners.slice() : [];
+    if (acc.runnersByDepth) {
+      Object.keys(acc.runnersByDepth).forEach(d => {
+        if (acc.runnersByDepth[d] > 0) runners.push({ depth: +d, count: acc.runnersByDepth[d] });
+      });
+    }
+    const byDepth = new Map();
+    runners.forEach(r => {
+      const key = fmt(r.depth);
+      byDepth.set(key, (byDepth.get(key) || 0) + (r.count || 0));
+    });
+    Array.from(byDepth.keys()).sort((a, b) => +a - +b).forEach(d => {
+      if (byDepth.get(d) > 0) pairs.push(["طقم مجرى درج " + d + " سم", byDepth.get(d) + " طقم"]);
+    });
+    if (acc.legs > 0) pairs.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
+    if (acc.handles > 0) pairs.push(["مقابض", acc.handles + " مقبض"]);
+    if (acc.builtInHandleCm > 0) pairs.push(["مقبض بلت إن ألومنيوم", fmt(acc.builtInHandleCm) + " سم"]);
+    if (acc.shelfPins > 0) pairs.push(["دعامات أرفف", acc.shelfPins + " دعامة"]);
+    if (acc.rods > 0) pairs.push(["مواسير شماعة", acc.rods + " ماسورة"]);
+    if (acc.sinkProtectorCm > 0) pairs.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
+    return pairs;
+  }
+
+  function buildUnitPageHtml(rawUnit, workshop, globalSettings, opts) {
+    opts = opts || {};
+    const unitName = rawUnit && rawUnit.name ? String(rawUnit.name) : "وحدة";
+    if (!UE || !U3) {
+      return '<section class="print-page pp-unit-page"><p class="pp-note">محرك رسم الوحدات غير متاح.</p></section>';
+    }
+    const ws = UE.normalizeWorkshop(workshop);
+    const v = UE.validateUnit(rawUnit, ws, globalSettings);
+    if (!v.ok) {
+      return '<section class="print-page pp-unit-page"><header class="pp-head">'
+        + '<div class="pp-brand"><div class="pp-logo">حرفة</div><div><h1>بطاقة وحدة — ' + esc(unitName) + '</h1>'
+        + '<p>حاسبة تقطيع الألواح — حرفة</p></div></div></header>'
+        + '<p class="pp-note">مش ممكن نطبع الوحدة دي: ' + esc(v.errors.join(" · ")) + "</p></section>";
+    }
+    const { unit, dim } = v;
+    const res = UE.generateUnitPieces(unit, ws, globalSettings);
+    const meta = UE.UNIT_CATALOG[unit.type] || {};
+    const typeLabel = meta.label || meta.short || unit.type;
+    const totalCount = res.pieces.reduce((s, p) => s + p.n, 0);
+    const totalArea = res.pieces.reduce((s, p) => s + p.l * p.w * p.n, 0);
+    const rows = groupUnitPieces(res.pieces);
+    const dimRows = U3.getDimensionRows(unit, dim);
+    const svg = U3.buildUnit3dSvg(unit, ws, globalSettings, { doorsOpen: !!opts.doorsOpen });
+    const accPairs = unitAccessoryPairs(res.accessories);
+
+    const rowCount = rows.length;
+    const split = rowCount > 18;
+    const densityCls = split
+      ? " pp-unit-xdense pp-unit-compact"
+      : rowCount > 12 ? " pp-unit-xdense pp-unit-compact"
+      : rowCount > 9 ? " pp-unit-dense" : "";
+    const tableHead = '<colgroup><col style="width:6%"><col style="width:29%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:23%"></colgroup>'
+      + '<thead><tr><th class="pp-c">#</th><th>القطعة</th><th class="pp-c">المقاس (سم)</th><th class="pp-c">العدد</th><th>الخامة</th><th>ملاحظات</th></tr></thead>';
+    const rowHtml = (p, i) => {
+      const notes = [];
+      if (p.edge) notes.push((p.edgeType === "door" ? "شريط ضلف: " : "شريط: ") + sideNames(p.edge));
+      if (p.groove) notes.push("مفحار: " + sideNames(p.groove));
+      if (p.note) notes.push(p.note);
+      return '<tr><td class="pp-c">' + (i + 1) + "</td><td><b>" + esc(p.name) + "</b></td>"
+        + '<td class="pp-c">' + dims(p.l, p.w) + "</td>"
+        + '<td class="pp-c">' + p.n + "</td>"
+        + "<td>" + esc(p.mat || "—") + "</td>"
+        + "<td>" + esc(notes.join(" · ") || "—") + "</td></tr>";
+    };
+    const blockTitle = "القطع المطلوبة (" + totalCount + " " + piecesWord(totalCount) + ")";
+    const tableBlock = (list, startIdx, title) => '<div class="pp-block pp-unit-pieces-block">'
+      + '<h2 class="pp-sec-title">' + title + "</h2>"
+      + '<table class="pp-table pp-unit-table">' + tableHead + "<tbody>"
+      + list.map((p, i) => rowHtml(p, startIdx + i)).join("")
+      + "</tbody></table></div>";
+    const accHtml = accPairs.length
+      ? '<div class="pp-unit-acc"><span class="pp-unit-acc-title">الإكسسوارات:</span>'
+        + accPairs.map(([k, val]) => '<span class="pp-chip">' + esc(k) + " <b>" + esc(val) + "</b></span>").join("")
+        + "</div>"
+      : "";
+    const footHtml = '<footer class="pp-unit-foot"><span>المقاسات بالسنتيمتر (سم) — الرسم توضيحي حسب إعدادات الورشة الحالية.</span><span>حرفة · بطاقة وحدة</span></footer>';
+
+    let h = '<section class="print-page pp-unit-page' + densityCls + '">';
+    h += '<header class="pp-head">'
+      + '<div class="pp-brand"><div class="pp-logo">حرفة</div><div><h1>بطاقة وحدة — ' + esc(unit.name) + "</h1>"
+      + "<p>" + esc(typeLabel) + (unit.qty > 1 ? " · العدد " + unit.qty : "") + " · بطاقة مقاسات وتقطيع</p></div></div>"
+      + '<div class="pp-head-meta"><div><span>عدد القطع</span><b>' + totalCount + "</b></div>"
+      + "<div><span>المساحة</span><b>" + m2(totalArea) + " <small>م²</small></b></div></div>"
+      + "</header>";
+
+    h += '<figure class="pp-unit-figure"><div class="pp-unit-fig-svg">' + svg + "</div>"
+      + "<figcaption>رسم ثلاثي الأبعاد — الضلف " + (opts.doorsOpen ? "مفتوحة" : "مغلقة") + " · المقاسات بالسنتيمتر (سم)</figcaption></figure>";
+
+    h += '<div class="pp-unit-dims">' + dimRows.map(d =>
+      '<div class="pp-dim"><span>' + esc(d.name) + "</span><b>" + fmt(d.value) + " <small>سم</small></b></div>").join("") + "</div>";
+
+    const firstChunk = split ? rows.slice(0, 18) : rows;
+    h += tableBlock(firstChunk, 0, blockTitle + (split ? " — 1" : ""));
+    if (!split) {
+      h += accHtml + footHtml + "</section>";
+      return h;
+    }
+    h += '<p class="pp-unit-more">تكملة جدول القطع في الصفحة التالية</p></section>';
+
+    const rest = rows.slice(18);
+    const perPage = 30;
+    let pageNo = 2;
+    for (let off = 0; off < rest.length; off += perPage, pageNo++) {
+      const chunk = rest.slice(off, off + perPage);
+      const isLast = off + perPage >= rest.length;
+      h += '<section class="print-page pp-unit-page pp-unit-cont-page">'
+        + '<header class="pp-head pp-unit-cont-head"><div class="pp-brand"><div class="pp-logo">حرفة</div><div>'
+        + "<h1>بطاقة وحدة — " + esc(unit.name) + " (تكملة)</h1>"
+        + "<p>" + esc(typeLabel) + " · جدول القطع — صفحة " + pageNo + "</p></div></div>"
+        + '<div class="pp-head-meta"><div><span>عدد القطع</span><b>' + totalCount + "</b></div></div></header>"
+        + tableBlock(chunk, 18 + off, blockTitle + " — تكملة")
+        + (isLast ? accHtml + footHtml : "")
+        + "</section>";
+    }
+    return h;
+  }
+
+  function buildUnitsPrintHtml(units, workshop, globalSettings, opts) {
+    opts = opts || {};
+    const list = Array.isArray(units) ? units : [];
+    if (!list.length) {
+      return '<section class="print-page pp-unit-page"><p class="pp-note">مفيش وحدات مضافة للطباعة.</p></section>';
+    }
+    return list.map(u => buildUnitPageHtml(u, workshop, globalSettings, opts)).join("");
+  }
+
+  // ---------------------------------------------------------------------------
   // التشغيل من المتصفح
   // ---------------------------------------------------------------------------
   function init(context) {
@@ -8817,9 +10564,42 @@ label small { font-weight: 500; }
     window.print();
   }
 
+  function printUnit(opts) {
+    opts = opts || {};
+    if (!opts.unit) { alert("اختار وحدة للطباعة."); return; }
+    if (UE) {
+      const v = UE.validateUnit(opts.unit, opts.workshop, opts.globalSettings);
+      if (!v.ok) {
+        alert("راجع مقاسات الوحدة «" + (opts.unit.name || "وحدة") + "»:\n" + v.errors.join("\n"));
+        return;
+      }
+    }
+    const rootEl = document.getElementById("printRoot");
+    rootEl.innerHTML = buildUnitPageHtml(opts.unit, opts.workshop, opts.globalSettings, opts);
+    window.print();
+  }
+
+  function printUnits(opts) {
+    opts = opts || {};
+    const units = Array.isArray(opts.units) ? opts.units : [];
+    if (!units.length) { alert("ضيف وحدة واحدة على الأقل قبل الطباعة."); return; }
+    if (UE) {
+      const bad = [];
+      units.forEach(u => {
+        const v = UE.validateUnit(u, opts.workshop, opts.globalSettings);
+        if (!v.ok) bad.push("«" + (u.name || "وحدة") + "»: " + v.errors.join(" · "));
+      });
+      if (bad.length) { alert("راجع مقاسات الوحدات:\n" + bad.join("\n")); return; }
+    }
+    const rootEl = document.getElementById("printRoot");
+    rootEl.innerHTML = buildUnitsPrintHtml(units, opts.workshop, opts.globalSettings, opts);
+    window.print();
+  }
+
   return {
-    init, printPlan, printLabels,
+    init, printPlan, printLabels, printUnit, printUnits,
     buildPlanHtml, buildLabelsHtml, buildBoardSvg, buildSummaryPages,
+    buildUnitPageHtml, buildUnitsPrintHtml, groupUnitPieces,
     planTotals, stepPlainLines, Pager
   };
 });

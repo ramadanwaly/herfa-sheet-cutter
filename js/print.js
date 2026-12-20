@@ -6,11 +6,13 @@
 (function (root, factory) {
   const U = (root.Herfa && root.Herfa.utils) || (typeof require === "function" ? require("./utils.js") : null);
   const P = (root.Herfa && root.Herfa.packing) || (typeof require === "function" ? require("./packing.js") : null);
-  const api = factory(root, U, P);
+  const UE = (root.Herfa && root.Herfa.unitsEngine) || (typeof require === "function" ? require("./units-engine.js") : null);
+  const U3 = (root.Herfa && root.Herfa.units3d) || (typeof require === "function" ? require("./units-3d.js") : null);
+  const api = factory(root, U, P, UE, U3);
   root.Herfa = root.Herfa || {};
   root.Herfa.print = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root, U, P) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root, U, P, UE, U3) {
   "use strict";
   const TONES = ["#E7D3B0", "#D8C5DE", "#C9DBC9", "#E3C2B4", "#C9D6E4", "#E6DDA8"];
   const SIDE_NAMES = { t: "فوق", b: "تحت", r: "يمين", l: "شمال" };
@@ -475,6 +477,7 @@
       });
       if (acc.legs > 0) accPairs.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
       if (acc.handles > 0) accPairs.push(["مقابض", acc.handles + " مقبض"]);
+      if (acc.builtInHandleCm > 0) accPairs.push(["مقبض بلت إن ألومنيوم", fmt(acc.builtInHandleCm) + " سم"]);
       if (acc.shelfPins > 0) accPairs.push(["دعامات أرفف", acc.shelfPins + " دعامة"]);
       if (acc.rods > 0) accPairs.push(["مواسير شماعة", acc.rods + " ماسورة"]);
       if (acc.sinkProtectorCm > 0) accPairs.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
@@ -747,6 +750,179 @@
   }
 
   // ---------------------------------------------------------------------------
+  // بطاقات الوحدات: صورة ثلاثية الأبعاد + المقاسات + جدول مختصر
+  // ---------------------------------------------------------------------------
+  function cleanPieceName(name) {
+    return String(name == null ? "" : name).replace(/\s*#\d+\s*$/, "").trim();
+  }
+
+  // تجميع القطع المتشابهة (نفس الاسم بعد شيل #N + نفس المقاس والخامة والحواف)
+  function groupUnitPieces(pieces) {
+    const map = new Map();
+    const out = [];
+    (pieces || []).forEach(p => {
+      const name = cleanPieceName(p.name);
+      const key = [name, p.l, p.w, p.mat || "", p.edge || "", p.groove || "", p.edgeType || "", p.note || ""].join("|");
+      const existing = map.get(key);
+      if (existing) {
+        existing.n += p.n;
+      } else {
+        const row = {
+          name,
+          l: p.l,
+          w: p.w,
+          n: p.n,
+          mat: p.mat || "",
+          edge: p.edge || "",
+          edgeType: p.edgeType || "",
+          groove: p.groove || "",
+          note: p.note || ""
+        };
+        map.set(key, row);
+        out.push(row);
+      }
+    });
+    return out;
+  }
+
+  function unitAccessoryPairs(acc) {
+    const pairs = [];
+    if (!acc) return pairs;
+    if (acc.hinges > 0) pairs.push(["مفصلات عادية", acc.hinges + " مفصلة"]);
+    if (acc.cornerHinges > 0) pairs.push(["مفصلات زاوية 165°", acc.cornerHinges + " مفصلة"]);
+    if (acc.bifoldHinges > 0) pairs.push(["مفصلات بي-فولد", acc.bifoldHinges + " مفصلة"]);
+    if (acc.flipStays > 0) pairs.push(["طقم باكم / قلاب", acc.flipStays + " طقم"]);
+    if (acc.slidingSets > 0) pairs.push(["طقم مجاري جرار", acc.slidingSets + " طقم"]);
+    const runners = Array.isArray(acc.runners) ? acc.runners.slice() : [];
+    if (acc.runnersByDepth) {
+      Object.keys(acc.runnersByDepth).forEach(d => {
+        if (acc.runnersByDepth[d] > 0) runners.push({ depth: +d, count: acc.runnersByDepth[d] });
+      });
+    }
+    const byDepth = new Map();
+    runners.forEach(r => {
+      const key = fmt(r.depth);
+      byDepth.set(key, (byDepth.get(key) || 0) + (r.count || 0));
+    });
+    Array.from(byDepth.keys()).sort((a, b) => +a - +b).forEach(d => {
+      if (byDepth.get(d) > 0) pairs.push(["طقم مجرى درج " + d + " سم", byDepth.get(d) + " طقم"]);
+    });
+    if (acc.legs > 0) pairs.push(["أرجل مطبخ / علب", acc.legs + " رجل"]);
+    if (acc.handles > 0) pairs.push(["مقابض", acc.handles + " مقبض"]);
+    if (acc.builtInHandleCm > 0) pairs.push(["مقبض بلت إن ألومنيوم", fmt(acc.builtInHandleCm) + " سم"]);
+    if (acc.shelfPins > 0) pairs.push(["دعامات أرفف", acc.shelfPins + " دعامة"]);
+    if (acc.rods > 0) pairs.push(["مواسير شماعة", acc.rods + " ماسورة"]);
+    if (acc.sinkProtectorCm > 0) pairs.push(["شريط حماية حوض ألومنيوم", fmt(acc.sinkProtectorCm) + " سم"]);
+    return pairs;
+  }
+
+  function buildUnitPageHtml(rawUnit, workshop, globalSettings, opts) {
+    opts = opts || {};
+    const unitName = rawUnit && rawUnit.name ? String(rawUnit.name) : "وحدة";
+    if (!UE || !U3) {
+      return '<section class="print-page pp-unit-page"><p class="pp-note">محرك رسم الوحدات غير متاح.</p></section>';
+    }
+    const ws = UE.normalizeWorkshop(workshop);
+    const v = UE.validateUnit(rawUnit, ws, globalSettings);
+    if (!v.ok) {
+      return '<section class="print-page pp-unit-page"><header class="pp-head">'
+        + '<div class="pp-brand"><div class="pp-logo">حرفة</div><div><h1>بطاقة وحدة — ' + esc(unitName) + '</h1>'
+        + '<p>حاسبة تقطيع الألواح — حرفة</p></div></div></header>'
+        + '<p class="pp-note">مش ممكن نطبع الوحدة دي: ' + esc(v.errors.join(" · ")) + "</p></section>";
+    }
+    const { unit, dim } = v;
+    const res = UE.generateUnitPieces(unit, ws, globalSettings);
+    const meta = UE.UNIT_CATALOG[unit.type] || {};
+    const typeLabel = meta.label || meta.short || unit.type;
+    const totalCount = res.pieces.reduce((s, p) => s + p.n, 0);
+    const totalArea = res.pieces.reduce((s, p) => s + p.l * p.w * p.n, 0);
+    const rows = groupUnitPieces(res.pieces);
+    const dimRows = U3.getDimensionRows(unit, dim);
+    const svg = U3.buildUnit3dSvg(unit, ws, globalSettings, { doorsOpen: !!opts.doorsOpen });
+    const accPairs = unitAccessoryPairs(res.accessories);
+
+    const rowCount = rows.length;
+    const split = rowCount > 18;
+    const densityCls = split
+      ? " pp-unit-xdense pp-unit-compact"
+      : rowCount > 12 ? " pp-unit-xdense pp-unit-compact"
+      : rowCount > 9 ? " pp-unit-dense" : "";
+    const tableHead = '<colgroup><col style="width:6%"><col style="width:29%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:23%"></colgroup>'
+      + '<thead><tr><th class="pp-c">#</th><th>القطعة</th><th class="pp-c">المقاس (سم)</th><th class="pp-c">العدد</th><th>الخامة</th><th>ملاحظات</th></tr></thead>';
+    const rowHtml = (p, i) => {
+      const notes = [];
+      if (p.edge) notes.push((p.edgeType === "door" ? "شريط ضلف: " : "شريط: ") + sideNames(p.edge));
+      if (p.groove) notes.push("مفحار: " + sideNames(p.groove));
+      if (p.note) notes.push(p.note);
+      return '<tr><td class="pp-c">' + (i + 1) + "</td><td><b>" + esc(p.name) + "</b></td>"
+        + '<td class="pp-c">' + dims(p.l, p.w) + "</td>"
+        + '<td class="pp-c">' + p.n + "</td>"
+        + "<td>" + esc(p.mat || "—") + "</td>"
+        + "<td>" + esc(notes.join(" · ") || "—") + "</td></tr>";
+    };
+    const blockTitle = "القطع المطلوبة (" + totalCount + " " + piecesWord(totalCount) + ")";
+    const tableBlock = (list, startIdx, title) => '<div class="pp-block pp-unit-pieces-block">'
+      + '<h2 class="pp-sec-title">' + title + "</h2>"
+      + '<table class="pp-table pp-unit-table">' + tableHead + "<tbody>"
+      + list.map((p, i) => rowHtml(p, startIdx + i)).join("")
+      + "</tbody></table></div>";
+    const accHtml = accPairs.length
+      ? '<div class="pp-unit-acc"><span class="pp-unit-acc-title">الإكسسوارات:</span>'
+        + accPairs.map(([k, val]) => '<span class="pp-chip">' + esc(k) + " <b>" + esc(val) + "</b></span>").join("")
+        + "</div>"
+      : "";
+    const footHtml = '<footer class="pp-unit-foot"><span>المقاسات بالسنتيمتر (سم) — الرسم توضيحي حسب إعدادات الورشة الحالية.</span><span>حرفة · بطاقة وحدة</span></footer>';
+
+    let h = '<section class="print-page pp-unit-page' + densityCls + '">';
+    h += '<header class="pp-head">'
+      + '<div class="pp-brand"><div class="pp-logo">حرفة</div><div><h1>بطاقة وحدة — ' + esc(unit.name) + "</h1>"
+      + "<p>" + esc(typeLabel) + (unit.qty > 1 ? " · العدد " + unit.qty : "") + " · بطاقة مقاسات وتقطيع</p></div></div>"
+      + '<div class="pp-head-meta"><div><span>عدد القطع</span><b>' + totalCount + "</b></div>"
+      + "<div><span>المساحة</span><b>" + m2(totalArea) + " <small>م²</small></b></div></div>"
+      + "</header>";
+
+    h += '<figure class="pp-unit-figure"><div class="pp-unit-fig-svg">' + svg + "</div>"
+      + "<figcaption>رسم ثلاثي الأبعاد — الضلف " + (opts.doorsOpen ? "مفتوحة" : "مغلقة") + " · المقاسات بالسنتيمتر (سم)</figcaption></figure>";
+
+    h += '<div class="pp-unit-dims">' + dimRows.map(d =>
+      '<div class="pp-dim"><span>' + esc(d.name) + "</span><b>" + fmt(d.value) + " <small>سم</small></b></div>").join("") + "</div>";
+
+    const firstChunk = split ? rows.slice(0, 18) : rows;
+    h += tableBlock(firstChunk, 0, blockTitle + (split ? " — 1" : ""));
+    if (!split) {
+      h += accHtml + footHtml + "</section>";
+      return h;
+    }
+    h += '<p class="pp-unit-more">تكملة جدول القطع في الصفحة التالية</p></section>';
+
+    const rest = rows.slice(18);
+    const perPage = 30;
+    let pageNo = 2;
+    for (let off = 0; off < rest.length; off += perPage, pageNo++) {
+      const chunk = rest.slice(off, off + perPage);
+      const isLast = off + perPage >= rest.length;
+      h += '<section class="print-page pp-unit-page pp-unit-cont-page">'
+        + '<header class="pp-head pp-unit-cont-head"><div class="pp-brand"><div class="pp-logo">حرفة</div><div>'
+        + "<h1>بطاقة وحدة — " + esc(unit.name) + " (تكملة)</h1>"
+        + "<p>" + esc(typeLabel) + " · جدول القطع — صفحة " + pageNo + "</p></div></div>"
+        + '<div class="pp-head-meta"><div><span>عدد القطع</span><b>' + totalCount + "</b></div></div></header>"
+        + tableBlock(chunk, 18 + off, blockTitle + " — تكملة")
+        + (isLast ? accHtml + footHtml : "")
+        + "</section>";
+    }
+    return h;
+  }
+
+  function buildUnitsPrintHtml(units, workshop, globalSettings, opts) {
+    opts = opts || {};
+    const list = Array.isArray(units) ? units : [];
+    if (!list.length) {
+      return '<section class="print-page pp-unit-page"><p class="pp-note">مفيش وحدات مضافة للطباعة.</p></section>';
+    }
+    return list.map(u => buildUnitPageHtml(u, workshop, globalSettings, opts)).join("");
+  }
+
+  // ---------------------------------------------------------------------------
   // التشغيل من المتصفح
   // ---------------------------------------------------------------------------
   function init(context) {
@@ -780,9 +956,42 @@
     window.print();
   }
 
+  function printUnit(opts) {
+    opts = opts || {};
+    if (!opts.unit) { alert("اختار وحدة للطباعة."); return; }
+    if (UE) {
+      const v = UE.validateUnit(opts.unit, opts.workshop, opts.globalSettings);
+      if (!v.ok) {
+        alert("راجع مقاسات الوحدة «" + (opts.unit.name || "وحدة") + "»:\n" + v.errors.join("\n"));
+        return;
+      }
+    }
+    const rootEl = document.getElementById("printRoot");
+    rootEl.innerHTML = buildUnitPageHtml(opts.unit, opts.workshop, opts.globalSettings, opts);
+    window.print();
+  }
+
+  function printUnits(opts) {
+    opts = opts || {};
+    const units = Array.isArray(opts.units) ? opts.units : [];
+    if (!units.length) { alert("ضيف وحدة واحدة على الأقل قبل الطباعة."); return; }
+    if (UE) {
+      const bad = [];
+      units.forEach(u => {
+        const v = UE.validateUnit(u, opts.workshop, opts.globalSettings);
+        if (!v.ok) bad.push("«" + (u.name || "وحدة") + "»: " + v.errors.join(" · "));
+      });
+      if (bad.length) { alert("راجع مقاسات الوحدات:\n" + bad.join("\n")); return; }
+    }
+    const rootEl = document.getElementById("printRoot");
+    rootEl.innerHTML = buildUnitsPrintHtml(units, opts.workshop, opts.globalSettings, opts);
+    window.print();
+  }
+
   return {
-    init, printPlan, printLabels,
+    init, printPlan, printLabels, printUnit, printUnits,
     buildPlanHtml, buildLabelsHtml, buildBoardSvg, buildSummaryPages,
+    buildUnitPageHtml, buildUnitsPrintHtml, groupUnitPieces,
     planTotals, stepPlainLines, Pager
   };
 });

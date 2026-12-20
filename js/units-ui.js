@@ -17,6 +17,8 @@
   let draft = makeInitialDraft("base_cabinet");
   let nextUnitSeq = 1;
   let showAccessories = true;
+  let previewMode = "3d";
+  let doorsOpen = false;
 
   function makeInitialDraft(type) {
     const meta = UE.UNIT_CATALOG[type] || UE.UNIT_CATALOG.base_cabinet;
@@ -173,7 +175,21 @@
     $("uf_topType").disabled = u.assembly !== "base";
     $("uf_stretcherW").value = u.stretcherW === "" ? "" : u.stretcherW;
     $("uf_stretcherW").placeholder = String(WORKSHOP.stretcherW);
-    $("uf_stretcherField").hidden = !(u.assembly === "base" && u.topType === "stretchers");
+    const showRails = u.assembly === "base" && u.topType === "stretchers";
+    $("uf_stretcherField").hidden = !showRails;
+    $("uf_railOrientField").hidden = !showRails;
+    $("uf_frontRailModeField").hidden = !showRails;
+    $("uf_frontRailInsetField").hidden = !showRails || u.frontRailMode !== "inset";
+    $("uf_railOrient").value = u.railOrient;
+    $("uf_frontRailMode").value = u.frontRailMode;
+    $("uf_frontRailInset").value = u.frontRailInset === "" ? "" : u.frontRailInset;
+    $("uf_frontRailInset").placeholder = "3.5";
+    const hasDoorSetting = u.doors !== undefined || u.bottomDoors !== undefined;
+    $("uf_doorShortenModeField").hidden = !hasDoorSetting;
+    $("uf_doorShortenCmField").hidden = !hasDoorSetting || u.doorShortenMode !== "handle";
+    $("uf_doorShortenMode").value = u.doorShortenMode;
+    $("uf_doorShortenCm").value = u.doorShortenCm === "" ? "" : u.doorShortenCm;
+    $("uf_doorShortenCm").placeholder = "3.5";
     $("uf_backMode").value = u.backMode;
     $("uf_sideEdgeMode").value = u.sideEdgeMode;
     $("uf_matBody").value = u.matBody;
@@ -320,6 +336,11 @@
     raw.assembly = $("uf_assembly").value;
     raw.topType = $("uf_topType").value;
     raw.stretcherW = $("uf_stretcherW").value;
+    raw.railOrient = $("uf_railOrient").value;
+    raw.frontRailMode = $("uf_frontRailMode").value;
+    raw.frontRailInset = $("uf_frontRailInset").value;
+    raw.doorShortenMode = $("uf_doorShortenMode").value;
+    raw.doorShortenCm = $("uf_doorShortenCm").value;
     raw.backMode = $("uf_backMode").value;
     raw.sideEdgeMode = $("uf_sideEdgeMode").value;
     raw.matBody = $("uf_matBody").value;
@@ -332,11 +353,43 @@
   }
 
   // ---------------------------------------------------------------------------
-  // معاينة الوحدة الحالية (SVG + قائمة القطع)
+  // معاينة الوحدة الحالية (SVG ثنائي/ثلاثي الأبعاد + قائمة القطع)
   // ---------------------------------------------------------------------------
+  function updatePreviewTools() {
+    document.querySelectorAll("[data-unit-preview]").forEach(btn => {
+      const active = btn.dataset.unitPreview === previewMode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    const doorsBtn = $("unitDoorsToggle");
+    if (doorsBtn) {
+      doorsBtn.hidden = previewMode !== "3d";
+      doorsBtn.classList.toggle("is-open", doorsOpen);
+      doorsBtn.setAttribute("aria-pressed", doorsOpen ? "true" : "false");
+      const label = doorsBtn.querySelector("span");
+      if (label) label.textContent = doorsOpen ? "غلق الضلف" : "فتح الضلف";
+    }
+    const wrap = $("unitPreviewSvg");
+    if (wrap) wrap.classList.toggle("is-3d", previewMode === "3d");
+  }
+
+  function printDraftUnit() {
+    draft = readDraftFromDom();
+    const gs = readGlobalSettingsSafe();
+    const v = UE.validateUnit(draft, WORKSHOP, gs);
+    if (!v.ok) {
+      alert("راجع مقاسات الوحدة:\n" + v.errors.join("\n"));
+      return;
+    }
+    if (root.Herfa.print && root.Herfa.print.printUnit) {
+      root.Herfa.print.printUnit({ unit: draft, workshop: WORKSHOP, globalSettings: gs, doorsOpen });
+    }
+  }
+
   function renderUnitPreview() {
     const gs = readGlobalSettingsSafe();
     const res = UE.generateUnitPieces(draft, WORKSHOP, gs);
+    updatePreviewTools();
 
     const alertsEl = $("unitPreviewAlerts");
     let alertHtml = "";
@@ -352,7 +405,14 @@
     if (alertsEl) alertsEl.innerHTML = alertHtml;
 
     const svgEl = $("unitPreviewSvg");
-    if (svgEl) svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+    const U3 = root.Herfa.units3d;
+    if (svgEl) {
+      if (previewMode === "3d" && U3) {
+        svgEl.innerHTML = U3.buildUnit3dSvg(draft, WORKSHOP, gs, { doorsOpen });
+      } else {
+        svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+      }
+    }
 
     const kpisEl = $("unitPreviewKpis");
     const piecesEl = $("unitPreviewPieces");
@@ -428,6 +488,7 @@
         + (u.heightMode === "total" ? "<span>صافي بعد خصم الأرجل</span>" : "")
         + "</div></div>"
         + '<div class="unit-card-actions">'
+        + '<button type="button" class="btn btn-icon btn-soft btn-sm" data-unit-item="print" title="طباعة صورة الوحدة" aria-label="طباعة صورة الوحدة"><svg class="icon"><use href="#i-print"/></svg></button>'
         + '<button type="button" class="btn btn-soft btn-sm" data-unit-item="edit">تعديل</button>'
         + '<button type="button" class="btn btn-quiet btn-sm" data-unit-item="duplicate" title="تكرار الوحدة">تكرار</button>'
         + '<button type="button" class="btn btn-icon btn-quiet btn-sm danger" data-unit-item="delete" title="حذف الوحدة" aria-label="حذف الوحدة"><svg class="icon"><use href="#i-trash"/></svg></button>'
@@ -443,7 +504,8 @@
       strip.innerHTML = '<span class="pill pill-wood">' + UNITS.length + " وحدة</span>"
         + '<span class="pill">' + totalPieces + " قطعة مولّدة</span>"
         + (em.body > 0 ? '<span class="pill pill-amber">' + U.esc(WORKSHOP.bodyEdgeLabel) + ": <b>" + em.body.toFixed(2) + " م</b></span>" : "")
-        + (em.door > 0 ? '<span class="pill pill-wood">' + U.esc(WORKSHOP.doorEdgeLabel) + ": <b>" + em.door.toFixed(2) + " م</b></span>" : "");
+        + (em.door > 0 ? '<span class="pill pill-wood">' + U.esc(WORKSHOP.doorEdgeLabel) + ": <b>" + em.door.toFixed(2) + " م</b></span>" : "")
+        + '<button type="button" class="btn btn-soft btn-xs units-print-all" data-unit-action="print-all"><svg class="icon"><use href="#i-print"/></svg>طباعة صور الوحدات</button>';
     }
   }
 
@@ -666,7 +728,8 @@
         }
         draft = readDraftFromDom();
         if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
-          "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout"].includes(e.target.id)) {
+          "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout",
+          "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode"].includes(e.target.id)) {
           renderUnitForm();
         } else {
           renderUnitPreview();
@@ -678,6 +741,23 @@
         renderUnitPreview();
       });
       card.addEventListener("click", e => {
+        const modeBtn = e.target.closest("[data-unit-preview]");
+        if (modeBtn) {
+          previewMode = modeBtn.dataset.unitPreview === "3d" ? "3d" : "2d";
+          draft = readDraftFromDom();
+          renderUnitPreview();
+          return;
+        }
+        if (e.target.closest("#unitDoorsToggle")) {
+          doorsOpen = !doorsOpen;
+          draft = readDraftFromDom();
+          renderUnitPreview();
+          return;
+        }
+        if (e.target.closest("#printUnitBtn")) {
+          printDraftUnit();
+          return;
+        }
         const act = e.target.closest("[data-unit-action]");
         if (!act) return;
         if (act.dataset.unitAction === "sync-groove") {
@@ -706,6 +786,19 @@
     });
 
     // أحداث قائمة الوحدات
+    const summaryStrip = $("unitsSummaryStrip");
+    if (summaryStrip) {
+      summaryStrip.addEventListener("click", e => {
+        const btn = e.target.closest('[data-unit-action="print-all"]');
+        if (!btn || !UNITS.length) return;
+        if (root.Herfa.print && root.Herfa.print.printUnits) {
+          root.Herfa.print.printUnits({
+            units: UNITS, workshop: WORKSHOP, globalSettings: readGlobalSettingsSafe(), doorsOpen
+          });
+        }
+      });
+    }
+
     const listHost = $("unitsListContainer");
     if (listHost) {
       listHost.addEventListener("click", e => {
@@ -725,6 +818,12 @@
           renderUnitForm();
           renderUnitsList();
           if ($("unitBuilderCard")) $("unitBuilderCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } else if (action === "print") {
+          if (root.Herfa.print && root.Herfa.print.printUnit) {
+            root.Herfa.print.printUnit({
+              unit: UNITS[idx], workshop: WORKSHOP, globalSettings: readGlobalSettingsSafe(), doorsOpen
+            });
+          }
         } else if (action === "duplicate") {
           const src = UNITS[idx];
           const copy = UE.normalizeUnit({ ...src, id: nextId(), name: src.name + " (نسخة)" }, WORKSHOP);
