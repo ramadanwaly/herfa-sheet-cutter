@@ -90,6 +90,7 @@
         <button type="button" class="btn btn-icon btn-quiet btn-sm theme-toggle" id="themeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
           <svg class="icon"><use href="#i-moon"/></svg>
         </button>
+        <span class="autosave-indicator" id="autosaveIndicator" hidden></span>
       </div>
     </header>
 
@@ -105,11 +106,17 @@
             <p class="section-sub">ابني وحداتك بالمقاسات (مطابخ، دواليب، موبيليا) وتطلع قطعها وشريط الحرف والمفحار والإكسسوارات أوتوماتيك، أو عدّل وأضف في جدول القطع مباشرة.</p>
           </div>
           <div class="heading-tools no-print" aria-label="أدوات الجدول">
-            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>شغلانة جديدة</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>ابدأ من جديد</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="load-example"><svg class="icon"><use href="#i-tag"/></svg>جرّب مثالاً</button>
             <button type="button" class="btn btn-quiet btn-sm" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
             <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
             <button type="button" class="btn btn-quiet btn-sm" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
           </div>
+        </div>
+
+        <div id="sampleBanner" class="sample-banner" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+          <span>القطع الظاهرة دي <b>مثال للتجربة</b> بس — عدّلها على راحتك أو اضغط «ابدأ من جديد».</span>
         </div>
 
         <div class="step-tabs-bar no-print">

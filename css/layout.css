@@ -32,6 +32,21 @@ html { scroll-padding-bottom: 110px; }
 .topbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .theme-toggle { flex: none; min-width: 38px; }
 
+/* مؤشر الحفظ التلقائي الصغير */
+.autosave-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .project-bar {
   display: flex;
   align-items: center;
