@@ -15,6 +15,9 @@
 
   let PLAN = null;
   let activeStep = null; // { g, s, no }
+  // Wake Lock: منع نوم الشاشة أثناء وضع القص (بيتجاهل بهدوء لو المتصفح مش داعم)
+  let wakeLock = null;
+  let cutModeActive = false;
 
   // ---------------------------------------------------------------------------
   // أدوات مساعدة
@@ -191,6 +194,42 @@
     return { kind, where, resultHtml, plain };
   }
 
+  // صياغة خطوة القص بلغة الورشة: رقم المسطرة هو البطل، والتفاصيل تحته صغيرة.
+  // مفيش «بلوك» ولا «من اليمين/من أعلى» — المرجع الثابت هو الحرف اللي على المسطرة.
+  function cutStepText(step) {
+    const isH = step.axis === "h";
+    const kind = isH ? "قص طولي" : "قص عرضي";
+    const sideA = isH ? "الجزء اللي عند المسطرة (فوق)" : "الجزء اللي عند المسطرة (يمين)";
+    const sideB = isH ? "الجزء اللي بعيد (تحت)" : "الجزء اللي بعيد (شمال)";
+    return {
+      kind,
+      ruler: step.offset,
+      detail: kind + " بطول " + fmt(step.cutLength) + " سم · حط حرف الشغل على المسطرة واضبطها على "
+        + fmt(step.offset) + " سم — " + sideA + ": " + describeSide(step.sideA)
+        + " • " + sideB + ": " + describeSide(step.sideB)
+    };
+  }
+
+  // Wake Lock: الشاشة ما تنامش أثناء وضع القص، وبيتجاهل بهدوء لو مش مدعوم.
+  function requestWakeLock() {
+    cutModeActive = true;
+    if (typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    try {
+      navigator.wakeLock.request("screen").then(lock => {
+        wakeLock = lock;
+        lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+      }).catch(() => { /* المتصفح رفض أو مش داعم — بنكمل عادي */ });
+    } catch (e) { /* تجاهل آمن */ }
+  }
+
+  function releaseWakeLock() {
+    cutModeActive = false;
+    try { if (wakeLock) wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+    if (typeof document !== "undefined" && document.body) document.body.classList.remove("has-cut-bar");
+  }
+
   function stepSvg(step, sheet, tone) {
     const b = step.block;
     const pad = Math.max(b.l, b.w) * 0.06;
@@ -281,13 +320,22 @@
 
     if (seq) {
       html += '<div class="cut-player" data-g="' + gi + '" data-s="' + si + '" hidden>'
+        + '<div class="cut-player-main">'
+        + '<div class="cut-ruler" aria-live="polite"><span class="cut-ruler-label">اضبط المسطرة</span>'
+        + '<b class="cut-ruler-value"><span class="cut-ruler-num">—</span><small>سم</small></b></div>'
         + '<div class="cut-player-info"><span class="pill pill-wood">وضع القص</span>'
         + '<strong class="cut-player-title"></strong><span class="cut-player-desc"></span></div>'
+        + "</div>"
+        + '<div class="cut-bar">'
+        + '<div class="cut-progress">'
+        + '<div class="cut-progress-head"><span class="cut-progress-text"></span><span class="cut-progress-kind"></span></div>'
+        + '<div class="cut-progress-track" role="progressbar" aria-label="تقدم وضع القص" aria-valuemin="1"><i></i></div>'
+        + "</div>"
         + '<div class="cut-player-actions">'
-        + '<button type="button" class="btn btn-soft btn-sm" data-cut-nav="prev">السابق</button>'
-        + '<button type="button" class="btn btn-primary btn-sm" data-cut-nav="next">التالي</button>'
-        + '<button type="button" class="btn btn-quiet btn-sm" data-cut-nav="exit">إنهاء</button>'
-        + "</div></div>";
+        + '<button type="button" class="btn btn-cut-nav" data-cut-nav="prev">السابق</button>'
+        + '<button type="button" class="btn btn-cut-next" data-cut-nav="next">التالي</button>'
+        + '<button type="button" class="btn btn-quiet btn-cut-exit" data-cut-nav="exit">إنهاء</button>'
+        + "</div></div></div>";
     }
 
     html += boardHtml(sheet, gi, si, group, tone);
@@ -502,6 +550,7 @@
     const tone = makeTone();
     const multi = PLAN.groups.length > 1;
     if (window.Herfa && window.Herfa.manualEdit) window.Herfa.manualEdit.hidePieceActions();
+    releaseWakeLock();
     activeStep = null;
     const t = totals(PLAN);
 
@@ -604,19 +653,35 @@
     if (player) {
       player.hidden = false;
       player.dataset.step = String(noClamped);
-      const parts = stepParts(step);
+      const wt = cutStepText(step);
+      const rulerNum = player.querySelector(".cut-ruler-num");
+      if (rulerNum) rulerNum.textContent = fmt(wt.ruler);
       const title = player.querySelector(".cut-player-title");
-      if (title) title.textContent = "خطوة " + noClamped + " من " + seq.steps.length + " — " + parts.kind;
+      if (title) title.textContent = wt.kind;
       const desc = player.querySelector(".cut-player-desc");
-      if (desc) desc.textContent = parts.plain;
+      if (desc) desc.textContent = wt.detail;
+      const progressText = player.querySelector(".cut-progress-text");
+      if (progressText) progressText.textContent = "خطوة " + noClamped + " من " + seq.steps.length;
+      const progressKind = player.querySelector(".cut-progress-kind");
+      if (progressKind) progressKind.textContent = wt.kind;
+      const track = player.querySelector(".cut-progress-track");
+      const fill = track && track.querySelector("i");
+      if (fill) fill.style.width = (noClamped / seq.steps.length * 100) + "%";
+      if (track) {
+        track.setAttribute("aria-valuemax", String(seq.steps.length));
+        track.setAttribute("aria-valuenow", String(noClamped));
+        track.setAttribute("aria-valuetext", "خطوة " + noClamped + " من " + seq.steps.length);
+      }
       const prev = player.querySelector('[data-cut-nav="prev"]');
       const next = player.querySelector('[data-cut-nav="next"]');
       if (prev) prev.disabled = noClamped <= 1;
       if (next) next.disabled = noClamped >= seq.steps.length;
     }
     if (opts.scrollBoard) {
-      const board = card.querySelector(".board");
-      if (board && board.scrollIntoView) board.scrollIntoView({ block: "center", behavior: "smooth" });
+      // على الموبايل الأولوية للمسطرة والتفاصيل — اللوح تحت وكبير
+      const narrow = typeof window !== "undefined" && window.innerWidth <= 760;
+      const target = narrow && player ? player : card.querySelector(".board");
+      if (target && target.scrollIntoView) target.scrollIntoView({ block: narrow ? "start" : "center", behavior: "smooth" });
     } else if (opts.scrollStep && activeCard && activeCard.scrollIntoView) {
       activeCard.scrollIntoView({ block: "nearest" });
     }
@@ -629,6 +694,7 @@
     card.classList.remove("cut-mode");
     clearCutGuide(card);
     activeStep = null;
+    releaseWakeLock();
   }
 
   function playSheet(gi, si) {
@@ -636,6 +702,8 @@
     if (!card) return;
     document.querySelectorAll(".sheet-card.cut-mode").forEach(other => { if (other !== card) exitPlay(other); });
     card.classList.add("cut-mode");
+    if (document.body) document.body.classList.add("has-cut-bar");
+    requestWakeLock();
     showCutStep(gi, si, 1, { scrollBoard: true });
   }
 
@@ -733,11 +801,16 @@
     document.addEventListener("click", e => {
       if (e.target.closest && e.target.closest('[data-action="close-zoom"]')) closeZoom();
     });
+
+    // لما الصفحة ترجع ظاهرة أثناء وضع القص، اطلب Wake Lock تاني (المتصفح بيفلت القديم)
+    document.addEventListener("visibilitychange", () => {
+      if (cutModeActive && document.visibilityState === "visible" && !wakeLock) requestWakeLock();
+    });
   }
 
   root.Herfa.render = {
     init, renderPlan, showCutStep, closeZoom, zoomSheet,
     // للاختبارات أو إعادة الاستخدام
-    _helpers: { pieceHtml, stepParts, describeSide, rotateSides, sideNames }
+    _helpers: { pieceHtml, stepParts, cutStepText, describeSide, rotateSides, sideNames }
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
