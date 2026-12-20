@@ -319,6 +319,67 @@
   }
 
   // ---------------------------------------------------------------------------
+  // شرح النتيجة: ليه اللوح الأخير استغلاله قليل + اقتراح تعديل صغير يوفّر لوح
+  // ---------------------------------------------------------------------------
+  function sheetWhyLine(sheet, use) {
+    if (use >= 55 || !sheet.items.length) return "";
+    const byKey = new Map();
+    sheet.items.forEach(p => {
+      const key = p.name + "\u0000" + p.l + "\u0000" + p.w;
+      if (!byKey.has(key)) byKey.set(key, { name: p.name, l: p.l, w: p.w, n: 0 });
+      byKey.get(key).n++;
+    });
+    const parts = [...byKey.values()].slice(0, 3).map(x =>
+      "«" + U.esc(x.name) + "» " + dims(x.l, x.w) + (x.n > 1 ? " ×" + x.n : ""));
+    const more = byKey.size > 3 ? " وغيرها" : "";
+    return '<p class="sheet-why">' + icon("alert") + "<span>استغلال اللوح ده " + use.toFixed(1)
+      + "% بس، عشان فيه " + parts.join("، ") + more + ". لو مش محتاج القطع دي على اللوح لوحدها، جرّب تعدّل المقاسات أو الترتيب.</span></p>";
+  }
+
+  // لو آخر لوح فيه قطعة واحدة، بندور على فضلة في الألواح السابقة تكفيها بعد
+  // تصغير بسيط (≤ 10 سم) — اقتراح بس، من غير أي تطبيق تلقائي.
+  function sheetSavingSuggestion(plan) {
+    let sheetNo = 0, best = null;
+    plan.groups.forEach(g => {
+      const groupStart = sheetNo + 1;
+      g.sheets.forEach((sh, si) => {
+        sheetNo++;
+        if (si !== g.sheets.length - 1 || g.sheets.length < 2 || sh.items.length !== 1) return;
+        const piece = sh.items[0];
+        for (let pi = 0; pi < si; pi++) {
+          const an = P.analyzeSheet(g.sheets[pi], g);
+          const rects = an.wasteRects || P.computeOffcuts(g.sheets[pi].items, g);
+          rects.forEach(r => {
+            if (piece.l <= r.l + 1e-6 && piece.w <= r.w + 1e-6) return;
+            const needs = [];
+            if (piece.l > r.l + 1e-6) needs.push({ dim: "l", cut: piece.l - r.l, size: Math.floor(r.l * 2) / 2 });
+            if (piece.w > r.w + 1e-6) needs.push({ dim: "w", cut: piece.w - r.w, size: Math.floor(r.w * 2) / 2 });
+            const pick = needs.filter(x => x.cut > 0 && x.cut <= 10).sort((a, b) => a.cut - b.cut)[0];
+            if (!pick) return;
+            const cand = {
+              name: piece.name, l: piece.l, w: piece.w,
+              newL: pick.dim === "l" ? pick.size : piece.l,
+              newW: pick.dim === "w" ? pick.size : piece.w,
+              reduction: pick.cut, sheetNo, targetSheet: groupStart + pi
+            };
+            if (!best || cand.reduction < best.reduction) best = cand;
+          });
+        }
+      });
+    });
+    return best;
+  }
+
+  function suggestionHtml(plan) {
+    const sug = sheetSavingSuggestion(plan);
+    if (!sug) return "";
+    return '<p class="summary-suggest">' + icon("tag") + "<span>اقتراح: لو قصّيت «" + U.esc(sug.name) + "» من "
+      + dims(sug.l, sug.w) + " لـ " + dims(sug.newL, sug.newW) + " (" + len(sug.reduction) + " " + lenUnit()
+      + " أقل)، ممكن تستغنى عن اللوح " + sug.sheetNo + " وتستخدم مكانه فضلة اللوح " + sug.targetSheet
+      + ". ده اقتراح بس ومش هيتطبق لوحده.</span></p>";
+  }
+
+  // ---------------------------------------------------------------------------
   // بطاقة اللوح
   // ---------------------------------------------------------------------------
   function sheetCardHtml(sheet, gi, si, sheetNo, group, tone, showGroupName) {
@@ -343,6 +404,8 @@
       + (seq ? '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="play">' + icon("calc") + "وضع القص</button>" : "")
       + '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="zoom">' + icon("zoom") + "تكبير</button>"
       + "</div></div>";
+
+    html += sheetWhyLine(sheet, use);
 
     if (seq) {
       html += '<div class="cut-player" data-g="' + gi + '" data-s="' + si + '" hidden>'
@@ -559,6 +622,9 @@
       + '<span class="meta-item"><b>اتجاه التقطيع العام:</b> ' + dirNames[plan.direction] + "</span>"
       + "</div>"
       + (jumps.length ? '<div class="sheet-jumps"><span class="jump-label">روح للوح:</span>' + jumps.join("") + "</div>" : "")
+      + suggestionHtml(plan)
+      + '<p class="summary-opt-note">' + icon("alert")
+      + "<span>النتيجة دي أحسن حاجة لقاها البرنامج من محاولات كتير، مش مضمونة إنها الأمثل رياضيًا. راجع اتجاه العرق قبل التقطيع.</span></p>"
       + "</section>";
   }
 
@@ -631,7 +697,7 @@
       html += "</section>";
     });
 
-    html += '<div class="group-note result-hint">الترتيب ده أفضل نتيجة لقاها البرنامج من بين محاولات متعددة، مش مضمون إنه الأمثل رياضيًا. '
+    html += '<div class="group-note result-hint">'
       + "الخط البرتقالي على حرف القطعة = شريط حرف، والخط الغامق المتقطع = مفحار الظهر، والمربع المتقطع = فضلة مستطيلة. "
       + "تقدر تمسك أي قطعة بالماوس أو اللمس وتنقلها، أو تدوس عليها لإظهار أدوات اللف ونقلها للوح جديد والتراجع، "
       + "أو تدوس مرتين على الكمبيوتر عشان تلفها. راجع اتجاه عرق الخشب قبل التقطيع لو الاتجاه يفرق في الشغلانة.</div>";
@@ -847,6 +913,6 @@
   root.Herfa.render = {
     init, renderPlan, showCutStep, closeZoom, zoomSheet,
     // للاختبارات أو إعادة الاستخدام
-    _helpers: { pieceHtml, stepParts, cutStepText, describeSide, rotateSides, sideNames }
+    _helpers: { pieceHtml, stepParts, cutStepText, sheetWhyLine, sheetSavingSuggestion, describeSide, rotateSides, sideNames }
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

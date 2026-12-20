@@ -609,6 +609,47 @@
 .sheet-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .sheet-actions { display: flex; align-items: center; gap: 4px; }
 
+/* شرح النتيجة: ليه اللوح استغلاله قليل + اقتراح توفير لوح + ملاحظة الأمثلية */
+.sheet-why {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 2px 0;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: #FFF7E6;
+  border: 1px dashed var(--amber-line);
+  color: #6F4A0D;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.sheet-why .icon { color: var(--amber); margin-top: 2px; flex: none; }
+.summary-suggest {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  border: 1px solid var(--green-line);
+  color: #22523B;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+.summary-suggest .icon { color: var(--green); margin-top: 2px; flex: none; }
+.summary-opt-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.summary-opt-note .icon { width: 15px; height: 15px; margin-top: 1px; flex: none; }
+
 /* ------------------------------ المخطط ------------------------------ */
 .board {
   --sheet-aspect: 2;
@@ -1786,6 +1827,8 @@
 :root[data-theme="dark"] .kpi.kpi-good { background: #1D2A22; border-color: var(--green-line); }
 :root[data-theme="dark"] .kpi-meter { background: rgba(234, 200, 154, .14); }
 :root[data-theme="dark"] .stale-banner { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
+:root[data-theme="dark"] .sheet-why { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
+:root[data-theme="dark"] .summary-suggest { background: var(--green-soft); color: #A9E3C2; border-color: var(--green-line); }
 :root[data-theme="dark"] .input-error-banner { background: #3A1C16; color: #F0B2A6; border-color: var(--red-line); }
 :root[data-theme="dark"] .input-error-count { color: #D89A8C; }
 :root[data-theme="dark"] .mat-assist,
