@@ -176,11 +176,45 @@
 
   function deleteRow(row) {
     if (!row) return;
+    finalizeRowUndo();
     const body = $("piecesBody");
     const next = row.nextElementSibling || row.previousElementSibling;
+    const anchor = row.nextSibling;
+    const label = row.querySelector(".name").value.trim() || "صف بدون اسم";
     row.remove();
     afterRowsChanged();
+
+    // شريط تراجع مؤقت (10 ثواني) بيرجّع الصف في مكانه بالظبط
+    const bar = document.createElement("div");
+    bar.className = "undo-bar";
+    bar.innerHTML = '<span class="undo-text">اتحذف «' + U.esc(label) + '»</span>'
+      + '<button type="button" class="btn btn-soft btn-sm">تراجع</button>'
+      + '<span class="undo-count">10 ث</span>';
+    if (anchor && anchor.parentNode === body) body.insertBefore(bar, anchor);
+    else body.appendChild(bar);
+    let remaining = 10;
+    const countEl = bar.querySelector(".undo-count");
+    const timer = setInterval(() => {
+      remaining--;
+      if (countEl) countEl.textContent = remaining + " ث";
+      if (remaining <= 0) finalizeRowUndo();
+    }, 1000);
+    bar.querySelector("button").addEventListener("click", () => {
+      if (bar.parentNode) body.insertBefore(row, bar);
+      finalizeRowUndo();
+      afterRowsChanged();
+      row.querySelector(".name").focus();
+    });
+    rowUndo = { bar, timer };
     if (next) next.querySelector(".name").focus();
+  }
+
+  let rowUndo = null;
+  function finalizeRowUndo() {
+    if (!rowUndo) return;
+    clearInterval(rowUndo.timer);
+    if (rowUndo.bar.parentNode) rowUndo.bar.remove();
+    rowUndo = null;
   }
 
   function toggleEdgePanel(row, forceOpen) {
