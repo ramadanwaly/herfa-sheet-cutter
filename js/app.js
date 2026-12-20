@@ -203,6 +203,8 @@
   }
 
   function isCurrent() {
+    // وحدات لسه قطعها مش مدموجة = الخطة مش مطابقة للمدخلات مهما اتشبهت التوقيعات
+    if (UnitsUI && UnitsUI.hasPendingUnits && UnitsUI.hasPendingUnits()) return false;
     return !!(PLAN && PLAN.layoutSignature === layoutSignature() && PLAN.signature === projectSignature());
   }
 
@@ -265,6 +267,27 @@
   function setResultDimmed(on) {
     const content = $("resultContent");
     if (content) content.classList.toggle("is-stale", !!on);
+  }
+
+  // إشارة بصرية قصيرة إن تحديث آمن (سعر/تكلفة) حصل فورًا
+  function flashSafeUpdate(target) {
+    if (!target) return;
+    const isPrice = target.id === "price"
+      || (target.classList && target.classList.contains("material-price"));
+    if (!isPrice) return;
+    const kpi = document.querySelector("#resultContent .kpi-cost");
+    if (!kpi) return;
+    kpi.classList.remove("is-safe-updated");
+    void kpi.offsetWidth;
+    kpi.classList.add("is-safe-updated");
+    const badge = document.createElement("span");
+    badge.className = "kpi-live-badge";
+    badge.textContent = "اتحدّث فورًا";
+    kpi.appendChild(badge);
+    setTimeout(() => {
+      kpi.classList.remove("is-safe-updated");
+      if (badge.parentNode) badge.remove();
+    }, 1800);
   }
 
   // ---------------------------------------------------------------------------
@@ -740,7 +763,10 @@
       const sameLayout = PLAN.layoutSignature === layoutSignature();
       if (sameLayout && refreshPlanMetadata()) {
         R.renderPlan(PLAN);
-        clearStaleUi();
+        // تحديث آمن (سعر/مفحار...) من غير إعادة تقطيع — لكن لو فيه وحدات مستنية
+        // الدمج أو توقيع مختلف، النتيجة تفضل معلّمة إنها قديمة.
+        if (isCurrent()) clearStaleUi(); else markStale();
+        flashSafeUpdate(target);
         return;
       }
       markStale();
@@ -914,10 +940,26 @@
       UnitsUI.init({
         toast: showToast,
         getSettingsRaw: () => UI.readSettingsRaw(),
+        snapshotPlan: () => PLAN ? JSON.parse(JSON.stringify(PLAN)) : null,
+        restorePlan: snap => {
+          PLAN = snap || null;
+          if (!PLAN) {
+            $("resultContent").innerHTML = "";
+            const last = $("calcLast");
+            if (last) last.hidden = true;
+            return;
+          }
+          R.renderPlan(PLAN);
+          clearStaleUi();
+          updateCalcLast();
+          updateInputIssueBanner(collectInputIssues());
+        },
         onUnitsChanged: opts => {
           scheduleDraftSave();
           if (opts && opts.recalc) calc({ scroll: false });
-          else if (PLAN) markStale();
+          else if (opts && (opts.pending || opts.restored)) {
+            // pending: شريط الدمج هو التنبيه. restored: الخطة رجعت بالظبط.
+          } else if (PLAN) markStale();
         },
         onWorkshopChanged: () => {
           scheduleDraftSave();

@@ -19,6 +19,11 @@
   let showAccessories = true;
   let previewMode = "3d";
   let doorsOpen = false;
+  // تغييرات الوحدات اللي لسه محتاجة «دمج القطع وحساب» صريح
+  let pendingMode = null;   // "pending" | "merged" | null
+  let pendingUndo = null;   // حالة ما قبل الدمج
+  let mergeUndo = null;     // حالة ما قبل الدمج بعد ما يتم الدمج (للتراجع)
+  let pendingMessage = "";
 
   function makeInitialDraft(type) {
     const meta = UE.UNIT_CATALOG[type] || UE.UNIT_CATALOG.base_cabinet;
@@ -511,14 +516,129 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // تغييرات الوحدات: تسجيل «مستني الدمج» بدل ما القطع تتدمج وتتحسب لوحدها
+  // ---------------------------------------------------------------------------
+  function captureUnitsState() {
+    return {
+      units: JSON.parse(JSON.stringify(UNITS)),
+      workshop: JSON.parse(JSON.stringify(WORKSHOP)),
+      showAccessories: !!showAccessories,
+      rows: UI.snapshotRows(),
+      material: UI.materialSettingsSnapshotObject(),
+      plan: ctx.snapshotPlan ? ctx.snapshotPlan() : null
+    };
+  }
+
+  // لازم تتنده قبل أي تغيير في الوحدات عشان اللقطة تكون للحالة اللي قبله
+  function ensurePendingSnapshot() {
+    if (pendingMode === "merged") mergeUndo = null;
+    if (!pendingUndo) pendingUndo = captureUnitsState();
+    pendingMode = "pending";
+  }
+
+  function recomputeNextUnitSeq() {
+    nextUnitSeq = UNITS.reduce((m, u) => {
+      const match = /^u(\d+)$/.exec(u.id || "");
+      return match ? Math.max(m, +match[1] + 1) : m;
+    }, 1);
+  }
+
+  function clearUnitsPending() {
+    pendingMode = null;
+    pendingUndo = null;
+    mergeUndo = null;
+    pendingMessage = "";
+    renderPendingBanner();
+  }
+
+  function renderPendingBanner() {
+    const host = $("unitsPendingBanner");
+    if (!host) return;
+    if (!pendingMode) {
+      host.hidden = true;
+      host.className = "units-pending";
+      host.textContent = "";
+      return;
+    }
+    const canUndo = pendingMode === "merged" ? !!mergeUndo : !!pendingUndo;
+    const undoBtn = canUndo
+      ? '<button type="button" class="btn btn-quiet btn-sm" data-unit-action="undo-units">تراجع</button>' : "";
+    host.className = "units-pending " + (pendingMode === "merged" ? "is-merged" : "is-pending");
+    host.innerHTML = pendingMode === "merged"
+      ? '<span class="up-text"><b>اتدمجت قطع الوحدات واتحسبت الخطة.</b></span>'
+        + '<span class="up-actions">' + undoBtn + "</span>"
+      : '<span class="up-text"><b>' + U.esc(pendingMessage || "فيه تغيير في الوحدات") + '</b> — القطع لسه مش مدموجة في جدول القطع.</span>'
+        + '<span class="up-actions"><button type="button" class="btn btn-primary btn-sm" data-unit-action="merge-units">دمج القطع وحساب</button>'
+        + undoBtn + "</span>";
+    host.hidden = false;
+  }
+
+  function stageUnitsChange(message) {
+    if (!pendingUndo && pendingMode !== "pending") ensurePendingSnapshot();
+    pendingMode = "pending";
+    if (message) pendingMessage = message;
+    renderUnitsList();
+    renderPendingBanner();
+    if (ctx.onUnitsChanged) ctx.onUnitsChanged({ pending: true });
+  }
+
+  function restoreUnitsState(snap) {
+    UNITS = JSON.parse(JSON.stringify(snap.units || []));
+    recomputeNextUnitSeq();
+    if (snap.workshop) WORKSHOP = UE.normalizeWorkshop(snap.workshop);
+    showAccessories = snap.showAccessories === undefined ? showAccessories : !!snap.showAccessories;
+    const accToggle = $("showAccessoriesToggle");
+    if (accToggle) accToggle.checked = showAccessories;
+    editingId = null;
+    // الصفوف الأول وبعدها إعدادات الخامات — عشان جدول الخامات القديم ما يتقراش بالغلط
+    UI.restoreRows(snap.rows || []);
+    UI.setMaterialSettings(snap.material || {});
+    UI.syncMaterialSettings();
+    draft = makeInitialDraft(draft.type);
+    renderUnitForm();
+    renderUnitsList();
+    if (ctx.restorePlan) ctx.restorePlan(snap.plan);
+    if (ctx.onUnitsChanged) ctx.onUnitsChanged({ restored: true });
+  }
+
+  function undoUnitsChange() {
+    const snap = pendingMode === "merged" ? mergeUndo : pendingUndo;
+    if (!snap) return;
+    clearUnitsPending();
+    restoreUnitsState(snap);
+    if (ctx.toast) ctx.toast("رجعت الحالة اللي قبل التغيير ✅");
+  }
+
+  // الدمج وإعادة الحساب بزر صريح فقط
   function syncUnitsToPiecesAndCalc(opts) {
     opts = opts || {};
+    if (pendingMode !== "pending") return;
+    let clearSamples = false;
+    if (UNITS.length && UI.isDefaultSampleTable()) {
+      clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحداتك؟");
+    }
     const gs = readGlobalSettingsSafe();
     const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
-    UI.syncUnitRows(all.rows, { clearAll: opts.clearSamples });
+    UI.syncUnitRows(all.rows, { clearAll: clearSamples });
     renderUnitsList();
     updateTabBadges();
-    if (ctx.onUnitsChanged) ctx.onUnitsChanged({ recalc: opts.recalc !== false });
+    mergeUndo = pendingUndo;
+    pendingUndo = null;
+    pendingMode = "merged";
+    renderPendingBanner();
+    if (ctx.onUnitsChanged) ctx.onUnitsChanged({ recalc: true });
+  }
+
+  // هل فيه وحدات في القائمة وقطعها مش مدموجة في الجدول؟ (بعد فتح شغلانة قديمة)
+  function unitsRowsOutOfSync() {
+    if (!UNITS.length) return false;
+    const gs = readGlobalSettingsSafe();
+    const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+    const norm = row => JSON.stringify((row || []).slice(0, 11).map(v => v === undefined || v === null ? "" : String(v)));
+    const generated = all.rows.map(norm).sort();
+    const current = UI.snapshotRows().filter(row => row[9]).map(norm).sort();
+    return generated.length !== current.length || generated.some((row, i) => row !== current[i]);
   }
 
   function saveUnitFromForm() {
@@ -531,25 +651,23 @@
       return;
     }
 
-    let clearSamples = false;
-    if (!editingId && UNITS.length === 0 && UI.isDefaultSampleTable()) {
-      clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحدتك الجديدة؟");
-    }
-
+    ensurePendingSnapshot();
+    let message;
     if (editingId) {
       const idx = UNITS.findIndex(u => u.id === editingId);
       if (idx >= 0) UNITS[idx] = { ...v.unit, id: editingId };
       editingId = null;
-      if (ctx.toast) ctx.toast("اتحدّثت الوحدة وتم تحديث جدول التقطيع ✅");
+      message = "اتحدّثت الوحدة «" + v.unit.name + "»";
     } else {
       const newUnit = { ...v.unit, id: nextId() };
       UNITS.push(newUnit);
-      if (ctx.toast) ctx.toast("اتضافت «" + newUnit.name + "» إلى المشروع ✅");
+      message = "اتضافت الوحدة «" + newUnit.name + "»";
     }
 
     draft = makeInitialDraft(v.unit.type);
     renderUnitForm();
-    syncUnitsToPiecesAndCalc({ clearSamples, recalc: true });
+    stageUnitsChange(message);
+    if (ctx.toast) ctx.toast(message + " — ادمج القطع لما تكون جاهز.");
   }
 
   // ---------------------------------------------------------------------------
@@ -631,9 +749,10 @@
   }
 
   function applyWorkshop(saveAsDefault) {
+    if (UNITS.length) ensurePendingSnapshot();
     WORKSHOP = readWorkshopFromDialog();
     renderUnitForm();
-    if (UNITS.length) syncUnitsToPiecesAndCalc({ recalc: true });
+    if (UNITS.length) stageUnitsChange("إعدادات الورشة اتغيرت");
     else if (ctx.onWorkshopChanged) ctx.onWorkshopChanged();
     if (saveAsDefault) {
       const res = Store.saveWorkshopDefaults(WORKSHOP);
@@ -664,14 +783,18 @@
     showAccessories = state.showAccessories === undefined ? true : !!state.showAccessories;
     const accToggle = $("showAccessoriesToggle");
     if (accToggle) accToggle.checked = showAccessories;
-    nextUnitSeq = UNITS.reduce((m, u) => {
-      const match = /^u(\d+)$/.exec(u.id || "");
-      return match ? Math.max(m, +match[1] + 1) : m;
-    }, 1);
+    recomputeNextUnitSeq();
     editingId = null;
+    clearUnitsPending();
     draft = makeInitialDraft(draft.type);
     renderUnitForm();
     renderUnitsList();
+    // شغلانة محفوظة فيها وحدات من غير قطعها المدموجة؟ نوضّح ونستنى الدمج الصريح.
+    if (unitsRowsOutOfSync()) {
+      pendingMode = "pending";
+      pendingMessage = "فيه وحدات قطعها مش مدموجة في الجدول";
+      renderPendingBanner();
+    }
     if (!opts.keepTab) {
       switchTab(UNITS.length > 0 ? "units" : "pieces");
     }
@@ -684,6 +807,7 @@
     editingId = null;
     nextUnitSeq = 1;
     showAccessories = true;
+    clearUnitsPending();
     const accToggle = $("showAccessoriesToggle");
     if (accToggle) accToggle.checked = true;
     draft = makeInitialDraft("base_cabinet");
@@ -806,6 +930,17 @@
       renderUnitsList();
     });
 
+    // شريط «مستني الدمج / اتدمج» — الدمج والتراجع بأزرار صريحة
+    const pendingHost = $("unitsPendingBanner");
+    if (pendingHost) {
+      pendingHost.addEventListener("click", e => {
+        const btn = e.target.closest("[data-unit-action]");
+        if (!btn) return;
+        if (btn.dataset.unitAction === "merge-units") syncUnitsToPiecesAndCalc({});
+        else if (btn.dataset.unitAction === "undo-units") undoUnitsChange();
+      });
+    }
+
     // أحداث قائمة الوحدات
     const summaryStrip = $("unitsSummaryStrip");
     if (summaryStrip) {
@@ -848,20 +983,22 @@
         } else if (action === "duplicate") {
           const src = UNITS[idx];
           const copy = UE.normalizeUnit({ ...src, id: nextId(), name: src.name + " (نسخة)" }, WORKSHOP);
+          ensurePendingSnapshot();
           UNITS.splice(idx + 1, 0, copy);
-          syncUnitsToPiecesAndCalc({ recalc: true });
-          if (ctx.toast) ctx.toast("اتكررت الوحدة ✅");
+          stageUnitsChange("اتكررت الوحدة «" + src.name + "»");
+          if (ctx.toast) ctx.toast("اتكررت الوحدة — ادمج القطع لما تكون جاهز.");
         } else if (action === "delete") {
           const name = UNITS[idx].name;
           if (!confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟")) return;
+          ensurePendingSnapshot();
           UNITS.splice(idx, 1);
           if (editingId === uid) {
             editingId = null;
             draft = makeInitialDraft(draft.type);
             renderUnitForm();
           }
-          syncUnitsToPiecesAndCalc({ recalc: true });
-          if (ctx.toast) ctx.toast("اتمسحت «" + name + "».");
+          stageUnitsChange("اتمسحت الوحدة «" + name + "»");
+          if (ctx.toast) ctx.toast("اتمسحت «" + name + "» — ادمج القطع لما تكون جاهز.");
         }
       });
     }
@@ -923,22 +1060,29 @@
       const el = $(id);
       if (el) el.addEventListener("input", () => {
         renderUnitPreview();
-        if (UNITS.length) {
-          const gs = readGlobalSettingsSafe();
-          const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
-          UI.syncUnitRows(all.rows);
-          renderUnitsList();
-        }
+        if (!UNITS.length) return;
+        // فيه تغيير مستني الدمج؟ منلمسش الجدول لحد ما يتدمج.
+        if (pendingMode === "pending") return;
+        if (pendingMode === "merged") { mergeUndo = null; pendingMode = null; renderPendingBanner(); }
+        // تغيير المفحار بيغيّر قطع الوحدات → نحدّثها ونعلّم النتيجة قديمة (بدون إعادة تقطيع)
+        const gs = readGlobalSettingsSafe();
+        const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
+        UI.syncUnitRows(all.rows);
+        renderUnitsList();
+        if (ctx.onUnitsChanged) ctx.onUnitsChanged({ recalc: false });
       });
     });
 
     renderUnitForm();
     renderUnitsList();
+    renderPendingBanner();
     switchTab("units");
   }
 
   root.Herfa.unitsUI = {
     init, getState, setState, resetToDefaults, setShowAccessories,
-    switchTab, updateTabBadges, renderUnitPreview, renderUnitsList, syncUnitsToPiecesAndCalc
+    switchTab, updateTabBadges, renderUnitPreview, renderUnitsList,
+    syncUnitsToPiecesAndCalc, undoUnitsChange, stageUnitsChange,
+    hasPendingUnits: () => pendingMode === "pending"
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

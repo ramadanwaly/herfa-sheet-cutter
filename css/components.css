@@ -110,6 +110,47 @@
 .scope-pick select { width: auto; min-width: 150px; max-width: 100%; min-height: 36px; }
 .pill-xs { font-size: 10.5px; padding: 1px 6px; }
 
+/* تغييرات الوحدات: مستنية الدمج / اتدمجت */
+.units-pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  color: #6E480C;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.units-pending.is-merged { background: var(--green-soft); border-color: var(--green-line); color: var(--green); }
+.up-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* إشارة التحديث الفوري الآمن (سعر/تكلفة) */
+.kpi-cost.is-safe-updated { animation: kpiPulse 1.6s ease; }
+.kpi-live-badge {
+  display: inline-flex;
+  width: max-content;
+  margin-top: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  border: 1px solid var(--green-line);
+  font-size: 11px;
+  font-weight: 700;
+}
+@keyframes kpiPulse {
+  0% { box-shadow: 0 0 0 0 rgba(47, 107, 79, .35); }
+  100% { box-shadow: 0 0 0 12px rgba(47, 107, 79, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-cost.is-safe-updated { animation: none; }
+}
+
 .pieces-footer {
   display: flex;
   align-items: center;
@@ -1608,7 +1649,10 @@
 :root[data-theme="dark"] .input-error-banner { background: #3A1C16; color: #F0B2A6; border-color: var(--red-line); }
 :root[data-theme="dark"] .input-error-count { color: #D89A8C; }
 :root[data-theme="dark"] .mat-assist,
-:root[data-theme="dark"] .global-scope-notice { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
+:root[data-theme="dark"] .global-scope-notice,
+:root[data-theme="dark"] .units-pending { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
+:root[data-theme="dark"] .units-pending.is-merged { background: #1D2A22; color: #A9E3C2; border-color: var(--green-line); }
+:root[data-theme="dark"] .kpi-live-badge { background: #1D2A22; color: #A9E3C2; border-color: var(--green-line); }
 :root[data-theme="dark"] .notice { background: #3A2C14; border-color: var(--amber-line); color: #F0C98A; }
 :root[data-theme="dark"] .notice-danger { background: var(--red-soft); border-color: var(--red-line); color: var(--red); }
 :root[data-theme="dark"] .notice-info { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }
