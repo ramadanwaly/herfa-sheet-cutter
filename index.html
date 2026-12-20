@@ -96,6 +96,7 @@
     <main class="page">
       <section class="input-flow" aria-label="المدخلات">
         <div id="draftBanner" class="draft-banner" hidden></div>
+        <div id="inputErrorBanner" class="input-error-banner" hidden></div>
         <!-- الخطوة 1: الوحدات والقطع المطلوبة -->
         <div class="section-heading">
           <div>
@@ -144,6 +145,7 @@
               </div>
               <div class="units-summary-strip" id="unitsSummaryStrip" hidden></div>
             </div>
+            <div id="unitsPendingBanner" class="units-pending" hidden></div>
             <div id="unitsListContainer"></div>
           </div>
 
@@ -421,6 +423,7 @@
               <input id="grooveThick" type="text" inputmode="decimal" value="6" autocomplete="off">
             </div>
           </div>
+          <div id="globalScopeNotice" class="global-scope-notice" hidden></div>
         </div>
 
         <div class="card" id="materialSettingsCard" hidden>
@@ -593,6 +596,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <datalist id="materialNames"></datalist>
 
   <!-- ترتيب التحميل مهم: كل ملف بيضيف واجهة على Herfa -->
   <script src="js/utils.js"></script>

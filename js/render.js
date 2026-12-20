@@ -328,11 +328,12 @@
     const unplaced = plan.groups.reduce((s, g) => s + (g.tooBig ? g.tooBig.length : 0), 0);
     const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
     const priced = plan.groups.filter(g => g.price !== null);
+    const ownPriced = priced.filter(g => g.priceIsOverride);
     const cost = priced.reduce((s, g) => s + g.sheets.length * g.price, 0);
     const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
     const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
-    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, cost, em, emByType, grooveCount };
+    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, ownPriced, cost, em, emByType, grooveCount };
   }
 
   function edgeBreakdownText(t, plan) {
@@ -373,7 +374,9 @@
 
     const matRows = plan.groups.map(g => {
       const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
-      return "<tr><td><b>" + U.esc(g.name) + "</b></td><td dir=\"ltr\">" + fmt(g.sheetL) + "×" + fmt(g.sheetW) + " سم</td>"
+      return "<tr><td><b>" + U.esc(g.name) + "</b>"
+        + (g.priceIsOverride ? ' <span class="pill pill-amber pill-xs">سعر خاص</span>' : "") + "</td>"
+        + "<td dir=\"ltr\">" + fmt(g.sheetL) + "×" + fmt(g.sheetW) + " سم</td>"
         + "<td><b>" + g.sheets.length + "</b> لوح</td><td>" + m2(area) + " م²</td><td>"
         + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
     }).join("");
@@ -412,10 +415,16 @@
   function summaryHtml(plan, t, sheetCount) {
     const dirNames = { auto: "تلقائي", length: "الطول", width: "العرض" };
     const costKnown = t.priced.length === plan.groups.length;
+    let costSub = "أسعار بعض الخامات غير محددة";
+    if (costKnown) {
+      if (!t.ownPriced.length) costSub = "بسعر عام واحد لكل الخامات";
+      else if (t.ownPriced.length === plan.groups.length) costSub = "بأسعار خاصة لكل خامة";
+      else costSub = "بسعر عام + أسعار خاصة لـ " + t.ownPriced.length + " خامة";
+    }
     const costHtml = t.priced.length
-      ? '<div class="kpi' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
+      ? '<div class="kpi kpi-cost' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
         + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG") + ' <small>جنيه</small></span>'
-        + '<span class="kpi-sub">' + (costKnown ? "كل الخامات مسعّرة" : "أسعار بعض الخامات غير محددة") + "</span></div>"
+        + '<span class="kpi-sub">' + costSub + "</span></div>"
       : '<div class="kpi"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
         + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
     const usePct = 100 - t.wastePct;
@@ -524,7 +533,7 @@
           + '<span class="pill">' + dims(g.sheetL, g.sheetW) + " سم</span>"
           + '<span class="pill">' + placed + " قطعة</span>"
           + '<span class="pill">' + m2(area) + " م²</span>"
-          + (g.price !== null ? '<span class="pill pill-amber">' + g.price.toLocaleString("ar-EG") + " جنيه/لوح</span>" : "")
+          + (g.price !== null ? '<span class="pill pill-amber">' + (g.priceIsOverride ? "سعر خاص: " : "سعر عام: ") + g.price.toLocaleString("ar-EG") + " جنيه/لوح</span>" : "")
           + "</div></div></div>";
       }
       g.sheets.forEach((sheet, si) => {

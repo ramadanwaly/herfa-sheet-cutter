@@ -8,8 +8,9 @@
   const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
   let MATERIAL_SETTINGS = Object.create(null);
   let suspend = 0;
-
-  function defaultMaterials() { return Object.create(null); }
+  const dismissedSimilar = new Set();
+  const MATERIAL_INPUT_SELECTOR = "#piecesBody .mat, #uf_matBody, #uf_matDoor, #uf_matBack, "
+    + "#ws_matBody, #ws_matDoor, #ws_matBack";
 
   // ---------------------------------------------------------------------------
   // محرر الحواف
@@ -96,7 +97,7 @@
       + '<div class="pcell pcell-len" data-label="الطول (سم)" role="cell"><input class="len" type="text" inputmode="decimal" placeholder="الطول" aria-label="الطول بالسنتيمتر" autocomplete="off"></div>'
       + '<div class="pcell pcell-wid" data-label="العرض (سم)" role="cell"><input class="wid" type="text" inputmode="decimal" placeholder="العرض" aria-label="العرض بالسنتيمتر" autocomplete="off"></div>'
       + '<div class="pcell pcell-qty" data-label="العدد" role="cell"><input class="qty" type="text" inputmode="numeric" value="1" aria-label="العدد" autocomplete="off"></div>'
-      + '<div class="pcell pcell-mat" data-label="الخامة" role="cell"><input class="mat" type="text" placeholder="خامة (اختياري)" aria-label="الخامة" autocomplete="off"></div>'
+      + '<div class="pcell pcell-mat" data-label="الخامة" role="cell"><input class="mat" type="text" placeholder="خامة (اختياري)" aria-label="الخامة" autocomplete="off" list="materialNames"><div class="mat-assist" hidden></div></div>'
       + '<div class="pcell pcell-grain" data-label="العرق" role="cell"><select class="grain" aria-label="اتجاه العرق"><option value="auto">تلقائي</option><option value="length">بالطول</option><option value="width">بالعرض</option></select></div>'
       + '<div class="pcell pcell-edges" data-label="الحواف" role="cell"><button type="button" class="edge-summary" data-row-action="toggle-edges" aria-expanded="false" title="تعديل شريط الحرف ومفحار الظهر"></button></div>'
       + '<div class="pcell pcell-actions" role="cell">'
@@ -200,8 +201,10 @@
   // قراءة الصفوف وحفظها
   // ---------------------------------------------------------------------------
   // صف فاضي تمامًا بيتجاهل؛ ولو المستخدم بدأ يكتب لازم البيانات تكون كاملة وصحيحة.
-  function readRows() {
-    const rows = [], errors = [];
+  // بترجع كمان تفاصيل كل خطأ (الصف والخانة نفسها) عشان الواجهة تعلّمها بالأحمر
+  // وتنقل لها، بدل ما تمسح الخطة المعروضة.
+  function collectRows() {
+    const rows = [], issues = [];
     document.querySelectorAll("#piecesBody .piece-row").forEach((row, i) => {
       const rowNo = i + 1;
       const nameRaw = row.querySelector(".name").value.trim();
@@ -224,13 +227,52 @@
       const name = nameRaw || "قطعة";
       const l = U.num(lRaw), w = U.num(wRaw);
       const errs = [];
-      if (!(l > 0)) errs.push(lRaw.trim() ? "الطول لازم يكون رقم أكبر من صفر" : "الطول فاضي");
-      if (!(w > 0)) errs.push(wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي");
-      if (!U.isPosInt(nVal)) errs.push(nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي");
-      if (errs.length) { errors.push("الصف " + rowNo + " («" + name + "»): " + errs.join("، ") + "."); return; }
+      const pushIssue = (field, input, message) => issues.push({
+        source: "rows", rowNo, field, row, input, name,
+        message: "الصف " + rowNo + " («" + name + "»): " + message + "."
+      });
+      if (!(l > 0)) {
+        const msg = lRaw.trim() ? "الطول لازم يكون رقم أكبر من صفر" : "الطول فاضي";
+        errs.push(msg);
+        pushIssue("len", row.querySelector(".len"), msg);
+      }
+      if (!(w > 0)) {
+        const msg = wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي";
+        errs.push(msg);
+        pushIssue("wid", row.querySelector(".wid"), msg);
+      }
+      if (!U.isPosInt(nVal)) {
+        const msg = nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي";
+        errs.push(msg);
+        pushIssue("qty", row.querySelector(".qty"), msg);
+      }
+      if (errs.length) return;
       rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, edgeType, unitId, note, id: "p" + (rows.length + 1) });
     });
-    return { rows, errors };
+    return { rows, issues };
+  }
+
+  function readRows() {
+    const { rows, issues } = collectRows();
+    return { rows, errors: issues.map(it => it.message) };
+  }
+
+  // تحقق فوري أثناء الكتابة: بيعلّم الخانات الغلط بالأحمر ويرجع تفاصيل الأخطاء.
+  function liveValidateRows() {
+    const { issues } = collectRows();
+    document.querySelectorAll("#piecesBody .is-invalid").forEach(el => {
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+    });
+    document.querySelectorAll("#piecesBody .piece-row.has-input-error").forEach(el => el.classList.remove("has-input-error"));
+    issues.forEach(it => {
+      if (it.input) {
+        it.input.classList.add("is-invalid");
+        it.input.setAttribute("aria-invalid", "true");
+      }
+      if (it.row) it.row.classList.add("has-input-error");
+    });
+    return issues;
   }
 
   function snapshotRows() {
@@ -316,6 +358,41 @@
     });
   }
 
+  // أسماء مجموعات الخامات المستخدمة فعلاً في جدول القطع (الفاضي = «بدون خامة»)
+  function materialGroupNames() {
+    const names = [];
+    document.querySelectorAll("#piecesBody .piece-row").forEach(row => {
+      const matEl = row.querySelector(".mat");
+      const name = matEl ? matEl.value.trim() : "";
+      const key = name || "بدون خامة";
+      if (!names.includes(key)) names.push(key);
+    });
+    return names;
+  }
+
+  function getMaterialOverride(name, field) {
+    const profile = MATERIAL_SETTINGS[name];
+    if (!profile || profile[field] === undefined || profile[field] === null) return "";
+    return String(profile[field]).trim();
+  }
+
+  // بتحدد قيمة خاصة لخامة واحدة (override) وتحدّث الجدول والحقل لو موجود
+  function setMaterialOverride(name, field, value) {
+    if (!name || name === "بدون خامة") return false;
+    if (!MATERIAL_SETTINGS[name]) MATERIAL_SETTINGS[name] = { sheetL: "", sheetW: "", price: "" };
+    MATERIAL_SETTINGS[name][field] = String(value == null ? "" : value).trim();
+    const className = { sheetL: "material-sheet-l", sheetW: "material-sheet-w", price: "material-price" }[field];
+    const tr = Array.from(document.querySelectorAll("#materialSettingsBody tr[data-material]"))
+      .find(row => row.dataset.material === name);
+    const input = tr && className ? tr.querySelector("." + className) : null;
+    if (input) {
+      input.value = MATERIAL_SETTINGS[name][field];
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    syncMaterialSettings();
+    return true;
+  }
+
   function materialSettingsSnapshotObject() {
     captureMaterialSettings();
     const result = Object.create(null);
@@ -394,6 +471,130 @@
     if (names.length !== current.length || names.some((name, i) => name !== current[i]))
       renderMaterialSettings(names);
     else updateMaterialSettingPlaceholders();
+    refreshMaterialSuggestions();
+  }
+
+  // ---------------------------------------------------------------------------
+  // مساعد أسماء الخامات: اقتراحات من الشغلانة + تنبيه تشابه (بدون دمج تلقائي)
+  // ---------------------------------------------------------------------------
+  function materialNamesInUse() {
+    const names = [];
+    const add = value => {
+      const name = String(value == null ? "" : value).trim();
+      if (name && !names.includes(name)) names.push(name);
+    };
+    document.querySelectorAll(MATERIAL_INPUT_SELECTOR).forEach(input => add(input.value));
+    Object.keys(MATERIAL_SETTINGS || {}).forEach(add);
+    const unitsUI = root.Herfa.unitsUI;
+    if (unitsUI) {
+      try {
+        const st = unitsUI.getState();
+        (st.units || []).forEach(u => { add(u.matBody); add(u.matDoor); add(u.matBack); });
+        const ws = st.workshop || {};
+        add(ws.matBody); add(ws.matDoor); add(ws.matBack);
+      } catch (e) {}
+    }
+    return names;
+  }
+
+  function refreshMaterialSuggestions() {
+    const list = $("materialNames");
+    if (!list) return;
+    list.textContent = "";
+    materialNamesInUse().forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      list.appendChild(opt);
+    });
+  }
+
+  function ensureAssistBox(input) {
+    if (!input || !input.parentElement) return null;
+    let box = input.parentElement.querySelector(".mat-assist");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "mat-assist";
+      box.hidden = true;
+      input.insertAdjacentElement("afterend", box);
+    }
+    if (!box.dataset.bound) {
+      box.dataset.bound = "1";
+      box.addEventListener("click", e => {
+        const mergeBtn = e.target.closest("[data-mat-merge]");
+        if (mergeBtn) {
+          mergeMaterialName(box.dataset.raw || "", mergeBtn.dataset.matMerge || "");
+          box.hidden = true;
+          return;
+        }
+        if (e.target.closest("[data-mat-keep]")) {
+          if (box.dataset.key) dismissedSimilar.add(box.dataset.key);
+          box.hidden = true;
+        }
+      });
+    }
+    return box;
+  }
+
+  function hideMaterialAssist(input) {
+    if (!input || !input.parentElement) return;
+    const box = input.parentElement.querySelector(".mat-assist");
+    if (box) { box.hidden = true; box.textContent = ""; }
+  }
+
+  function checkMaterialSimilarity(input) {
+    const box = ensureAssistBox(input);
+    if (!box) return;
+    const raw = input.value.trim();
+    if (!raw) { hideMaterialAssist(input); return; }
+    const existing = materialNamesInUse().filter(name => name !== raw);
+    const candidate = existing.find(name => U.materialsSimilar(raw, name));
+    if (!candidate) { hideMaterialAssist(input); return; }
+    const key = U.normalizeMaterialName(raw) + "\u0000" + U.normalizeMaterialName(candidate);
+    if (dismissedSimilar.has(key)) { hideMaterialAssist(input); return; }
+    box.dataset.raw = raw;
+    box.dataset.candidate = candidate;
+    box.dataset.key = key;
+    box.innerHTML = '<span class="mat-assist-text">الاسم ده شبه خامة موجودة (<b>' + U.esc(candidate) + "</b>)، تقصدها؟</span>"
+      + '<span class="mat-assist-actions">'
+      + '<button type="button" class="btn btn-soft btn-xs" data-mat-merge="' + U.esc(candidate) + '">استخدم «' + U.esc(candidate) + "»</button>"
+      + '<button type="button" class="btn btn-quiet btn-xs" data-mat-keep>خليها منفصلة</button>'
+      + "</span>";
+    box.hidden = false;
+  }
+
+  // دمج صريح بضغط المستخدم: بيوحّد الاسم في كل الحقول والصفوف وإعدادات الخامة
+  function mergeMaterialName(from, to) {
+    from = String(from || "").trim();
+    to = String(to || "").trim();
+    if (!from || !to || from === to) return;
+    if (MATERIAL_SETTINGS[from]) {
+      const src = MATERIAL_SETTINGS[from];
+      const dst = Object.assign({ sheetL: "", sheetW: "", price: "" }, MATERIAL_SETTINGS[to] || {});
+      ["sheetL", "sheetW", "price"].forEach(key => {
+        if (!String(dst[key] || "").trim()) dst[key] = src[key] || "";
+      });
+      MATERIAL_SETTINGS[to] = dst;
+      delete MATERIAL_SETTINGS[from];
+    }
+    document.querySelectorAll(MATERIAL_INPUT_SELECTOR).forEach(input => {
+      if (input.value.trim() !== from) return;
+      input.value = to;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    // الجدول القديم ممكن يرجع المفتاح القديم أثناء إعادة الرسم — ننضفه بعدها
+    delete MATERIAL_SETTINGS[from];
+    syncMaterialSettings();
+  }
+
+  function initMaterialInputs() {
+    ["uf_matBody", "uf_matDoor", "uf_matBack", "ws_matBody", "ws_matDoor", "ws_matBack"].forEach(id => {
+      const input = $(id);
+      if (!input) return;
+      input.setAttribute("list", "materialNames");
+      ensureAssistBox(input);
+      input.addEventListener("change", () => checkMaterialSimilarity(input));
+      input.addEventListener("input", () => hideMaterialAssist(input));
+    });
   }
 
   function loadDefaults() {
@@ -462,7 +663,7 @@
         updateUnitBadge(row);
       }
       if (e.target.matches(".len, .wid")) updateRowDims(row);
-      if (e.target.matches(".mat")) syncMaterialSettings();
+      if (e.target.matches(".mat")) { hideMaterialAssist(e.target); syncMaterialSettings(); }
       if (e.target.matches(".piece-note")) updateEdgeSummary(row);
     });
     body.addEventListener("change", e => {
@@ -471,7 +672,7 @@
         row.dataset.unitId = "";
         updateUnitBadge(row);
       }
-      if (e.target.matches(".mat")) syncMaterialSettings();
+      if (e.target.matches(".mat")) { syncMaterialSettings(); checkMaterialSimilarity(e.target); }
       if (row && e.target.matches(".edge-type")) updateEdgeSummary(row);
     });
 
@@ -499,14 +700,17 @@
       $(id).addEventListener("input", updateMaterialSettingPlaceholders);
     });
 
+    initMaterialInputs();
     loadDefaults();
   }
 
   root.Herfa.piecesUI = {
-    init, addRow, duplicateRow, deleteRow, readRows, snapshotRows, restoreRows, clearRows,
+    init, addRow, duplicateRow, deleteRow, readRows, collectRows, liveValidateRows, snapshotRows, restoreRows, clearRows,
     loadDefaults, syncMaterialSettings, captureMaterialSettings,
     materialSettingsSnapshot, materialSettingsSnapshotObject, setMaterialSettings,
     updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
-    syncUnitRows, isDefaultSampleTable
+    syncUnitRows, isDefaultSampleTable,
+    materialNamesInUse, refreshMaterialSuggestions, checkMaterialSimilarity, mergeMaterialName,
+    materialGroupNames, getMaterialOverride, setMaterialOverride
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -23,6 +23,8 @@
   let dirty = false;      // فيه تعديلات مش محفوظة في شغلانة
   let draftOk = true;     // آخر حفظ تلقائي للمسودة نجح
   let draftFailed = false;
+  let INPUT_ISSUES = []; // أخطاء الإدخال الحالية (خانة + رسالة)
+  let inputIssueIndex = 0;
 
   // ---------------------------------------------------------------------------
   // إشعارات
@@ -170,7 +172,12 @@
     names.forEach(name => {
       const result = V.parseMaterialProfile(name, settings[name], s);
       errors.push(...result.errors);
-      profiles[name] = result.profile;
+      const own = settings[name] || {};
+      const has = key => String(own[key] === undefined || own[key] === null ? "" : own[key]).trim() !== "";
+      profiles[name] = Object.assign({}, result.profile, {
+        priceIsOverride: has("price"),
+        sizeIsOverride: has("sheetL") || has("sheetW")
+      });
     });
     return { profiles, errors };
   }
@@ -196,6 +203,8 @@
   }
 
   function isCurrent() {
+    // وحدات لسه قطعها مش مدموجة = الخطة مش مطابقة للمدخلات مهما اتشبهت التوقيعات
+    if (UnitsUI && UnitsUI.hasPendingUnits && UnitsUI.hasPendingUnits()) return false;
     return !!(PLAN && PLAN.layoutSignature === layoutSignature() && PLAN.signature === projectSignature());
   }
 
@@ -255,16 +264,129 @@
     if (content) content.classList.add("is-stale");
   }
 
+  function setResultDimmed(on) {
+    const content = $("resultContent");
+    if (content) content.classList.toggle("is-stale", !!on);
+  }
+
+  // إشارة بصرية قصيرة إن تحديث آمن (سعر/تكلفة) حصل فورًا
+  function flashSafeUpdate(target) {
+    if (!target) return;
+    const isPrice = target.id === "price"
+      || (target.classList && target.classList.contains("material-price"));
+    if (!isPrice) return;
+    const kpi = document.querySelector("#resultContent .kpi-cost");
+    if (!kpi) return;
+    kpi.classList.remove("is-safe-updated");
+    void kpi.offsetWidth;
+    kpi.classList.add("is-safe-updated");
+    const badge = document.createElement("span");
+    badge.className = "kpi-live-badge";
+    badge.textContent = "اتحدّث فورًا";
+    kpi.appendChild(badge);
+    setTimeout(() => {
+      kpi.classList.remove("is-safe-updated");
+      if (badge.parentNode) badge.remove();
+    }, 1800);
+  }
+
   // ---------------------------------------------------------------------------
-  // الحساب
+  // أخطاء الإدخال: الخطة القديمة تفضل معروضة، والخانة الغلط بتتعلم بالأحمر
   // ---------------------------------------------------------------------------
-  function showCalcError(html) {
-    PLAN = null;
+  const SETTING_ERROR_FIELDS = [
+    ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
+    ["تطهير الحروف", "trim"], ["سعر اللوح", "price"],
+    ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
+    ["اتجاه التقطيع", "direction"]
+  ];
+
+  function settingTargetForError(message) {
+    if (/التطهير أكبر/.test(message)) return $("trim");
+    const hit = SETTING_ERROR_FIELDS.find(([label]) => String(message).startsWith(label));
+    return hit ? $(hit[1]) : null;
+  }
+
+  // بترجع كل أخطاء الإدخال الحالية بالترتيب: صفوف جدول القطع الأول، بعدها الإعدادات.
+  function collectInputIssues() {
+    document.querySelectorAll(".settings-card .is-invalid").forEach(el => {
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+    });
+    const issues = [];
+    if (UI.liveValidateRows) issues.push(...UI.liveValidateRows());
+    const { errors } = V.parseSettings(UI.readSettingsRaw());
+    errors.forEach(message => {
+      const input = settingTargetForError(message);
+      if (input) {
+        input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
+      }
+      issues.push({ source: "settings", input, message });
+    });
+    return issues;
+  }
+
+  function sameIssue(a, b) {
+    return !!(a && b && a.input === b.input && a.message === b.message);
+  }
+
+  function renderInputIssueBanner() {
+    const banner = $("inputErrorBanner");
+    if (!banner) return;
+    if (!INPUT_ISSUES.length) { banner.hidden = true; banner.textContent = ""; return; }
+    if (inputIssueIndex >= INPUT_ISSUES.length) inputIssueIndex = 0;
+    if (inputIssueIndex < 0) inputIssueIndex = 0;
+    const issue = INPUT_ISSUES[inputIssueIndex];
+    const counter = INPUT_ISSUES.length > 1
+      ? '<span class="input-error-count">(' + (inputIssueIndex + 1) + " من " + INPUT_ISSUES.length + ") · اضغط للتنقل</span>"
+      : "";
+    banner.innerHTML = '<button type="button" class="input-error-link" data-action="focus-input-error">'
+      + '<svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>'
+      + '<span class="input-error-text"><strong>في خطأ في الإدخال، دي آخر نتيجة سليمة</strong>'
+      + "<span>" + U.esc(issue.message) + "</span>" + counter + "</span>"
+      + '<span class="input-error-go">روح للخانة</span></button>';
+    banner.hidden = false;
+    // شريط «النتيجة قديمة» مش محتاج يظهر معاه — رسالة الخطأ أوضح
+    const stale = $("staleBanner");
+    if (stale) stale.hidden = true;
+  }
+
+  function updateInputIssueBanner(issues) {
+    const previous = INPUT_ISSUES[inputIssueIndex];
+    INPUT_ISSUES = issues || [];
+    if (!INPUT_ISSUES.length) {
+      inputIssueIndex = 0;
+      renderInputIssueBanner();
+      if (PLAN && !isCurrent()) markStale();
+      return;
+    }
+    if (previous) {
+      const idx = INPUT_ISSUES.findIndex(it => sameIssue(it, previous));
+      inputIssueIndex = idx >= 0 ? idx : Math.min(inputIssueIndex, INPUT_ISSUES.length - 1);
+    } else {
+      inputIssueIndex = 0;
+    }
+    renderInputIssueBanner();
+  }
+
+  function focusInputIssue(issue) {
+    if (!issue) return;
+    if (issue.source === "rows" && UnitsUI) UnitsUI.switchTab("pieces");
+    if (!issue.input) return;
+    try { issue.input.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    issue.input.focus({ preventScroll: true });
+    if (issue.input.select) issue.input.select();
+  }
+
+  // مشكلة مانعة للحساب من غير خانة محددة (مفيش قطع، إعدادات خامة تالفة...)
+  function reportBlockingProblem(message) {
     ME.hidePieceActions();
+    updateInputIssueBanner([{ source: "general", input: null, message }]);
+    if (PLAN) { setResultDimmed(true); return; }
     clearStaleUi();
     const last = $("calcLast");
     if (last) last.hidden = true;
-    $("resultContent").innerHTML = '<div class="result-error">' + html + "</div>";
+    $("resultContent").innerHTML = '<div class="result-error">' + U.esc(message) + "</div>";
   }
 
   function updateCalcLast() {
@@ -287,28 +409,24 @@
 
   function calc(opts) {
     opts = opts || {};
+    const issues = collectInputIssues();
+    updateInputIssueBanner(issues);
+    if (issues.length) {
+      // آخر خطة سليمة تفضل معروضة زي ما هي
+      setResultDimmed(!!PLAN);
+      if (opts.focusError) focusInputIssue(issues[0]);
+      return;
+    }
     clearStaleUi();
-    const { s, errors: setErrors } = readSettings();
-    if (setErrors.length) {
-      showCalcError("<strong>راجع إعدادات اللوح والتقطيع:</strong>" + setErrors.map(U.esc).join("<br>"));
-      if (opts.scroll) scrollToResult();
-      return;
-    }
-    const { rows, errors } = UI.readRows();
-    if (errors.length) {
-      showCalcError("<strong>راجع جدول القطع:</strong>" + errors.map(U.esc).join("<br>"));
-      if (opts.scroll) scrollToResult();
-      return;
-    }
+    const { s } = readSettings();
+    const { rows } = UI.readRows();
     if (!rows.length) {
-      showCalcError("<strong>اكتب قطعة واحدة على الأقل.</strong>");
-      if (opts.scroll) scrollToResult();
+      reportBlockingProblem("اكتب قطعة واحدة على الأقل.");
       return;
     }
     const { profiles, errors: profileErrors } = readMaterialProfiles(rows, s);
     if (profileErrors.length) {
-      showCalcError("<strong>راجع إعدادات الخامات:</strong>" + profileErrors.map(U.esc).join("<br>"));
-      if (opts.scroll) scrollToResult();
+      reportBlockingProblem("راجع إعدادات الخامات: " + profileErrors.join(" "));
       return;
     }
     const groups = new Map();
@@ -394,7 +512,8 @@
       if (p.manual && p.manualPlan && p.manualPlan.length) {
         const settingsByName = new Map(PLAN.groups.map(g => [g.name, {
           sheetL: g.sheetL, sheetW: g.sheetW, price: g.price, trim: g.trim, kerf: g.kerf,
-          usableL: g.usableL, usableW: g.usableW, runs: g.runs || 0
+          usableL: g.usableL, usableW: g.usableW, runs: g.runs || 0,
+          priceIsOverride: !!g.priceIsOverride, sizeIsOverride: !!g.sizeIsOverride
         }]));
         PLAN.groups = JSON.parse(JSON.stringify(p.manualPlan)).map(g => ({
           ...g, ...(settingsByName.get(g.name) || {}), tree: null
@@ -541,6 +660,91 @@
   }
 
   // ---------------------------------------------------------------------------
+  // الإعدادات العامة: توضيح إنها هتتطبق على كل الخامات ولا واحدة بس
+  // ---------------------------------------------------------------------------
+  const GLOBAL_FIELDS = ["sheetL", "sheetW", "price"];
+  const globalOldValues = Object.create(null);
+  let scopePending = null;
+
+  function globalFieldLabel(id) {
+    return { sheetL: "طول اللوح", sheetW: "عرض اللوح", price: "سعر اللوح" }[id] || id;
+  }
+
+  function hideGlobalScopeNotice() {
+    scopePending = null;
+    const host = $("globalScopeNotice");
+    if (host) { host.hidden = true; host.textContent = ""; }
+  }
+
+  function renderGlobalScopeNotice() {
+    const host = $("globalScopeNotice");
+    if (!host || !scopePending) return;
+    const { changes, affected } = scopePending;
+    const labels = [...new Set(changes.map(c => globalFieldLabel(c.id)))].join(" + ");
+    const total = UI.materialGroupNames().length;
+    const overridden = Math.max(0, total - affected.length);
+    host.innerHTML = '<div class="scope-line">'
+      + '<span class="scope-text">' + U.esc(labels) + ' الجديد هيتطبق على <b>' + affected.length + " خامات</b>"
+      + (overridden > 0 ? ' <small>(فيه ' + overridden + " خامة ليها قيمة خاصة مش هتتأثر)</small>" : "")
+      + "</span>"
+      + '<span class="scope-actions">'
+      + '<button type="button" class="btn btn-soft btn-xs" data-scope-action="all">للكل</button>'
+      + '<button type="button" class="btn btn-quiet btn-xs" data-scope-action="one">لخامة واحدة</button>'
+      + "</span></div>"
+      + '<div class="scope-pick" hidden><label for="scopeMaterialPick">الخامة:</label>'
+      + '<select id="scopeMaterialPick">' + affected.map(n => '<option value="' + U.esc(n) + '">' + U.esc(n) + "</option>").join("") + "</select>"
+      + '<button type="button" class="btn btn-primary btn-xs" data-scope-action="apply-one">تطبيق عليها</button>'
+      + '<button type="button" class="btn btn-quiet btn-xs" data-scope-action="cancel">إلغاء</button>'
+      + "</div>";
+    host.hidden = false;
+  }
+
+  function maybeShowGlobalScopeNotice(changes) {
+    changes = (changes || []).filter(c => String(c.newValue) !== String(c.oldValue));
+    if (!changes.length) { hideGlobalScopeNotice(); return; }
+    const affected = UI.materialGroupNames().filter(name =>
+      changes.some(c => !UI.getMaterialOverride(name, c.id)));
+    if (affected.length < 2) { hideGlobalScopeNotice(); return; }
+    scopePending = { changes, affected };
+    renderGlobalScopeNotice();
+  }
+
+  function applyScopeToOneMaterial() {
+    if (!scopePending) return;
+    const pick = $("scopeMaterialPick");
+    const name = pick ? pick.value : "";
+    if (!name) return;
+    const changes = scopePending.changes;
+    changes.forEach(c => UI.setMaterialOverride(name, c.id, c.newValue));
+    // القيمة العامة ترجع زي ما كانت، والتطبيق يبقى على الخامة المختارة بس
+    changes.forEach(c => {
+      const el = $(c.id);
+      if (!el) return;
+      el.value = c.oldValue;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    hideGlobalScopeNotice();
+    showToast("اتطبق على «" + name + "» بس — والقيمة العامة رجعت زي ما كانت.");
+  }
+
+  function bindGlobalScopeNotice() {
+    GLOBAL_FIELDS.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("focus", () => { globalOldValues[id] = el.value; });
+      el.addEventListener("input", () => {
+        if (scopePending && scopePending.changes.some(c => c.id === id)) hideGlobalScopeNotice();
+      });
+      el.addEventListener("change", () => {
+        const oldValue = globalOldValues[id];
+        if (oldValue === undefined) return;
+        maybeShowGlobalScopeNotice([{ id, oldValue, newValue: el.value }]);
+        globalOldValues[id] = el.value;
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // مراقبة تغيّر المدخلات
   // ---------------------------------------------------------------------------
   function bindInputWatch() {
@@ -548,14 +752,21 @@
       const target = e.target;
       if (!target || !target.closest) return;
       if (target.closest(".topbar")) return;
+      if (scopePending && !GLOBAL_FIELDS.includes(target.id)) hideGlobalScopeNotice();
       scheduleDraftSave();
       UI.captureMaterialSettings();
       if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
+      const issues = collectInputIssues();
+      updateInputIssueBanner(issues);
+      if (issues.length) { setResultDimmed(!!PLAN); return; }
       if (!PLAN) return;
       const sameLayout = PLAN.layoutSignature === layoutSignature();
       if (sameLayout && refreshPlanMetadata()) {
         R.renderPlan(PLAN);
-        clearStaleUi();
+        // تحديث آمن (سعر/مفحار...) من غير إعادة تقطيع — لكن لو فيه وحدات مستنية
+        // الدمج أو توقيع مختلف، النتيجة تفضل معلّمة إنها قديمة.
+        if (isCurrent()) clearStaleUi(); else markStale();
+        flashSafeUpdate(target);
         return;
       }
       markStale();
@@ -607,15 +818,31 @@
 
   function bindActions() {
     const calcBtn = $("calcBtn");
-    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true }));
+    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true, focusError: true }));
     bindPrintOptionsDialog();
 
     document.addEventListener("click", e => {
       document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
+      const scopeBtn = e.target.closest("[data-scope-action]");
+      if (scopeBtn) {
+        const act = scopeBtn.dataset.scopeAction;
+        if (act === "all") hideGlobalScopeNotice();
+        else if (act === "one") {
+          const pick = document.querySelector("#globalScopeNotice .scope-pick");
+          if (pick) pick.hidden = false;
+        } else if (act === "apply-one") applyScopeToOneMaterial();
+        else if (act === "cancel") hideGlobalScopeNotice();
+        return;
+      }
       const preset = e.target.closest("[data-preset]");
       if (preset) {
         const [l, w] = preset.dataset.preset.split(",");
+        const oldL = $("sheetL").value, oldW = $("sheetW").value;
         setSheetSize(l, w);
+        maybeShowGlobalScopeNotice([
+          { id: "sheetL", oldValue: oldL, newValue: l },
+          { id: "sheetW", oldValue: oldW, newValue: w }
+        ]);
         return;
       }
       const actionEl = e.target.closest("[data-action]");
@@ -655,6 +882,15 @@
           openPrintOptions();
           break;
         case "print-labels": Print.printLabels(); break;
+        case "focus-input-error": {
+          const issue = INPUT_ISSUES[inputIssueIndex];
+          focusInputIssue(issue);
+          if (INPUT_ISSUES.length > 1) {
+            inputIssueIndex = (inputIssueIndex + 1) % INPUT_ISSUES.length;
+            renderInputIssueBanner();
+          }
+          break;
+        }
         case "recalc": calc({ scroll: true }); break;
         case "back-auto": calc(); break;
         case "undo-manual": ME.undoManual(); break;
@@ -704,10 +940,26 @@
       UnitsUI.init({
         toast: showToast,
         getSettingsRaw: () => UI.readSettingsRaw(),
+        snapshotPlan: () => PLAN ? JSON.parse(JSON.stringify(PLAN)) : null,
+        restorePlan: snap => {
+          PLAN = snap || null;
+          if (!PLAN) {
+            $("resultContent").innerHTML = "";
+            const last = $("calcLast");
+            if (last) last.hidden = true;
+            return;
+          }
+          R.renderPlan(PLAN);
+          clearStaleUi();
+          updateCalcLast();
+          updateInputIssueBanner(collectInputIssues());
+        },
         onUnitsChanged: opts => {
           scheduleDraftSave();
           if (opts && opts.recalc) calc({ scroll: false });
-          else if (PLAN) markStale();
+          else if (opts && (opts.pending || opts.restored)) {
+            // pending: شريط الدمج هو التنبيه. restored: الخطة رجعت بالظبط.
+          } else if (PLAN) markStale();
         },
         onWorkshopChanged: () => {
           scheduleDraftSave();
@@ -735,6 +987,7 @@
       }
     });
     bindInputWatch();
+    bindGlobalScopeNotice();
     bindActions();
     renderDraftBanner();
     calc();
