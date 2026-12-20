@@ -358,6 +358,41 @@
     });
   }
 
+  // أسماء مجموعات الخامات المستخدمة فعلاً في جدول القطع (الفاضي = «بدون خامة»)
+  function materialGroupNames() {
+    const names = [];
+    document.querySelectorAll("#piecesBody .piece-row").forEach(row => {
+      const matEl = row.querySelector(".mat");
+      const name = matEl ? matEl.value.trim() : "";
+      const key = name || "بدون خامة";
+      if (!names.includes(key)) names.push(key);
+    });
+    return names;
+  }
+
+  function getMaterialOverride(name, field) {
+    const profile = MATERIAL_SETTINGS[name];
+    if (!profile || profile[field] === undefined || profile[field] === null) return "";
+    return String(profile[field]).trim();
+  }
+
+  // بتحدد قيمة خاصة لخامة واحدة (override) وتحدّث الجدول والحقل لو موجود
+  function setMaterialOverride(name, field, value) {
+    if (!name || name === "بدون خامة") return false;
+    if (!MATERIAL_SETTINGS[name]) MATERIAL_SETTINGS[name] = { sheetL: "", sheetW: "", price: "" };
+    MATERIAL_SETTINGS[name][field] = String(value == null ? "" : value).trim();
+    const className = { sheetL: "material-sheet-l", sheetW: "material-sheet-w", price: "material-price" }[field];
+    const tr = Array.from(document.querySelectorAll("#materialSettingsBody tr[data-material]"))
+      .find(row => row.dataset.material === name);
+    const input = tr && className ? tr.querySelector("." + className) : null;
+    if (input) {
+      input.value = MATERIAL_SETTINGS[name][field];
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    syncMaterialSettings();
+    return true;
+  }
+
   function materialSettingsSnapshotObject() {
     captureMaterialSettings();
     const result = Object.create(null);
@@ -675,6 +710,7 @@
     materialSettingsSnapshot, materialSettingsSnapshotObject, setMaterialSettings,
     updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
     syncUnitRows, isDefaultSampleTable,
-    materialNamesInUse, refreshMaterialSuggestions, checkMaterialSimilarity, mergeMaterialName
+    materialNamesInUse, refreshMaterialSuggestions, checkMaterialSimilarity, mergeMaterialName,
+    materialGroupNames, getMaterialOverride, setMaterialOverride
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

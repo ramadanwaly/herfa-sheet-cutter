@@ -172,7 +172,12 @@
     names.forEach(name => {
       const result = V.parseMaterialProfile(name, settings[name], s);
       errors.push(...result.errors);
-      profiles[name] = result.profile;
+      const own = settings[name] || {};
+      const has = key => String(own[key] === undefined || own[key] === null ? "" : own[key]).trim() !== "";
+      profiles[name] = Object.assign({}, result.profile, {
+        priceIsOverride: has("price"),
+        sizeIsOverride: has("sheetL") || has("sheetW")
+      });
     });
     return { profiles, errors };
   }
@@ -484,7 +489,8 @@
       if (p.manual && p.manualPlan && p.manualPlan.length) {
         const settingsByName = new Map(PLAN.groups.map(g => [g.name, {
           sheetL: g.sheetL, sheetW: g.sheetW, price: g.price, trim: g.trim, kerf: g.kerf,
-          usableL: g.usableL, usableW: g.usableW, runs: g.runs || 0
+          usableL: g.usableL, usableW: g.usableW, runs: g.runs || 0,
+          priceIsOverride: !!g.priceIsOverride, sizeIsOverride: !!g.sizeIsOverride
         }]));
         PLAN.groups = JSON.parse(JSON.stringify(p.manualPlan)).map(g => ({
           ...g, ...(settingsByName.get(g.name) || {}), tree: null
@@ -631,6 +637,91 @@
   }
 
   // ---------------------------------------------------------------------------
+  // الإعدادات العامة: توضيح إنها هتتطبق على كل الخامات ولا واحدة بس
+  // ---------------------------------------------------------------------------
+  const GLOBAL_FIELDS = ["sheetL", "sheetW", "price"];
+  const globalOldValues = Object.create(null);
+  let scopePending = null;
+
+  function globalFieldLabel(id) {
+    return { sheetL: "طول اللوح", sheetW: "عرض اللوح", price: "سعر اللوح" }[id] || id;
+  }
+
+  function hideGlobalScopeNotice() {
+    scopePending = null;
+    const host = $("globalScopeNotice");
+    if (host) { host.hidden = true; host.textContent = ""; }
+  }
+
+  function renderGlobalScopeNotice() {
+    const host = $("globalScopeNotice");
+    if (!host || !scopePending) return;
+    const { changes, affected } = scopePending;
+    const labels = [...new Set(changes.map(c => globalFieldLabel(c.id)))].join(" + ");
+    const total = UI.materialGroupNames().length;
+    const overridden = Math.max(0, total - affected.length);
+    host.innerHTML = '<div class="scope-line">'
+      + '<span class="scope-text">' + U.esc(labels) + ' الجديد هيتطبق على <b>' + affected.length + " خامات</b>"
+      + (overridden > 0 ? ' <small>(فيه ' + overridden + " خامة ليها قيمة خاصة مش هتتأثر)</small>" : "")
+      + "</span>"
+      + '<span class="scope-actions">'
+      + '<button type="button" class="btn btn-soft btn-xs" data-scope-action="all">للكل</button>'
+      + '<button type="button" class="btn btn-quiet btn-xs" data-scope-action="one">لخامة واحدة</button>'
+      + "</span></div>"
+      + '<div class="scope-pick" hidden><label for="scopeMaterialPick">الخامة:</label>'
+      + '<select id="scopeMaterialPick">' + affected.map(n => '<option value="' + U.esc(n) + '">' + U.esc(n) + "</option>").join("") + "</select>"
+      + '<button type="button" class="btn btn-primary btn-xs" data-scope-action="apply-one">تطبيق عليها</button>'
+      + '<button type="button" class="btn btn-quiet btn-xs" data-scope-action="cancel">إلغاء</button>'
+      + "</div>";
+    host.hidden = false;
+  }
+
+  function maybeShowGlobalScopeNotice(changes) {
+    changes = (changes || []).filter(c => String(c.newValue) !== String(c.oldValue));
+    if (!changes.length) { hideGlobalScopeNotice(); return; }
+    const affected = UI.materialGroupNames().filter(name =>
+      changes.some(c => !UI.getMaterialOverride(name, c.id)));
+    if (affected.length < 2) { hideGlobalScopeNotice(); return; }
+    scopePending = { changes, affected };
+    renderGlobalScopeNotice();
+  }
+
+  function applyScopeToOneMaterial() {
+    if (!scopePending) return;
+    const pick = $("scopeMaterialPick");
+    const name = pick ? pick.value : "";
+    if (!name) return;
+    const changes = scopePending.changes;
+    changes.forEach(c => UI.setMaterialOverride(name, c.id, c.newValue));
+    // القيمة العامة ترجع زي ما كانت، والتطبيق يبقى على الخامة المختارة بس
+    changes.forEach(c => {
+      const el = $(c.id);
+      if (!el) return;
+      el.value = c.oldValue;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    hideGlobalScopeNotice();
+    showToast("اتطبق على «" + name + "» بس — والقيمة العامة رجعت زي ما كانت.");
+  }
+
+  function bindGlobalScopeNotice() {
+    GLOBAL_FIELDS.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("focus", () => { globalOldValues[id] = el.value; });
+      el.addEventListener("input", () => {
+        if (scopePending && scopePending.changes.some(c => c.id === id)) hideGlobalScopeNotice();
+      });
+      el.addEventListener("change", () => {
+        const oldValue = globalOldValues[id];
+        if (oldValue === undefined) return;
+        maybeShowGlobalScopeNotice([{ id, oldValue, newValue: el.value }]);
+        globalOldValues[id] = el.value;
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // مراقبة تغيّر المدخلات
   // ---------------------------------------------------------------------------
   function bindInputWatch() {
@@ -638,6 +729,7 @@
       const target = e.target;
       if (!target || !target.closest) return;
       if (target.closest(".topbar")) return;
+      if (scopePending && !GLOBAL_FIELDS.includes(target.id)) hideGlobalScopeNotice();
       scheduleDraftSave();
       UI.captureMaterialSettings();
       if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
@@ -705,10 +797,26 @@
 
     document.addEventListener("click", e => {
       document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
+      const scopeBtn = e.target.closest("[data-scope-action]");
+      if (scopeBtn) {
+        const act = scopeBtn.dataset.scopeAction;
+        if (act === "all") hideGlobalScopeNotice();
+        else if (act === "one") {
+          const pick = document.querySelector("#globalScopeNotice .scope-pick");
+          if (pick) pick.hidden = false;
+        } else if (act === "apply-one") applyScopeToOneMaterial();
+        else if (act === "cancel") hideGlobalScopeNotice();
+        return;
+      }
       const preset = e.target.closest("[data-preset]");
       if (preset) {
         const [l, w] = preset.dataset.preset.split(",");
+        const oldL = $("sheetL").value, oldW = $("sheetW").value;
         setSheetSize(l, w);
+        maybeShowGlobalScopeNotice([
+          { id: "sheetL", oldValue: oldL, newValue: l },
+          { id: "sheetW", oldValue: oldW, newValue: w }
+        ]);
         return;
       }
       const actionEl = e.target.closest("[data-action]");
@@ -837,6 +945,7 @@
       }
     });
     bindInputWatch();
+    bindGlobalScopeNotice();
     bindActions();
     renderDraftBanner();
     calc();
