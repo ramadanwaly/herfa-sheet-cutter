@@ -338,8 +338,8 @@
           <div class="pieces-table" id="piecesTable" role="table" aria-label="جدول القطع المطلوبة">
             <div class="pieces-head" role="row">
               <span role="columnheader">اسم القطعة</span>
-              <span role="columnheader">الطول <small>سم</small></span>
-              <span role="columnheader">العرض <small>سم</small></span>
+              <span role="columnheader">الطول <small id="lenHeadUnit">سم</small></span>
+              <span role="columnheader">العرض <small id="widHeadUnit">سم</small></span>
               <span role="columnheader">العدد</span>
               <span role="columnheader">الخامة</span>
               <span role="columnheader">العرق</span>
@@ -350,6 +350,10 @@
           </div>
           <div class="pieces-footer">
             <button type="button" class="btn btn-soft" id="addPieceBtn"><svg class="icon"><use href="#i-plus"/></svg>إضافة قطعة</button>
+            <div class="seg-toggle len-unit-toggle" role="group" aria-label="وحدة القياس في جدول القطع">
+              <button type="button" class="seg-btn is-active" data-length-unit="cm" aria-pressed="true" title="السنتيمتر">سم</button>
+              <button type="button" class="seg-btn" data-length-unit="mm" aria-pressed="false" title="المليمتر">مم</button>
+            </div>
             <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق «تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
           </div>
 

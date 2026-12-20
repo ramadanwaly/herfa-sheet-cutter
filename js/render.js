@@ -24,11 +24,15 @@
   // ---------------------------------------------------------------------------
   function fmt(n) { return U.fmt(n); }
   function fmtDown(n) { return U.fmtDown(n); }
+  // أطوال بالوحدة المختارة (سم/مم) — الداخلي دايمًا سم
+  function len(n) { return U.fmtLength(n); }
+  function lenDown(n) { return U.fmtDownLength(n); }
+  function lenUnit() { return U.lengthUnitLabel(); }
   function m2(cm2) { return U.m2(cm2); }
   function num(v) { return U.num(v); }
   // عزل اتجاهي: يمنع «242×120» إنها تنقلب لـ «120×242» جوه النص العربي
   function iso(s) { return "\u2066" + s + "\u2069"; }
-  function dims(a, b) { return iso(fmt(a) + "×" + fmt(b)); }
+  function dims(a, b) { return iso(len(a) + "×" + len(b)); }
   function piecesWord(n) { return n === 1 ? "قطعة" : n === 2 ? "قطعتان" : (n >= 3 && n <= 10) ? "قطع" : "قطعة"; }
   function sideNames(sides) {
     return (sides || "").split("").map(c => SIDE_NAMES[c]).join(" + ");
@@ -39,7 +43,7 @@
     return (sides || "").split("").map(c => m[c]).join("");
   }
   function rulerTicks(length) {
-    return [0, 1, 2, 3, 4].map(i => '<span class="ruler-tick">' + fmt(length * i / 4) + "</span>").join("");
+    return [0, 1, 2, 3, 4].map(i => '<span class="ruler-tick">' + len(length * i / 4) + "</span>").join("");
   }
   function makeTone() {
     const toneOf = new Map();
@@ -71,7 +75,7 @@
     if (fit !== "no") {
       inner += '<span class="piece-label">'
         + (fit === "full" ? '<span class="piece-name">' + U.esc(p.name) + "</span>" : "")
-        + '<span class="piece-dim" dir="ltr">' + fmt(p.l) + "×" + fmt(p.w) + "</span></span>";
+        + '<span class="piece-dim" dir="ltr">' + len(p.l) + "×" + len(p.w) + "</span></span>";
     }
     const gTop = "right:0;left:0;top:", gBottom = "right:0;left:0;bottom:";
     const gRight = "top:0;bottom:0;right:", gLeft = "top:0;bottom:0;left:";
@@ -84,7 +88,7 @@
       + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
     if (physGroove.includes("l")) inner += '<div class="groove-line" style="' + gLeft
       + Math.min(95, gd / p.l * 100) + "%;width:" + Math.max(1.5, gt / p.l * 100) + '%"></div>';
-    const tip = p.name + " — " + dims(p.l, p.w) + " سم" + (p.rot ? " (مُدوّرة)" : "")
+    const tip = p.name + " — " + dims(p.l, p.w) + " " + lenUnit() + (p.rot ? " (مُدوّرة)" : "")
       + (p.edge ? " • شريط: " + sideNames(physEdge) : "")
       + (p.groove ? " • مفحار: " + sideNames(physGroove) : "")
       + (p.note ? " • " + p.note : "");
@@ -119,7 +123,7 @@
       const small = wp < 7 || hp < 6;
       html += '<div class="offcut' + (small ? " fit-no" : "") + '" style="right:' + ((trim + o.x) / sheetL * 100)
         + "%;top:" + ((trim + o.y) / sheetW * 100) + "%;width:" + wp + "%;height:" + hp + '%">'
-        + '<span>فضل<br><bdi dir="ltr">' + fmtDown(o.l) + "×" + fmtDown(o.w) + "</bdi></span></div>";
+        + '<span>فضل<br><bdi dir="ltr">' + lenDown(o.l) + "×" + lenDown(o.w) + "</bdi></span></div>";
     });
     sheet.items.forEach((p, ii) => { html += pieceHtml(p, ii, gi, si, group, tone); });
     html += "</div></div>";
@@ -143,7 +147,7 @@
       return '<li class="cut-row" tabindex="0" data-g="' + gi + '" data-s="' + si + '" data-i="' + ii + '">'
         + '<span class="cut-no">' + (ii + 1) + "</span>"
         + '<span class="cut-main"><span class="cut-name">' + U.esc(p.name) + "</span>"
-        + '<span class="cut-size" dir="ltr">' + fmt(p.l) + "×" + fmt(p.w) + " سم</span></span>"
+        + '<span class="cut-size" dir="ltr">' + len(p.l) + "×" + len(p.w) + " " + lenUnit() + "</span></span>"
         + '<span class="cut-notes">' + tags.join("") + "</span></li>";
     }).join("");
   }
@@ -156,7 +160,7 @@
       ? Math.max(0, group.usableL * group.usableW - an.pieceArea)
       : rects.reduce((s, r) => s + r.l * r.w, 0);
     const shown = rects.slice(0, 12);
-    const items = shown.map(o => '<li><b dir="ltr">' + fmtDown(o.l) + "×" + fmtDown(o.w) + "</b>"
+    const items = shown.map(o => '<li><b dir="ltr">' + lenDown(o.l) + "×" + lenDown(o.w) + "</b>"
       + '<span class="waste-area">' + m2(o.l * o.w) + " م²</span></li>").join("");
     return '<details class="waste-details"><summary>الفضلات بعد القص: ' + count + " قطعة · "
       + m2(area) + " م²" + (an.wasteRects ? "" : " (تقديرية بعد التعديل اليدوي)")
@@ -169,26 +173,24 @@
   // تسلسل القص
   // ---------------------------------------------------------------------------
   function describeSide(info) {
-    if (info.single) return 'قطعة «' + U.esc(info.single.name) + "» " + dims(info.single.l, info.single.w) + " سم";
+    if (info.single) return 'قطعة «' + U.esc(info.single.name) + "» " + dims(info.single.l, info.single.w) + " " + lenUnit();
     if (info.pieceCount > 0) {
       const names = info.names.slice(0, 3).map(n => "«" + U.esc(n) + "»").join("، ");
       return info.pieceCount + " قطع (" + names + (info.pieceCount > info.names.length ? "…" : "") + ")"
         + (info.wasteCount ? " + فضلة" : "");
     }
-    return "فضلة " + dims(info.l, info.w) + " سم";
+    return "فضلة " + dims(info.l, info.w) + " " + lenUnit();
   }
 
   function stepParts(step) {
     const isH = step.axis === "h";
     const kind = isH ? "قص طولي" : "قص عرضي";
-    const where = "على بُعد " + fmt(step.offset) + " سم من الحرف " + (isH ? "العلوي" : "الأيمن")
-      + " للبلوك (" + dims(step.block.l, step.block.w) + " سم، موضعه من اليمين "
-      + fmt(step.block.x) + " سم ومن أعلى " + fmt(step.block.y) + " سم).";
+    const where = "على بُعد " + len(step.offset) + " " + lenUnit() + " من الحرف اللي على المسطرة.";
     const sideA = isH ? "الجزء العلوي" : "الجزء الأيمن";
     const sideB = isH ? "الجزء السفلي" : "الجزء الأيسر";
     const resultHtml = '<b>' + sideA + ":</b> " + describeSide(step.sideA)
       + '<span class="res-sep">•</span><b>' + sideB + ":</b> " + describeSide(step.sideB);
-    const plain = kind + " بطول " + fmt(step.cutLength) + " سم — " + where + " "
+    const plain = kind + " بطول " + len(step.cutLength) + " " + lenUnit() + " — " + where + " "
       + sideA + ": " + describeSide(step.sideA).replace(/<[^>]+>/g, "") + "، "
       + sideB + ": " + describeSide(step.sideB).replace(/<[^>]+>/g, "");
     return { kind, where, resultHtml, plain };
@@ -204,8 +206,8 @@
     return {
       kind,
       ruler: step.offset,
-      detail: kind + " بطول " + fmt(step.cutLength) + " سم · حط حرف الشغل على المسطرة واضبطها على "
-        + fmt(step.offset) + " سم — " + sideA + ": " + describeSide(step.sideA)
+      detail: kind + " بطول " + len(step.cutLength) + " " + lenUnit() + " · حط حرف الشغل على المسطرة واضبطها على "
+        + len(step.offset) + " " + lenUnit() + " — " + sideA + ": " + describeSide(step.sideA)
         + " • " + sideB + ": " + describeSide(step.sideB)
     };
   }
@@ -265,7 +267,7 @@
         + '<span class="step-svg">' + stepSvg(st, sheet, tone) + "</span>"
         + '<span class="step-body">'
         + '<span class="step-title"><span class="step-kind kind-' + st.kind + '">' + parts.kind + "</span>"
-        + '<span class="step-len">طول القص: <b>' + fmt(st.cutLength) + " سم</b></span></span>"
+        + '<span class="step-len">طول القص: <b>' + len(st.cutLength) + " " + lenUnit() + "</b></span></span>"
         + '<span class="step-where">' + parts.where + "</span>"
         + '<span class="step-result">' + parts.resultHtml + "</span>"
         + "</span></li>";
@@ -289,7 +291,7 @@
       + '<span class="pill">عدد القصات: <b>' + seq.cutCount + "</b></span>"
       + '<span class="pill">طولي: <b>' + seq.lengthCuts + "</b></span>"
       + '<span class="pill">عرضي: <b>' + seq.widthCuts + "</b></span>"
-      + '<span class="pill pill-amber">إجمالي طول القص: <b>' + fmt(seq.totalCutLength) + " سم</b></span>"
+      + '<span class="pill pill-amber">إجمالي طول القص: <b>' + len(seq.totalCutLength) + " " + lenUnit() + "</b></span>"
       + "</div>"
       + '<ol class="steps-list">' + stepsHtml(sheet, gi, si, seq, tone) + "</ol></section>";
   }
@@ -311,7 +313,7 @@
       + '<span class="pill ' + useClass + '">استغلال ' + use.toFixed(1) + "%</span>"
       + (seq ? '<span class="pill">' + seq.cutCount + " قصة</span>"
         : '<span class="pill pill-amber">تسلسل القص غير متاح</span>')
-      + '<span class="pill">' + dims(sheetL, sheetW) + " سم</span>"
+      + '<span class="pill">' + dims(sheetL, sheetW) + " " + lenUnit() + "</span>"
       + "</div></div>"
       + '<div class="sheet-actions no-print">'
       + (seq ? '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="play">' + icon("calc") + "وضع القص</button>" : "")
@@ -424,7 +426,7 @@
       const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
       return "<tr><td><b>" + U.esc(g.name) + "</b>"
         + (g.priceIsOverride ? ' <span class="pill pill-amber pill-xs">سعر خاص</span>' : "") + "</td>"
-        + "<td dir=\"ltr\">" + fmt(g.sheetL) + "×" + fmt(g.sheetW) + " سم</td>"
+        + "<td dir=\"ltr\">" + len(g.sheetL) + "×" + len(g.sheetW) + " " + lenUnit() + "</td>"
         + "<td><b>" + g.sheets.length + "</b> لوح</td><td>" + m2(area) + " م²</td><td>"
         + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
     }).join("");
@@ -432,10 +434,10 @@
     const UE = root.Herfa && root.Herfa.unitsEngine;
     const unitsList = units.map((u, idx) => {
       const label = UE && UE.UNIT_CATALOG[u.type] ? UE.UNIT_CATALOG[u.type].short : u.type;
-      const dTxt = u.type === "corner_l" ? fmt(u.w) + "×" + fmt(u.wLeft) + "×" + fmt(u.h) : fmt(u.w) + "×" + fmt(u.h) + "×" + fmt(u.d);
+      const dTxt = u.type === "corner_l" ? len(u.w) + "×" + len(u.wLeft) + "×" + len(u.h) : len(u.w) + "×" + len(u.h) + "×" + len(u.d);
       return '<li><span class="unit-badge">ع' + (idx + 1) + "</span><b>" + U.esc(u.name) + "</b>"
         + '<span class="muted">(' + U.esc(label) + ")</span>"
-        + '<span dir="ltr">' + dTxt + " سم</span>"
+        + '<span dir="ltr">' + dTxt + " " + lenUnit() + "</span>"
         + (u.qty > 1 ? '<span class="pill pill-amber">×' + u.qty + "</span>" : "") + "</li>";
     }).join("");
 
@@ -512,14 +514,14 @@
       + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
         + ' <small>متر</small></span><span class="kpi-sub">' + U.esc(edgeBreakdownText(t, plan)) + "</span></div>" : "")
       + (t.grooveCount > 0 ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
-        + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + fmt(plan.grooveDist) + " سم من الحرف · تخانة "
+        + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + len(plan.grooveDist) + " " + lenUnit() + " من الحرف · تخانة "
         + fmt(plan.grooveThick * 10) + " مم</span></div>" : "")
       + "</div>"
       + '<div class="summary-meta">'
-      + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(fmt(plan.sheetL) + "×" + fmt(plan.sheetW) + " سم") + "</span>"
-      + '<span class="meta-item"><b>الصافي بعد التطهير:</b> ' + iso(fmt(plan.usableL) + "×" + fmt(plan.usableW) + " سم") + "</span>"
+      + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(len(plan.sheetL) + "×" + len(plan.sheetW) + " " + lenUnit() + "") + "</span>"
+      + '<span class="meta-item"><b>الصافي بعد التطهير:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
       + '<span class="meta-item"><b>سمك الشفرة:</b> ' + fmt(plan.kerf * 10) + " مم</span>"
-      + '<span class="meta-item"><b>التطهير:</b> ' + fmt(plan.trim) + " سم من كل حرف</span>"
+      + '<span class="meta-item"><b>التطهير:</b> ' + len(plan.trim) + " " + lenUnit() + " من كل حرف</span>"
       + '<span class="meta-item"><b>اتجاه التقطيع العام:</b> ' + dirNames[plan.direction] + "</span>"
       + "</div>"
       + (jumps.length ? '<div class="sheet-jumps"><span class="jump-label">روح للوح:</span>' + jumps.join("") + "</div>" : "")
@@ -533,7 +535,7 @@
     const multi = plan.groups.length > 1;
     return '<div class="unplaced-box"><h4>' + icon("alert") + "قطع مش هتتوزع على الألواح (" + items.length + ")</h4>"
       + '<div class="unplaced-list">' + items.map(({ g, p }) =>
-        '<span class="unplaced-item"><b>' + U.esc(p.name) + '</b><span dir="ltr">' + fmt(p.l) + "×" + fmt(p.w) + " سم</span>"
+        '<span class="unplaced-item"><b>' + U.esc(p.name) + '</b><span dir="ltr">' + len(p.l) + "×" + len(p.w) + " " + lenUnit() + "</span>"
         + (multi ? "<span>خامة: " + U.esc(g) + "</span>" : "")
         + (p.reason ? "<span>— " + U.esc(p.reason) + "</span>" : "") + "</span>").join("")
       + "</div></div>";
@@ -579,7 +581,7 @@
         html += '<div class="group-head"><div class="group-title"><h3>خامة: ' + U.esc(g.name) + "</h3>"
           + '<div class="group-meta">'
           + '<span class="pill pill-wood">' + g.sheets.length + " لوح</span>"
-          + '<span class="pill">' + dims(g.sheetL, g.sheetW) + " سم</span>"
+          + '<span class="pill">' + dims(g.sheetL, g.sheetW) + " " + lenUnit() + "</span>"
           + '<span class="pill">' + placed + " قطعة</span>"
           + '<span class="pill">' + m2(area) + " م²</span>"
           + (g.price !== null ? '<span class="pill pill-amber">' + (g.priceIsOverride ? "سعر خاص: " : "سعر عام: ") + g.price.toLocaleString("ar-EG") + " جنيه/لوح</span>" : "")
@@ -655,7 +657,7 @@
       player.dataset.step = String(noClamped);
       const wt = cutStepText(step);
       const rulerNum = player.querySelector(".cut-ruler-num");
-      if (rulerNum) rulerNum.textContent = fmt(wt.ruler);
+      if (rulerNum) rulerNum.textContent = len(wt.ruler);
       const title = player.querySelector(".cut-player-title");
       if (title) title.textContent = wt.kind;
       const desc = player.querySelector(".cut-player-desc");

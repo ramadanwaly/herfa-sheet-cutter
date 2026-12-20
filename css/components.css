@@ -189,6 +189,26 @@
   margin-top: 2px;
 }
 .pieces-tip { color: var(--ink-3); font-size: 12.5px; line-height: 1.65; flex: 1 1 260px; }
+.len-unit-toggle { flex: none; }
+.len-unit-toggle .seg-btn { min-height: 34px; padding: 2px 12px; font-size: 13px; }
+
+/* تنبيه إن الرقم يبان بالمليمتر في خانة سم */
+.mm-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  color: #6F4404;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.mm-hint .btn-xs { min-height: 26px; }
 
 /* محرر الحواف */
 .piece-edges-panel {
@@ -1734,6 +1754,7 @@
 :root[data-theme="dark"] .tag-groove { color: #DCC5A6; background: #332A20; border-color: #57452F; }
 :root[data-theme="dark"] .chip-note,
 :root[data-theme="dark"] .tag-note { color: var(--ink-2); background: var(--surface-3); border-color: var(--line-strong); }
+:root[data-theme="dark"] .mm-hint { background: #3A2C14; color: #F0C98A; border-color: var(--amber-line); }
 :root[data-theme="dark"] .pill-green { color: #A9E3C2; background: var(--green-soft); border-color: var(--green-line); }
 :root[data-theme="dark"] .pill-red { color: #F0B2A6; background: var(--red-soft); border-color: var(--red-line); }
 :root[data-theme="dark"] .pill-wood { color: #1E1710; background: #E9C79A; border-color: #E9C79A; }

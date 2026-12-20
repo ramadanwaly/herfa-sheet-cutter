@@ -152,6 +152,59 @@
   // أبعاد الفضلات بتنزل لأسفل عشان الرقم المعروض ما يزيدش عن المساحة الحقيقية.
   function fmtDown(n) { return Math.floor(n * 10 + 1e-9) / 10; }
 
+  // ---------------------------------------------------------------------------
+  // وحدة الطول المعروضة: سم أو مم. القيم الداخلية دايمًا بالسنتيمتر،
+  // والتحويل بيحصل عند الإدخال والعرض بس.
+  // ---------------------------------------------------------------------------
+  const LENGTH_UNIT_KEY = "herfa-length-unit";
+  let lengthUnit = "cm";
+  try {
+    const saved = typeof localStorage !== "undefined" ? localStorage.getItem(LENGTH_UNIT_KEY) : null;
+    if (saved === "mm" || saved === "cm") lengthUnit = saved;
+  } catch (e) { /* التخزين مش متاح — نكمل بالافتراضي */ }
+
+  function getLengthUnit() { return lengthUnit; }
+
+  function setLengthUnit(unit, opts) {
+    lengthUnit = unit === "mm" ? "mm" : "cm";
+    if (!opts || opts.persist !== false) {
+      try { localStorage.setItem(LENGTH_UNIT_KEY, lengthUnit); } catch (e) { /* تجاهل */ }
+    }
+    return lengthUnit;
+  }
+
+  function lengthUnitLabel() { return lengthUnit === "mm" ? "مم" : "سم"; }
+
+  // سم (داخلي) → القيمة المعروضة بالوحدة المختارة
+  function toDisplayLength(cm) {
+    const n = num(cm);
+    if (!isFinite(n)) return cm;
+    return lengthUnit === "mm" ? Math.round(n * 100) / 10 : Math.round(n * 10) / 10;
+  }
+
+  // القيمة المكتوبة في الواجهة → سم (داخلي)
+  function fromDisplayLength(v) {
+    const n = num(v);
+    if (!isFinite(n)) return NaN;
+    return lengthUnit === "mm" ? n / 10 : n;
+  }
+
+  // تنسيق طول للعرض بالوحدة المختارة (بدون وحدة القياس نفسها)
+  function fmtLength(cm) {
+    const n = num(cm);
+    if (!isFinite(n)) return String(cm === undefined || cm === null ? "" : cm);
+    const v = lengthUnit === "mm" ? n * 10 : n;
+    return String(Math.round(v * 10) / 10);
+  }
+
+  // نفس فكرة fmtDown لكن بالوحدة المعروضة
+  function fmtDownLength(cm) {
+    const n = num(cm);
+    if (!isFinite(n)) return "0";
+    const v = lengthUnit === "mm" ? n * 10 : n;
+    return String(Math.floor(v * 10 + 1e-9) / 10);
+  }
+
   function m2(cm2) { return (cm2 / 10000).toFixed(2); }
 
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
@@ -192,6 +245,8 @@
   return {
     EPS, num, isPosInt, esc, isSides, normSides, parseSides,
     orderedSides, sideNames, rotateSides, fmt, fmtDown, m2, clamp,
+    getLengthUnit, setLengthUnit, lengthUnitLabel, toDisplayLength, fromDisplayLength, fmtLength, fmtDownLength,
+    LENGTH_UNIT_KEY,
     edgeMeters, edgeMetersByType, formatEGP,
     normalizeMaterialName, materialNumbers, materialBaseName, editDistance, materialsSimilar
   };
