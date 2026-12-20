@@ -248,3 +248,20 @@ test("تحليل اللوح: مساحة الهدر وعدد الفضلات وا�
   assert.ok(Math.abs(an.wasteArea - sumWaste) < 1e-6);
   assert.ok(an.largestWaste && an.largestWaste.area === an.wasteRects[0].area);
 });
+
+test("تصنيف الفضلات: الفضلة المفيدة حسب أصغر ضلع والباقي هالك", () => {
+  const rects = [
+    { l: 80, w: 40, area: 3200 }, // تنفع
+    { l: 60, w: 15, area: 900 },  // تنفع عند حد 15 بالظبط
+    { l: 100, w: 8, area: 800 },  // شريط رفيع → هالك
+    { l: 10, w: 10, area: 100 }   // صغيرة → هالك
+  ];
+  const r = P.classifyWaste(rects, 15);
+  assert.equal(r.useful.length, 2);
+  assert.equal(r.waste.length, 2);
+  assert.equal(r.usefulArea, 4100);
+  assert.equal(r.wasteArea, 900);
+  const none = P.classifyWaste(rects, 0);
+  assert.equal(none.useful.length, 0);
+  assert.equal(none.wasteArea, 5000);
+});

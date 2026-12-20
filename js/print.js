@@ -57,11 +57,22 @@
   // ---------------------------------------------------------------------------
   function planTotals(plan) {
     let totalSheets = 0, placed = 0, totalArea = 0, totalFullArea = 0;
+    let usefulOffcut = 0, actualWaste = 0;
+    const minOffcutCm = plan.workshop && plan.workshop.minOffcutCm ? plan.workshop.minOffcutCm : 15;
     const groupStats = plan.groups.map(g => {
       const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
       const full = g.sheets.length * g.sheetL * g.sheetW;
       const usable = g.sheets.length * g.usableL * g.usableW;
       const placedG = g.sheets.reduce((s, sh) => s + sh.items.length, 0);
+      g.sheets.forEach(sh => {
+        const an = P.analyzeSheet(sh, g);
+        const rects = an.wasteRects || P.computeOffcuts(sh.items, g);
+        const cls = P.classifyWaste(rects, minOffcutCm);
+        const totalLeft = Math.max(0, g.sheetL * g.sheetW - an.pieceArea);
+        const useful = Math.min(totalLeft, cls.usefulArea);
+        usefulOffcut += useful;
+        actualWaste += Math.max(0, totalLeft - useful);
+      });
       totalSheets += g.sheets.length; placed += placedG;
       totalArea += area; totalFullArea += full;
       return {
@@ -86,7 +97,7 @@
     return {
       totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct,
       priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, emByType, grooveCount,
-      cutCount, cutLength, hasAllTrees
+      cutCount, cutLength, hasAllTrees, usefulOffcut, actualWaste, minOffcutCm
     };
   }
 
@@ -296,7 +307,8 @@
       + kpiBox("القطع الموزعة", iso(t.placed + " / " + t.required), t.unplaced ? t.unplaced + " قطعة لم تتوزع" : "كل القطع اتوزعت")
       + kpiBox("المساحة الموزعة", m2(t.totalArea) + " <small>م²</small>", "من " + m2(t.totalFullArea) + " م² ألواح")
       + kpiBox("استغلال مساحة الألواح", (100 - t.wastePct).toFixed(1) + "%", "نسبة مساحة القطع للمساحة الصافية")
-      + kpiBox("الهالك المساحي التقديري", t.wastePct.toFixed(1) + "%", "شامل التطهير والشفرة والفضلات")
+      + kpiBox("فضلة تنفع / هالك", m2(t.usefulOffcut) + " <small>م²</small>", "هالك فعلي " + m2(t.actualWaste)
+        + " م² · الفضلة تنفع لو أصغر ضلع فيها " + fmt(t.minOffcutCm) + " سم أو أكتر")
       + kpiBox("تكلفة الألواح", costText(t), t.priced.length ? "مجموع تكلفة الألواح المستخدمة" : "حدد سعر اللوح في الإعدادات")
       + "</div>";
 
@@ -546,17 +558,17 @@
       + "</div></header>";
   }
 
-  function sheetStatsHtml(sheet, group, seq, an) {
+  function sheetStatsHtml(sheet, group, seq, an, minOffcutCm) {
     const wastes = an.wasteRects || P.computeOffcuts(sheet.items, group);
-    const wasteCount = an.wasteRects ? an.wasteCount : wastes.length;
-    const wasteArea = an.wasteRects
-      ? Math.max(0, group.usableL * group.usableW - an.pieceArea)
-      : wastes.reduce((s, r) => s + r.l * r.w, 0);
+    const cls = P.classifyWaste(wastes, minOffcutCm);
+    const totalLeft = Math.max(0, group.sheetL * group.sheetW - an.pieceArea);
+    const useful = Math.min(totalLeft, cls.usefulArea);
+    const actual = Math.max(0, totalLeft - useful);
     const box = (label, value) => '<div class="pp-stat"><span>' + label + "</span><b>" + value + "</b></div>";
     return '<div class="pp-stats">'
       + box("قطع اللوح", sheet.items.length)
       + box("مساحة القطع", m2(an.pieceArea) + " م²")
-      + box("الفضلات", wasteCount + " · " + m2(wasteArea) + " م²")
+      + box("فضلة تنفع / هالك", m2(useful) + " / " + m2(actual) + " م²")
       + box("عدد القصات", seq ? seq.cutCount + " (طولي " + seq.lengthCuts + " · عرضي " + seq.widthCuts + ")" : "غير متاح")
       + box("إجمالي طول القص", seq ? fmt(seq.totalCutLength) + " سم" : "غير متاح")
       + "</div>";
@@ -632,7 +644,7 @@
       + '<span><i class="pp-lg pp-lg-groove"></i>مفحار ظهر</span>'
       + '<span><i class="pp-lg pp-lg-waste"></i>فضلة</span>'
       + '<span>الأرقام على اللوح = ترتيب القطع في قائمة القص</span></div>';
-    const stats = sheetStatsHtml(sheet, group, seq, an);
+    const stats = sheetStatsHtml(sheet, group, seq, an, plan.workshop && plan.workshop.minOffcutCm ? plan.workshop.minOffcutCm : 15);
     const firstUsed = 14 + 2 + (board.heightMm + 5) + 8 + 13; // هيدر + مخطط + ليجند + إحصائيات (تقديري)
     if (sheetsOnly) {
       return {
@@ -662,10 +674,24 @@
   // ---------------------------------------------------------------------------
   // الملصقات
   // ---------------------------------------------------------------------------
-  function buildLabelsHtml(rows, grooveDist, grooveThickMm) {
+  // ترقيم موحّد: كل قطعة على كل لوح ليها مرجع «لوح S – قطعة N» بنفس المعرّف
+  // المستخدم في الخطة (p{صف}-{نسخة}).
+  function buildPlacements(plan) {
+    const map = Object.create(null);
+    let sheetNo = 0;
+    ((plan && plan.groups) || []).forEach(g => (g.sheets || []).forEach(sh => {
+      sheetNo++;
+      (sh.items || []).forEach((it, ii) => {
+        if (it && it.id) map[it.id] = { sheet: sheetNo, piece: ii + 1 };
+      });
+    }));
+    return map;
+  }
+
+  function buildLabelsHtml(rows, grooveDist, grooveThickMm, placements) {
     const labels = [];
     rows.forEach((r, ri) => {
-      for (let k = 0; k < r.n; k++) labels.push({ ...r, copy: k + 1, total: r.n });
+      for (let k = 0; k < r.n; k++) labels.push({ ...r, copy: k + 1, total: r.n, rowIndex: ri });
     });
     if (!labels.length) return '<section class="print-page"><p class="pp-note">مفيش قطع لطباعة ملصقاتها.</p></section>';
     const perPage = 12;
@@ -675,6 +701,8 @@
       html += '<section class="print-page pp-labels-page"><div class="pp-labels-grid">';
       chunk.forEach((r, i) => {
         const idx = p + i + 1;
+        const ref = placements ? placements["p" + (r.rowIndex + 1) + "-" + r.copy] : null;
+        const refText = ref ? "لوح " + ref.sheet + " – قطعة " + ref.piece : "مش موزعة";
         let meta = "";
         if (r.mat) meta += '<div class="pp-label-row"><span>الخامة</span><b>' + esc(r.mat) + "</b></div>";
         if (r.edge) meta += '<div class="pp-label-row pp-label-edge"><span>' + (r.edgeType === "door" ? "شريط ضلف" : r.edgeType === "body" ? "شريط بدن" : "شريط حرف") + "</span><b>" + esc(sideNames(r.edge)) + "</b></div>";
@@ -687,7 +715,8 @@
         if (r.note) meta += '<div class="pp-label-row"><span>ملاحظة</span><b>' + esc(r.note) + "</b></div>";
         html += '<div class="pp-label">'
           + '<div class="pp-label-top"><b class="pp-label-name">' + esc(r.name) + "</b>"
-          + '<span class="pp-label-seq">' + (r.total > 1 ? iso(r.copy + " / " + r.total) : "قطعة") + " · " + iso("#" + idx) + "</span></div>"
+          + '<span class="pp-label-seq">' + refText
+          + (r.total > 1 ? " · " + iso(r.copy + " / " + r.total) : "") + " · " + iso("#" + idx) + "</span></div>"
           + '<div class="pp-label-size" dir="ltr">' + fmt(r.l) + " × " + fmt(r.w) + ' <small>سم</small></div>'
           + (meta ? '<div class="pp-label-meta">' + meta + "</div>" : "")
           + "</div>";
@@ -951,8 +980,12 @@
     if (res.errors.length) { alert(res.errors.join("\n")); return; }
     if (!res.rows.length) { alert("اكتب قطعة واحدة على الأقل."); return; }
     const groove = ctx.getGroove ? ctx.getGroove() : { dist: NaN, thickMm: NaN };
+    // الترقيم «لوح – قطعة» بيتاخد من الخطة بس لو مطابقة للمدخلات الحالية
+    const plan = ctx.getPlan && ctx.getPlan();
+    const current = !ctx.isCurrent || ctx.isCurrent();
+    const placements = plan && current ? buildPlacements(plan) : null;
     const rootEl = document.getElementById("printRoot");
-    rootEl.innerHTML = buildLabelsHtml(res.rows, groove.dist, groove.thickMm);
+    rootEl.innerHTML = buildLabelsHtml(res.rows, groove.dist, groove.thickMm, placements);
     window.print();
   }
 
@@ -990,7 +1023,7 @@
 
   return {
     init, printPlan, printLabels, printUnit, printUnits,
-    buildPlanHtml, buildLabelsHtml, buildBoardSvg, buildSummaryPages,
+    buildPlanHtml, buildLabelsHtml, buildBoardSvg, buildSummaryPages, buildPlacements,
     buildUnitPageHtml, buildUnitsPrintHtml, groupUnitPieces,
     planTotals, stepPlainLines, Pager
   };

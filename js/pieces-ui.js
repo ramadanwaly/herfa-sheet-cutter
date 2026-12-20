@@ -27,7 +27,7 @@
       + '<div class="sp-diagram" role="group" aria-label="' + aria + '">'
       + '<button type="button" class="sp-side sp-t" data-side="t" aria-pressed="false">فوق</button>'
       + '<button type="button" class="sp-side sp-r" data-side="r" aria-pressed="false">يمين</button>'
-      + '<div class="sp-center"><span>الطول <b class="sp-dim-l">—</b> سم</span><span>العرض <b class="sp-dim-w">—</b> سم</span></div>'
+      + '<div class="sp-center"><span>الطول <b class="sp-dim-l">—</b> <span class="sp-unit">سم</span></span><span>العرض <b class="sp-dim-w">—</b> <span class="sp-unit">سم</span></span></div>'
       + '<button type="button" class="sp-side sp-l" data-side="l" aria-pressed="false">شمال</button>'
       + '<button type="button" class="sp-side sp-b" data-side="b" aria-pressed="false">تحت</button>'
       + '</div></div>';
@@ -80,6 +80,62 @@
     if (dw) dw.textContent = (w && w.value.trim()) || "—";
   }
 
+  // ---------------------------------------------------------------------------
+  // مفتاح سم/مم: الداخلي دايمًا سم، والتحويل عند الإدخال والعرض بس
+  // ---------------------------------------------------------------------------
+  function updateLengthUnitUi() {
+    const unit = U.getLengthUnit();
+    const label = U.lengthUnitLabel();
+    document.querySelectorAll("[data-length-unit]").forEach(btn => {
+      const active = btn.dataset.lengthUnit === unit;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    ["lenHeadUnit", "widHeadUnit"].forEach(id => { const el = $(id); if (el) el.textContent = label; });
+    document.querySelectorAll("#piecesBody .pcell-len").forEach(el => { el.dataset.label = "الطول (" + label + ")"; });
+    document.querySelectorAll("#piecesBody .pcell-wid").forEach(el => { el.dataset.label = "العرض (" + label + ")"; });
+    document.querySelectorAll("#piecesBody .sp-unit").forEach(el => { el.textContent = label; });
+    document.querySelectorAll("#piecesBody .len").forEach(el => el.setAttribute("aria-label", "الطول بوحدة " + label));
+    document.querySelectorAll("#piecesBody .wid").forEach(el => el.setAttribute("aria-label", "العرض بوحدة " + label));
+  }
+
+  function setLengthUnit(mode) {
+    const prev = U.getLengthUnit();
+    if (prev === mode) return;
+    U.setLengthUnit(mode);
+    // القيم الظاهرة بتتحول، والداخلي بيفضل سم
+    document.querySelectorAll("#piecesBody .len, #piecesBody .wid").forEach(input => {
+      const raw = input.value;
+      if (!raw.trim()) return;
+      const n = U.num(raw);
+      if (!isFinite(n)) return;
+      const cm = prev === "mm" ? n / 10 : n;
+      input.value = String(U.toDisplayLength(cm));
+      const hint = input.parentElement.querySelector(".mm-hint");
+      if (hint) { hint.hidden = true; hint.textContent = ""; }
+    });
+    document.querySelectorAll("#piecesBody .piece-row").forEach(row => updateRowDims(row));
+    updateLengthUnitUi();
+  }
+
+  // تنبيه إن الرقم المكتوب في وضع السم يبان إنه بالمليمتر (مثال: 2000 → 200 سم)
+  const MM_SUSPECT_CM = 1000;
+  function checkMmHint(input) {
+    const cell = input.closest(".pcell");
+    const hint = cell && cell.querySelector(".mm-hint");
+    if (!hint) return;
+    if (U.getLengthUnit() !== "cm") { hint.hidden = true; hint.textContent = ""; return; }
+    const n = U.num(input.value);
+    if (isFinite(n) && n >= MM_SUSPECT_CM) {
+      hint.innerHTML = "<span>تقصد <b>" + U.fmt(n / 10) + '</b> سم؟</span>'
+        + '<button type="button" class="btn btn-soft btn-xs" data-mm-fix>حوّلها</button>';
+      hint.hidden = false;
+    } else {
+      hint.hidden = true;
+      hint.textContent = "";
+    }
+  }
+
   function createRow(data, opts) {
     data = data || {};
     const row = document.createElement("div");
@@ -94,8 +150,8 @@
     row.dataset.note = note;
     row.innerHTML =
       '<div class="pcell pcell-name" data-label="اسم القطعة" role="cell"><div class="name-wrap"><input class="name" type="text" placeholder="اسم القطعة" aria-label="اسم القطعة" autocomplete="off"><span class="unit-tag" hidden>تلقائي</span></div></div>'
-      + '<div class="pcell pcell-len" data-label="الطول (سم)" role="cell"><input class="len" type="text" inputmode="decimal" placeholder="الطول" aria-label="الطول بالسنتيمتر" autocomplete="off"></div>'
-      + '<div class="pcell pcell-wid" data-label="العرض (سم)" role="cell"><input class="wid" type="text" inputmode="decimal" placeholder="العرض" aria-label="العرض بالسنتيمتر" autocomplete="off"></div>'
+      + '<div class="pcell pcell-len" data-label="الطول (سم)" role="cell"><input class="len" type="text" inputmode="decimal" placeholder="الطول" aria-label="الطول بالسنتيمتر" autocomplete="off"><div class="mm-hint" hidden></div></div>'
+      + '<div class="pcell pcell-wid" data-label="العرض (سم)" role="cell"><input class="wid" type="text" inputmode="decimal" placeholder="العرض" aria-label="العرض بالسنتيمتر" autocomplete="off"><div class="mm-hint" hidden></div></div>'
       + '<div class="pcell pcell-qty" data-label="العدد" role="cell"><input class="qty" type="text" inputmode="numeric" value="1" aria-label="العدد" autocomplete="off"></div>'
       + '<div class="pcell pcell-mat" data-label="الخامة" role="cell"><input class="mat" type="text" placeholder="خامة (اختياري)" aria-label="الخامة" autocomplete="off" list="materialNames"><div class="mat-assist" hidden></div></div>'
       + '<div class="pcell pcell-grain" data-label="العرق" role="cell"><select class="grain" aria-label="اتجاه العرق"><option value="auto">تلقائي</option><option value="length">بالطول</option><option value="width">بالعرض</option></select></div>'
@@ -115,8 +171,8 @@
 
     if (data.name !== undefined || data.l !== undefined || data.w !== undefined) {
       row.querySelector(".name").value = data.name === undefined ? "" : data.name;
-      row.querySelector(".len").value = data.l === undefined ? "" : data.l;
-      row.querySelector(".wid").value = data.w === undefined ? "" : data.w;
+      row.querySelector(".len").value = data.l === undefined ? "" : U.toDisplayLength(data.l);
+      row.querySelector(".wid").value = data.w === undefined ? "" : U.toDisplayLength(data.w);
       row.querySelector(".qty").value = data.n === undefined || data.n === null ? "1" : data.n;
       row.querySelector(".mat").value = data.mat || "";
       row.querySelector(".grain").value = V.GRAINS.includes(data.grain) ? data.grain : "auto";
@@ -176,11 +232,45 @@
 
   function deleteRow(row) {
     if (!row) return;
+    finalizeRowUndo();
     const body = $("piecesBody");
     const next = row.nextElementSibling || row.previousElementSibling;
+    const anchor = row.nextSibling;
+    const label = row.querySelector(".name").value.trim() || "صف بدون اسم";
     row.remove();
     afterRowsChanged();
+
+    // شريط تراجع مؤقت (10 ثواني) بيرجّع الصف في مكانه بالظبط
+    const bar = document.createElement("div");
+    bar.className = "undo-bar";
+    bar.innerHTML = '<span class="undo-text">اتحذف «' + U.esc(label) + '»</span>'
+      + '<button type="button" class="btn btn-soft btn-sm">تراجع</button>'
+      + '<span class="undo-count">10 ث</span>';
+    if (anchor && anchor.parentNode === body) body.insertBefore(bar, anchor);
+    else body.appendChild(bar);
+    let remaining = 10;
+    const countEl = bar.querySelector(".undo-count");
+    const timer = setInterval(() => {
+      remaining--;
+      if (countEl) countEl.textContent = remaining + " ث";
+      if (remaining <= 0) finalizeRowUndo();
+    }, 1000);
+    bar.querySelector("button").addEventListener("click", () => {
+      if (bar.parentNode) body.insertBefore(row, bar);
+      finalizeRowUndo();
+      afterRowsChanged();
+      row.querySelector(".name").focus();
+    });
+    rowUndo = { bar, timer };
     if (next) next.querySelector(".name").focus();
+  }
+
+  let rowUndo = null;
+  function finalizeRowUndo() {
+    if (!rowUndo) return;
+    clearInterval(rowUndo.timer);
+    if (rowUndo.bar.parentNode) rowUndo.bar.remove();
+    rowUndo = null;
   }
 
   function toggleEdgePanel(row, forceOpen) {
@@ -225,7 +315,7 @@
         && (!nRaw.trim() || nVal === 1);
       if (empty) return;
       const name = nameRaw || "قطعة";
-      const l = U.num(lRaw), w = U.num(wRaw);
+      const l = U.fromDisplayLength(lRaw), w = U.fromDisplayLength(wRaw);
       const errs = [];
       const pushIssue = (field, input, message) => issues.push({
         source: "rows", rowNo, field, row, input, name,
@@ -275,14 +365,21 @@
     return issues;
   }
 
+  function snapshotLength(input) {
+    const raw = input ? input.value : "";
+    if (!String(raw).trim()) return raw;
+    const cm = U.fromDisplayLength(raw);
+    return isFinite(cm) ? String(Math.round(cm * 1000) / 1000) : raw;
+  }
+
   function snapshotRows() {
     return Array.from(document.querySelectorAll("#piecesBody .piece-row")).map(row => {
       const edgeType = row.querySelector(".edge-type") ? row.querySelector(".edge-type").value : "";
       const unitId = row.dataset.unitId || "";
       const note = row.querySelector(".piece-note") ? row.querySelector(".piece-note").value.trim() : (row.dataset.note || "");
       const base = [
-        row.querySelector(".name").value, row.querySelector(".len").value,
-        row.querySelector(".wid").value, row.querySelector(".qty").value,
+        row.querySelector(".name").value, snapshotLength(row.querySelector(".len")),
+        snapshotLength(row.querySelector(".wid")), row.querySelector(".qty").value,
         row.querySelector(".mat").value, row.querySelector(".grain").value,
         pickerSides(row, "edge"), pickerSides(row, "groove")
       ];
@@ -628,6 +725,16 @@
     });
 
     body.addEventListener("click", e => {
+      const mmFix = e.target.closest("[data-mm-fix]");
+      if (mmFix) {
+        const input = mmFix.closest(".pcell").querySelector("input");
+        const n = U.num(input.value);
+        if (isFinite(n)) {
+          input.value = String(U.fmt(n / 10));
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        return;
+      }
       const actionBtn = e.target.closest("[data-row-action]");
       if (actionBtn) {
         const row = actionBtn.closest(".piece-row");
@@ -662,7 +769,7 @@
         row.dataset.unitId = "";
         updateUnitBadge(row);
       }
-      if (e.target.matches(".len, .wid")) updateRowDims(row);
+      if (e.target.matches(".len, .wid")) { updateRowDims(row); checkMmHint(e.target); }
       if (e.target.matches(".mat")) { hideMaterialAssist(e.target); syncMaterialSettings(); }
       if (e.target.matches(".piece-note")) updateEdgeSummary(row);
     });
@@ -702,6 +809,10 @@
 
     initMaterialInputs();
     loadDefaults();
+    updateLengthUnitUi();
+    document.querySelectorAll("[data-length-unit]").forEach(btn => {
+      btn.addEventListener("click", () => setLengthUnit(btn.dataset.lengthUnit));
+    });
   }
 
   root.Herfa.piecesUI = {
@@ -711,6 +822,7 @@
     updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
     syncUnitRows, isDefaultSampleTable,
     materialNamesInUse, refreshMaterialSuggestions, checkMaterialSimilarity, mergeMaterialName,
-    materialGroupNames, getMaterialOverride, setMaterialOverride
+    materialGroupNames, getMaterialOverride, setMaterialOverride,
+    setLengthUnit, updateLengthUnitUi, checkMmHint
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

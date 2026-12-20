@@ -90,6 +90,7 @@
         <button type="button" class="btn btn-icon btn-quiet btn-sm theme-toggle" id="themeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
           <svg class="icon"><use href="#i-moon"/></svg>
         </button>
+        <span class="autosave-indicator" id="autosaveIndicator" hidden></span>
       </div>
     </header>
 
@@ -105,11 +106,17 @@
             <p class="section-sub">ابني وحداتك بالمقاسات (مطابخ، دواليب، موبيليا) وتطلع قطعها وشريط الحرف والمفحار والإكسسوارات أوتوماتيك، أو عدّل وأضف في جدول القطع مباشرة.</p>
           </div>
           <div class="heading-tools no-print" aria-label="أدوات الجدول">
-            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>شغلانة جديدة</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>ابدأ من جديد</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-action="load-example"><svg class="icon"><use href="#i-tag"/></svg>جرّب مثالاً</button>
             <button type="button" class="btn btn-quiet btn-sm" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
             <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
             <button type="button" class="btn btn-quiet btn-sm" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
           </div>
+        </div>
+
+        <div id="sampleBanner" class="sample-banner" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+          <span>القطع الظاهرة دي <b>مثال للتجربة</b> بس — عدّلها على راحتك أو اضغط «ابدأ من جديد».</span>
         </div>
 
         <div class="step-tabs-bar no-print">
@@ -338,8 +345,8 @@
           <div class="pieces-table" id="piecesTable" role="table" aria-label="جدول القطع المطلوبة">
             <div class="pieces-head" role="row">
               <span role="columnheader">اسم القطعة</span>
-              <span role="columnheader">الطول <small>سم</small></span>
-              <span role="columnheader">العرض <small>سم</small></span>
+              <span role="columnheader">الطول <small id="lenHeadUnit">سم</small></span>
+              <span role="columnheader">العرض <small id="widHeadUnit">سم</small></span>
               <span role="columnheader">العدد</span>
               <span role="columnheader">الخامة</span>
               <span role="columnheader">العرق</span>
@@ -350,6 +357,10 @@
           </div>
           <div class="pieces-footer">
             <button type="button" class="btn btn-soft" id="addPieceBtn"><svg class="icon"><use href="#i-plus"/></svg>إضافة قطعة</button>
+            <div class="seg-toggle len-unit-toggle" role="group" aria-label="وحدة القياس في جدول القطع">
+              <button type="button" class="seg-btn is-active" data-length-unit="cm" aria-pressed="true" title="السنتيمتر">سم</button>
+              <button type="button" class="seg-btn" data-length-unit="mm" aria-pressed="false" title="المليمتر">مم</button>
+            </div>
             <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق «تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
           </div>
 
@@ -535,6 +546,7 @@
           <div class="field" id="ws_runnerDedWrap" hidden><label for="ws_drawerRunnerDeductionMm">إجمالي خصم المجرى <small>مم</small></label><input id="ws_drawerRunnerDeductionMm" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_drawerBoxBackGap">ارتداد عمق صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxBackGap" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_drawerBoxHeightClearance">خلوص ارتفاع صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxHeightClearance" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_minOffcutCm">أصغر ضلع للفضلة المفيدة <small>سم</small></label><input id="ws_minOffcutCm" type="text" inputmode="decimal" autocomplete="off"></div>
         </div>
         <label class="ws-check"><input type="checkbox" id="ws_includeToeKick"><span>إضافة لوح وزرة أمامي تلقائياً عند اختيار ارتفاع شامل الأرجل</span></label>
       </div>

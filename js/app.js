@@ -76,6 +76,7 @@
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), project: collectProject("مسودة") }));
       draftOk = true;
       draftFailed = false;
+      updateAutosaveIndicator();
     } catch (e) {
       draftOk = false;
       if (!draftFailed) {
@@ -99,6 +100,28 @@
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     const banner = $("draftBanner");
     if (banner) banner.hidden = true;
+    updateAutosaveIndicator();
+  }
+
+  // مؤشر صغير دائم: آخر حفظ تلقائي إمتى (بيتحدث كل نص دقيقة)
+  function relativeSaveTime(ts) {
+    const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (sec < 45) return "دلوقتي";
+    const min = Math.max(1, Math.round(sec / 60));
+    if (min === 1) return "من دقيقة";
+    if (min === 2) return "من دقيقتين";
+    if (min <= 10) return "من " + min + " دقايق";
+    return "من " + min + " دقيقة";
+  }
+
+  function updateAutosaveIndicator() {
+    const el = $("autosaveIndicator");
+    if (!el) return;
+    const draft = readDraft();
+    if (!draft || !draft.savedAt) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false;
+    el.textContent = "آخر حفظ تلقائي: " + relativeSaveTime(draft.savedAt);
+    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG"); } catch (e) { el.title = ""; }
   }
 
   function renderDraftBanner() {
@@ -115,13 +138,14 @@
     const rows = Array.isArray(draft.project.rows) ? draft.project.rows.length : 0;
     const units = Array.isArray(draft.project.units) ? draft.project.units.length : 0;
     banner.innerHTML = '<span class="draft-text"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>'
-      + "<span>فيه شغل مش محفوظ من آخر مرة" + (when ? " (" + U.esc(when) + ")" : "")
+      + "<span>لقينا شغل محفوظ تلقائياً" + (when ? " (" + U.esc(when) + ")" : "")
       + " · " + rows + " قطعة" + (units ? " · " + units + " وحدة" : "") + ".</span></span>"
       + '<span class="draft-actions">'
       + '<button type="button" class="btn btn-primary btn-sm" data-action="restore-draft">استكمال الشغل</button>'
       + '<button type="button" class="btn btn-quiet btn-sm" data-action="discard-draft">ابدأ من جديد</button>'
       + "</span>";
     banner.hidden = false;
+    updateAutosaveIndicator();
   }
 
   // ---------------------------------------------------------------------------
@@ -522,6 +546,7 @@
         PLAN.history = [];
         R.renderPlan(PLAN);
       }
+      updateSampleBanner();
       return true;
     } catch (err) {
       // رجّع كل حاجة زي ما كانت بدل ما نسيب الصفحة نص مقدّمة ونص قديمة
@@ -643,7 +668,29 @@
   }
 
   function newProject() {
-    if (!confirm("هتبدأ شغلانة جديدة وترجع للقطع والإعدادات الافتراضية. تكمل؟")) return;
+    if (!confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟")) return;
+    setSettingsValues(DEFAULTS);
+    UI.clearRows();
+    UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
+    UI.setMaterialSettings({});
+    UI.syncMaterialSettings();
+    UI.updateMaterialSettingPlaceholders();
+    if (UnitsUI) UnitsUI.resetToDefaults();
+    IO.clearUndo();
+    const imp = $("importBox"); if (imp) imp.hidden = true;
+    const exp = $("exportBox"); if (exp) exp.hidden = true;
+    PLAN = null;
+    $("resultContent").innerHTML = "";
+    updateCalcLast();
+    clearStaleUi();
+    updateInputIssueBanner([]);
+    clearDraft();
+    updateSampleBanner();
+    updateAutosaveIndicator();
+    showToast("شغلانة جديدة فاضية — اكتب أول قطعة واضغط «احسب التقطيع».");
+  }
+
+  function loadExample() {
     setSettingsValues(DEFAULTS);
     UI.loadDefaults();
     UI.setMaterialSettings({});
@@ -656,7 +703,15 @@
     clearStaleUi();
     clearDraft();
     calc({ scroll: false });
-    showToast("شغلانة جديدة جاهزة — عدّل القطع واضغط «احسب التقطيع».");
+    updateSampleBanner();
+    showToast("دي قطع المثال للتجربة — عدّلها أو ابدأ من جديد.");
+  }
+
+  // بانر واضح إن الجدول الحالي هو المثال الافتراضي
+  function updateSampleBanner() {
+    const banner = $("sampleBanner");
+    if (!banner) return;
+    banner.hidden = !UI.isDefaultSampleTable();
   }
 
   // ---------------------------------------------------------------------------
@@ -754,6 +809,7 @@
       if (target.closest(".topbar")) return;
       if (scopePending && !GLOBAL_FIELDS.includes(target.id)) hideGlobalScopeNotice();
       scheduleDraftSave();
+      updateSampleBanner();
       UI.captureMaterialSettings();
       if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
       const issues = collectInputIssues();
@@ -860,7 +916,13 @@
           else if (applyProject(project)) { clearDraft(); showToast("اترجعت المسودة ✅"); }
           break;
         }
-        case "discard-draft": clearDraft(); showToast("اتمسحت المسودة — بدأنا من جديد."); break;
+        case "discard-draft":
+          clearDraft();
+          calc({ scroll: false });
+          updateSampleBanner();
+          showToast("اتمسحت المسودة — بدأنا من جديد.");
+          break;
+        case "load-example": loadExample(); break;
         case "load-project": loadProject(); break;
         case "delete-project": deleteProject(); break;
         case "save-file": saveProjectFile(); break;
@@ -934,7 +996,7 @@
       render: () => R.renderPlan(PLAN),
       toast: showToast
     });
-    IO.init({ toast: showToast, rowsReplaced: () => { scheduleDraftSave(); if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
+    IO.init({ toast: showToast, rowsReplaced: () => { scheduleDraftSave(); updateSampleBanner(); if (UnitsUI) UnitsUI.updateTabBadges(); calc(); } });
     Store.init({ toast: showToast });
     if (UnitsUI) {
       UnitsUI.init({
@@ -978,6 +1040,7 @@
     }
     Print.init({
       getPlan: () => PLAN,
+      isCurrent: () => isCurrent(),
       readRows: () => UI.readRows(),
       getGroove: () => {
         const raw = UI.readSettingsRaw();
@@ -990,7 +1053,16 @@
     bindGlobalScopeNotice();
     bindActions();
     renderDraftBanner();
-    calc();
+    updateSampleBanner();
+    updateAutosaveIndicator();
+    setInterval(updateAutosaveIndicator, 30000);
+    // لو فيه شغل محفوظ تلقائياً، ما نعرضش نتيجة المثال قبل ما المستخدم يختار
+    if (readDraft()) {
+      $("resultContent").innerHTML = "";
+      updateCalcLast();
+    } else {
+      calc();
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

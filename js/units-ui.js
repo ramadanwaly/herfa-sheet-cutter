@@ -24,6 +24,7 @@
   let pendingUndo = null;   // حالة ما قبل الدمج
   let mergeUndo = null;     // حالة ما قبل الدمج بعد ما يتم الدمج (للتراجع)
   let pendingMessage = "";
+  let unitUndo = null;
 
   function makeInitialDraft(type) {
     const meta = UE.UNIT_CATALOG[type] || UE.UNIT_CATALOG.base_cabinet;
@@ -552,6 +553,42 @@
     renderPendingBanner();
   }
 
+  // تراجع مؤقت (10 ثواني على الأقل) بعد حذف وحدة — بيرجّعها في مكانها
+  function clearUnitUndo() {
+    if (!unitUndo) return;
+    clearInterval(unitUndo.timer);
+    if (unitUndo.bar.parentNode) unitUndo.bar.remove();
+    unitUndo = null;
+  }
+
+  function showUnitUndo(unit, idx) {
+    clearUnitUndo();
+    const host = $("unitsListContainer");
+    if (!host || !host.parentNode) return;
+    const bar = document.createElement("div");
+    bar.className = "undo-bar";
+    bar.innerHTML = '<span class="undo-text">اتمسحت الوحدة «' + U.esc(unit.name) + '»</span>'
+      + '<button type="button" class="btn btn-soft btn-sm">تراجع</button>'
+      + '<span class="undo-count">10 ث</span>';
+    host.parentNode.insertBefore(bar, host.nextSibling);
+    let remaining = 10;
+    const countEl = bar.querySelector(".undo-count");
+    const timer = setInterval(() => {
+      remaining--;
+      if (countEl) countEl.textContent = remaining + " ث";
+      if (remaining <= 0) clearUnitUndo();
+    }, 1000);
+    bar.querySelector("button").addEventListener("click", () => {
+      const at = Math.max(0, Math.min(idx, UNITS.length));
+      UNITS.splice(at, 0, unit);
+      clearUnitUndo();
+      renderUnitsList();
+      stageUnitsChange("رجعت الوحدة «" + unit.name + "»");
+      if (ctx.toast) ctx.toast("رجعت «" + unit.name + "» ✅");
+    });
+    unitUndo = { bar, timer };
+  }
+
   function renderPendingBanner() {
     const host = $("unitsPendingBanner");
     if (!host) return;
@@ -584,6 +621,7 @@
   }
 
   function restoreUnitsState(snap) {
+    clearUnitUndo();
     UNITS = JSON.parse(JSON.stringify(snap.units || []));
     recomputeNextUnitSeq();
     if (snap.workshop) WORKSHOP = UE.normalizeWorkshop(snap.workshop);
@@ -614,6 +652,7 @@
   function syncUnitsToPiecesAndCalc(opts) {
     opts = opts || {};
     if (pendingMode !== "pending") return;
+    clearUnitUndo();
     let clearSamples = false;
     if (UNITS.length && UI.isDefaultSampleTable()) {
       clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحداتك؟");
@@ -696,6 +735,7 @@
     if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = ws.drawerRunnerPreset !== "custom";
     set("ws_drawerBoxBackGap", ws.drawerBoxBackGap);
     set("ws_drawerBoxHeightClearance", ws.drawerBoxHeightClearance);
+    set("ws_minOffcutCm", ws.minOffcutCm);
     set("ws_matBody", ws.matBody);
     set("ws_matDoor", ws.matDoor);
     set("ws_matBack", ws.matBack);
@@ -726,6 +766,7 @@
       drawerRunnerDeductionMm: val("ws_drawerRunnerDeductionMm"),
       drawerBoxBackGap: val("ws_drawerBoxBackGap"),
       drawerBoxHeightClearance: val("ws_drawerBoxHeightClearance"),
+      minOffcutCm: val("ws_minOffcutCm"),
       matBody: val("ws_matBody"),
       matDoor: val("ws_matDoor"),
       matBack: val("ws_matBack"),
@@ -991,6 +1032,7 @@
           const name = UNITS[idx].name;
           if (!confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟")) return;
           ensurePendingSnapshot();
+          const removed = UNITS[idx];
           UNITS.splice(idx, 1);
           if (editingId === uid) {
             editingId = null;
@@ -998,6 +1040,7 @@
             renderUnitForm();
           }
           stageUnitsChange("اتمسحت الوحدة «" + name + "»");
+          showUnitUndo(removed, idx);
           if (ctx.toast) ctx.toast("اتمسحت «" + name + "» — ادمج القطع لما تكون جاهز.");
         }
       });

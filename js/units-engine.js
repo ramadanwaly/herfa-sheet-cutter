@@ -50,7 +50,9 @@
     bodyEdgeLabel: "شريط بدن 0.4مم",
     doorEdgeLabel: "شريط ضلف 2مم",
     grainMode: "auto",
-    includeToeKick: false
+    includeToeKick: false,
+    // أقل مقاس (أصغر ضلع) للفضلة اللي تنفع تعتبر مخزون مفيد مش هالك
+    minOffcutCm: 15
   };
 
   const UNIT_CATALOG = {
@@ -199,7 +201,8 @@
       bodyEdgeLabel: str("bodyEdgeLabel", d.bodyEdgeLabel),
       doorEdgeLabel: str("doorEdgeLabel", d.doorEdgeLabel),
       grainMode: raw.grainMode === "matched" ? "matched" : "auto",
-      includeToeKick: !!raw.includeToeKick
+      includeToeKick: !!raw.includeToeKick,
+      minOffcutCm: nonNegNum(raw.minOffcutCm, d.minOffcutCm)
     };
   }
 
