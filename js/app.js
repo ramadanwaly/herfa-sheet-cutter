@@ -23,6 +23,8 @@
   let dirty = false;      // فيه تعديلات مش محفوظة في شغلانة
   let draftOk = true;     // آخر حفظ تلقائي للمسودة نجح
   let draftFailed = false;
+  let INPUT_ISSUES = []; // أخطاء الإدخال الحالية (خانة + رسالة)
+  let inputIssueIndex = 0;
 
   // ---------------------------------------------------------------------------
   // إشعارات
@@ -255,16 +257,108 @@
     if (content) content.classList.add("is-stale");
   }
 
+  function setResultDimmed(on) {
+    const content = $("resultContent");
+    if (content) content.classList.toggle("is-stale", !!on);
+  }
+
   // ---------------------------------------------------------------------------
-  // الحساب
+  // أخطاء الإدخال: الخطة القديمة تفضل معروضة، والخانة الغلط بتتعلم بالأحمر
   // ---------------------------------------------------------------------------
-  function showCalcError(html) {
-    PLAN = null;
+  const SETTING_ERROR_FIELDS = [
+    ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
+    ["تطهير الحروف", "trim"], ["سعر اللوح", "price"],
+    ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
+    ["اتجاه التقطيع", "direction"]
+  ];
+
+  function settingTargetForError(message) {
+    if (/التطهير أكبر/.test(message)) return $("trim");
+    const hit = SETTING_ERROR_FIELDS.find(([label]) => String(message).startsWith(label));
+    return hit ? $(hit[1]) : null;
+  }
+
+  // بترجع كل أخطاء الإدخال الحالية بالترتيب: صفوف جدول القطع الأول، بعدها الإعدادات.
+  function collectInputIssues() {
+    document.querySelectorAll(".settings-card .is-invalid").forEach(el => {
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+    });
+    const issues = [];
+    if (UI.liveValidateRows) issues.push(...UI.liveValidateRows());
+    const { errors } = V.parseSettings(UI.readSettingsRaw());
+    errors.forEach(message => {
+      const input = settingTargetForError(message);
+      if (input) {
+        input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
+      }
+      issues.push({ source: "settings", input, message });
+    });
+    return issues;
+  }
+
+  function sameIssue(a, b) {
+    return !!(a && b && a.input === b.input && a.message === b.message);
+  }
+
+  function renderInputIssueBanner() {
+    const banner = $("inputErrorBanner");
+    if (!banner) return;
+    if (!INPUT_ISSUES.length) { banner.hidden = true; banner.textContent = ""; return; }
+    if (inputIssueIndex >= INPUT_ISSUES.length) inputIssueIndex = 0;
+    if (inputIssueIndex < 0) inputIssueIndex = 0;
+    const issue = INPUT_ISSUES[inputIssueIndex];
+    const counter = INPUT_ISSUES.length > 1
+      ? '<span class="input-error-count">(' + (inputIssueIndex + 1) + " من " + INPUT_ISSUES.length + ") · اضغط للتنقل</span>"
+      : "";
+    banner.innerHTML = '<button type="button" class="input-error-link" data-action="focus-input-error">'
+      + '<svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>'
+      + '<span class="input-error-text"><strong>في خطأ في الإدخال، دي آخر نتيجة سليمة</strong>'
+      + "<span>" + U.esc(issue.message) + "</span>" + counter + "</span>"
+      + '<span class="input-error-go">روح للخانة</span></button>';
+    banner.hidden = false;
+    // شريط «النتيجة قديمة» مش محتاج يظهر معاه — رسالة الخطأ أوضح
+    const stale = $("staleBanner");
+    if (stale) stale.hidden = true;
+  }
+
+  function updateInputIssueBanner(issues) {
+    const previous = INPUT_ISSUES[inputIssueIndex];
+    INPUT_ISSUES = issues || [];
+    if (!INPUT_ISSUES.length) {
+      inputIssueIndex = 0;
+      renderInputIssueBanner();
+      if (PLAN && !isCurrent()) markStale();
+      return;
+    }
+    if (previous) {
+      const idx = INPUT_ISSUES.findIndex(it => sameIssue(it, previous));
+      inputIssueIndex = idx >= 0 ? idx : Math.min(inputIssueIndex, INPUT_ISSUES.length - 1);
+    } else {
+      inputIssueIndex = 0;
+    }
+    renderInputIssueBanner();
+  }
+
+  function focusInputIssue(issue) {
+    if (!issue) return;
+    if (issue.source === "rows" && UnitsUI) UnitsUI.switchTab("pieces");
+    if (!issue.input) return;
+    try { issue.input.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    issue.input.focus({ preventScroll: true });
+    if (issue.input.select) issue.input.select();
+  }
+
+  // مشكلة مانعة للحساب من غير خانة محددة (مفيش قطع، إعدادات خامة تالفة...)
+  function reportBlockingProblem(message) {
     ME.hidePieceActions();
+    updateInputIssueBanner([{ source: "general", input: null, message }]);
+    if (PLAN) { setResultDimmed(true); return; }
     clearStaleUi();
     const last = $("calcLast");
     if (last) last.hidden = true;
-    $("resultContent").innerHTML = '<div class="result-error">' + html + "</div>";
+    $("resultContent").innerHTML = '<div class="result-error">' + U.esc(message) + "</div>";
   }
 
   function updateCalcLast() {
@@ -287,28 +381,24 @@
 
   function calc(opts) {
     opts = opts || {};
+    const issues = collectInputIssues();
+    updateInputIssueBanner(issues);
+    if (issues.length) {
+      // آخر خطة سليمة تفضل معروضة زي ما هي
+      setResultDimmed(!!PLAN);
+      if (opts.focusError) focusInputIssue(issues[0]);
+      return;
+    }
     clearStaleUi();
-    const { s, errors: setErrors } = readSettings();
-    if (setErrors.length) {
-      showCalcError("<strong>راجع إعدادات اللوح والتقطيع:</strong>" + setErrors.map(U.esc).join("<br>"));
-      if (opts.scroll) scrollToResult();
-      return;
-    }
-    const { rows, errors } = UI.readRows();
-    if (errors.length) {
-      showCalcError("<strong>راجع جدول القطع:</strong>" + errors.map(U.esc).join("<br>"));
-      if (opts.scroll) scrollToResult();
-      return;
-    }
+    const { s } = readSettings();
+    const { rows } = UI.readRows();
     if (!rows.length) {
-      showCalcError("<strong>اكتب قطعة واحدة على الأقل.</strong>");
-      if (opts.scroll) scrollToResult();
+      reportBlockingProblem("اكتب قطعة واحدة على الأقل.");
       return;
     }
     const { profiles, errors: profileErrors } = readMaterialProfiles(rows, s);
     if (profileErrors.length) {
-      showCalcError("<strong>راجع إعدادات الخامات:</strong>" + profileErrors.map(U.esc).join("<br>"));
-      if (opts.scroll) scrollToResult();
+      reportBlockingProblem("راجع إعدادات الخامات: " + profileErrors.join(" "));
       return;
     }
     const groups = new Map();
@@ -551,6 +641,9 @@
       scheduleDraftSave();
       UI.captureMaterialSettings();
       if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
+      const issues = collectInputIssues();
+      updateInputIssueBanner(issues);
+      if (issues.length) { setResultDimmed(!!PLAN); return; }
       if (!PLAN) return;
       const sameLayout = PLAN.layoutSignature === layoutSignature();
       if (sameLayout && refreshPlanMetadata()) {
@@ -607,7 +700,7 @@
 
   function bindActions() {
     const calcBtn = $("calcBtn");
-    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true }));
+    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true, focusError: true }));
     bindPrintOptionsDialog();
 
     document.addEventListener("click", e => {
@@ -655,6 +748,15 @@
           openPrintOptions();
           break;
         case "print-labels": Print.printLabels(); break;
+        case "focus-input-error": {
+          const issue = INPUT_ISSUES[inputIssueIndex];
+          focusInputIssue(issue);
+          if (INPUT_ISSUES.length > 1) {
+            inputIssueIndex = (inputIssueIndex + 1) % INPUT_ISSUES.length;
+            renderInputIssueBanner();
+          }
+          break;
+        }
         case "recalc": calc({ scroll: true }); break;
         case "back-auto": calc(); break;
         case "undo-manual": ME.undoManual(); break;

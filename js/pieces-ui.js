@@ -200,8 +200,10 @@
   // قراءة الصفوف وحفظها
   // ---------------------------------------------------------------------------
   // صف فاضي تمامًا بيتجاهل؛ ولو المستخدم بدأ يكتب لازم البيانات تكون كاملة وصحيحة.
-  function readRows() {
-    const rows = [], errors = [];
+  // بترجع كمان تفاصيل كل خطأ (الصف والخانة نفسها) عشان الواجهة تعلّمها بالأحمر
+  // وتنقل لها، بدل ما تمسح الخطة المعروضة.
+  function collectRows() {
+    const rows = [], issues = [];
     document.querySelectorAll("#piecesBody .piece-row").forEach((row, i) => {
       const rowNo = i + 1;
       const nameRaw = row.querySelector(".name").value.trim();
@@ -224,13 +226,52 @@
       const name = nameRaw || "قطعة";
       const l = U.num(lRaw), w = U.num(wRaw);
       const errs = [];
-      if (!(l > 0)) errs.push(lRaw.trim() ? "الطول لازم يكون رقم أكبر من صفر" : "الطول فاضي");
-      if (!(w > 0)) errs.push(wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي");
-      if (!U.isPosInt(nVal)) errs.push(nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي");
-      if (errs.length) { errors.push("الصف " + rowNo + " («" + name + "»): " + errs.join("، ") + "."); return; }
+      const pushIssue = (field, input, message) => issues.push({
+        source: "rows", rowNo, field, row, input, name,
+        message: "الصف " + rowNo + " («" + name + "»): " + message + "."
+      });
+      if (!(l > 0)) {
+        const msg = lRaw.trim() ? "الطول لازم يكون رقم أكبر من صفر" : "الطول فاضي";
+        errs.push(msg);
+        pushIssue("len", row.querySelector(".len"), msg);
+      }
+      if (!(w > 0)) {
+        const msg = wRaw.trim() ? "العرض لازم يكون رقم أكبر من صفر" : "العرض فاضي";
+        errs.push(msg);
+        pushIssue("wid", row.querySelector(".wid"), msg);
+      }
+      if (!U.isPosInt(nVal)) {
+        const msg = nRaw.trim() ? "العدد لازم يكون رقم صحيح أكبر من صفر" : "العدد فاضي";
+        errs.push(msg);
+        pushIssue("qty", row.querySelector(".qty"), msg);
+      }
+      if (errs.length) return;
       rows.push({ name, l, w, n: nVal, mat, grain, edge, groove, edgeType, unitId, note, id: "p" + (rows.length + 1) });
     });
-    return { rows, errors };
+    return { rows, issues };
+  }
+
+  function readRows() {
+    const { rows, issues } = collectRows();
+    return { rows, errors: issues.map(it => it.message) };
+  }
+
+  // تحقق فوري أثناء الكتابة: بيعلّم الخانات الغلط بالأحمر ويرجع تفاصيل الأخطاء.
+  function liveValidateRows() {
+    const { issues } = collectRows();
+    document.querySelectorAll("#piecesBody .is-invalid").forEach(el => {
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+    });
+    document.querySelectorAll("#piecesBody .piece-row.has-input-error").forEach(el => el.classList.remove("has-input-error"));
+    issues.forEach(it => {
+      if (it.input) {
+        it.input.classList.add("is-invalid");
+        it.input.setAttribute("aria-invalid", "true");
+      }
+      if (it.row) it.row.classList.add("has-input-error");
+    });
+    return issues;
   }
 
   function snapshotRows() {
@@ -503,7 +544,7 @@
   }
 
   root.Herfa.piecesUI = {
-    init, addRow, duplicateRow, deleteRow, readRows, snapshotRows, restoreRows, clearRows,
+    init, addRow, duplicateRow, deleteRow, readRows, collectRows, liveValidateRows, snapshotRows, restoreRows, clearRows,
     loadDefaults, syncMaterialSettings, captureMaterialSettings,
     materialSettingsSnapshot, materialSettingsSnapshotObject, setMaterialSettings,
     updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
