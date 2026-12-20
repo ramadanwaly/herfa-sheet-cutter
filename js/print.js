@@ -57,11 +57,22 @@
   // ---------------------------------------------------------------------------
   function planTotals(plan) {
     let totalSheets = 0, placed = 0, totalArea = 0, totalFullArea = 0;
+    let usefulOffcut = 0, actualWaste = 0;
+    const minOffcutCm = plan.workshop && plan.workshop.minOffcutCm ? plan.workshop.minOffcutCm : 15;
     const groupStats = plan.groups.map(g => {
       const area = g.sheets.reduce((s, sh) => s + sh.items.reduce((a, p) => a + p.l * p.w, 0), 0);
       const full = g.sheets.length * g.sheetL * g.sheetW;
       const usable = g.sheets.length * g.usableL * g.usableW;
       const placedG = g.sheets.reduce((s, sh) => s + sh.items.length, 0);
+      g.sheets.forEach(sh => {
+        const an = P.analyzeSheet(sh, g);
+        const rects = an.wasteRects || P.computeOffcuts(sh.items, g);
+        const cls = P.classifyWaste(rects, minOffcutCm);
+        const totalLeft = Math.max(0, g.sheetL * g.sheetW - an.pieceArea);
+        const useful = Math.min(totalLeft, cls.usefulArea);
+        usefulOffcut += useful;
+        actualWaste += Math.max(0, totalLeft - useful);
+      });
       totalSheets += g.sheets.length; placed += placedG;
       totalArea += area; totalFullArea += full;
       return {
@@ -86,7 +97,7 @@
     return {
       totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct,
       priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, emByType, grooveCount,
-      cutCount, cutLength, hasAllTrees
+      cutCount, cutLength, hasAllTrees, usefulOffcut, actualWaste, minOffcutCm
     };
   }
 
@@ -296,7 +307,8 @@
       + kpiBox("القطع الموزعة", iso(t.placed + " / " + t.required), t.unplaced ? t.unplaced + " قطعة لم تتوزع" : "كل القطع اتوزعت")
       + kpiBox("المساحة الموزعة", m2(t.totalArea) + " <small>م²</small>", "من " + m2(t.totalFullArea) + " م² ألواح")
       + kpiBox("استغلال مساحة الألواح", (100 - t.wastePct).toFixed(1) + "%", "نسبة مساحة القطع للمساحة الصافية")
-      + kpiBox("الهالك المساحي التقديري", t.wastePct.toFixed(1) + "%", "شامل التطهير والشفرة والفضلات")
+      + kpiBox("فضلة تنفع / هالك", m2(t.usefulOffcut) + " <small>م²</small>", "هالك فعلي " + m2(t.actualWaste)
+        + " م² · الفضلة تنفع لو أصغر ضلع فيها " + fmt(t.minOffcutCm) + " سم أو أكتر")
       + kpiBox("تكلفة الألواح", costText(t), t.priced.length ? "مجموع تكلفة الألواح المستخدمة" : "حدد سعر اللوح في الإعدادات")
       + "</div>";
 
@@ -546,17 +558,17 @@
       + "</div></header>";
   }
 
-  function sheetStatsHtml(sheet, group, seq, an) {
+  function sheetStatsHtml(sheet, group, seq, an, minOffcutCm) {
     const wastes = an.wasteRects || P.computeOffcuts(sheet.items, group);
-    const wasteCount = an.wasteRects ? an.wasteCount : wastes.length;
-    const wasteArea = an.wasteRects
-      ? Math.max(0, group.usableL * group.usableW - an.pieceArea)
-      : wastes.reduce((s, r) => s + r.l * r.w, 0);
+    const cls = P.classifyWaste(wastes, minOffcutCm);
+    const totalLeft = Math.max(0, group.sheetL * group.sheetW - an.pieceArea);
+    const useful = Math.min(totalLeft, cls.usefulArea);
+    const actual = Math.max(0, totalLeft - useful);
     const box = (label, value) => '<div class="pp-stat"><span>' + label + "</span><b>" + value + "</b></div>";
     return '<div class="pp-stats">'
       + box("قطع اللوح", sheet.items.length)
       + box("مساحة القطع", m2(an.pieceArea) + " م²")
-      + box("الفضلات", wasteCount + " · " + m2(wasteArea) + " م²")
+      + box("فضلة تنفع / هالك", m2(useful) + " / " + m2(actual) + " م²")
       + box("عدد القصات", seq ? seq.cutCount + " (طولي " + seq.lengthCuts + " · عرضي " + seq.widthCuts + ")" : "غير متاح")
       + box("إجمالي طول القص", seq ? fmt(seq.totalCutLength) + " سم" : "غير متاح")
       + "</div>";
@@ -632,7 +644,7 @@
       + '<span><i class="pp-lg pp-lg-groove"></i>مفحار ظهر</span>'
       + '<span><i class="pp-lg pp-lg-waste"></i>فضلة</span>'
       + '<span>الأرقام على اللوح = ترتيب القطع في قائمة القص</span></div>';
-    const stats = sheetStatsHtml(sheet, group, seq, an);
+    const stats = sheetStatsHtml(sheet, group, seq, an, plan.workshop && plan.workshop.minOffcutCm ? plan.workshop.minOffcutCm : 15);
     const firstUsed = 14 + 2 + (board.heightMm + 5) + 8 + 13; // هيدر + مخطط + ليجند + إحصائيات (تقديري)
     if (sheetsOnly) {
       return {

@@ -735,6 +735,7 @@
     if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = ws.drawerRunnerPreset !== "custom";
     set("ws_drawerBoxBackGap", ws.drawerBoxBackGap);
     set("ws_drawerBoxHeightClearance", ws.drawerBoxHeightClearance);
+    set("ws_minOffcutCm", ws.minOffcutCm);
     set("ws_matBody", ws.matBody);
     set("ws_matDoor", ws.matDoor);
     set("ws_matBack", ws.matBack);
@@ -765,6 +766,7 @@
       drawerRunnerDeductionMm: val("ws_drawerRunnerDeductionMm"),
       drawerBoxBackGap: val("ws_drawerBoxBackGap"),
       drawerBoxHeightClearance: val("ws_drawerBoxHeightClearance"),
+      minOffcutCm: val("ws_minOffcutCm"),
       matBody: val("ws_matBody"),
       matDoor: val("ws_matDoor"),
       matBack: val("ws_matBack"),

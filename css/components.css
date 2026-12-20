@@ -496,8 +496,10 @@
 .kpi.kpi-good .kpi-value { color: var(--green); }
 .kpi.kpi-alert { background: var(--red-soft); border-color: var(--red-line); }
 .kpi.kpi-alert .kpi-value { color: var(--red); }
-.kpi-meter { height: 5px; border-radius: 999px; background: rgba(110, 67, 35, .12); overflow: hidden; margin-top: 5px; }
-.kpi-meter i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--amber), var(--wood)); }
+.kpi-meter { display: flex; height: 5px; border-radius: 999px; background: rgba(110, 67, 35, .12); overflow: hidden; margin-top: 5px; }
+.kpi-meter i { display: block; height: 100%; border-radius: 0; background: linear-gradient(90deg, var(--amber), var(--wood)); }
+.kpi-meter .meter-useful { background: linear-gradient(90deg, #6FAF8B, var(--green)); }
+.kpi-meter .meter-waste { background: linear-gradient(90deg, var(--amber), var(--wood)); }
 
 .summary-meta {
   display: flex;
@@ -714,6 +716,8 @@
   box-sizing: border-box;
 }
 .offcut.fit-no span { display: none; }
+/* فضلة كبيرة تصلح لشغل تاني */
+.offcut.is-useful { border-color: rgba(47, 107, 79, .6); background: rgba(231, 240, 234, .42); }
 
 .piece {
   position: absolute;
@@ -956,6 +960,9 @@
 }
 .waste-list b { color: var(--ink); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 .waste-list .waste-area { color: var(--ink-3); font-size: 11px; white-space: nowrap; }
+.waste-list li.is-useful { border-color: var(--green-line); background: var(--green-soft); }
+.waste-useful { color: var(--green); }
+.waste-def { margin-top: 6px; }
 
 /* تسلسل القص */
 .seq-stats { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }

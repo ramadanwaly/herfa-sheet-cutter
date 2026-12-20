@@ -105,6 +105,21 @@
     return P.analyzeSheet(sheet, group);
   }
 
+  // أقل مقاس للفضلة المفيدة — من إعدادات الورشة (افتراضي 15 سم)
+  function minOffcut(plan) {
+    const v = plan && plan.workshop ? plan.workshop.minOffcutCm : null;
+    return isFinite(v) && v > 0 ? v : 15;
+  }
+
+  // تقسيم الباقي على اللوح: فضلة تنفع (أصغر ضلع ≥ الحد) وهالك فعلي
+  function wasteSplit(sheet, group, an, min) {
+    const rects = an.wasteRects || P.computeOffcuts(sheet.items, group);
+    const cls = P.classifyWaste(rects, min);
+    const totalLeft = Math.max(0, group.sheetL * group.sheetW - an.pieceArea);
+    const useful = Math.min(totalLeft, cls.usefulArea);
+    return { rects, useful, actual: Math.max(0, totalLeft - useful), min };
+  }
+
   function boardHtml(sheet, gi, si, group, tone) {
     const { sheetL, sheetW, trim, usableL, usableW } = group;
     const an = sheetAnalysis(sheet, group);
@@ -118,10 +133,12 @@
     }
     // الفضلات: من شجرة القص لو موجودة، وإلا أكبر المستطيلات الفاضية (بعد تعديل يدوي)
     const wastes = an.wasteRects || P.computeOffcuts(sheet.items, group);
+    const minOff = minOffcut(PLAN);
     wastes.forEach(o => {
       const wp = o.l / sheetL * 100, hp = o.w / sheetW * 100;
       const small = wp < 7 || hp < 6;
-      html += '<div class="offcut' + (small ? " fit-no" : "") + '" style="right:' + ((trim + o.x) / sheetL * 100)
+      const useful = Math.min(o.l, o.w) >= minOff - 1e-9;
+      html += '<div class="offcut' + (small ? " fit-no" : "") + (useful ? " is-useful" : "") + '" style="right:' + ((trim + o.x) / sheetL * 100)
         + "%;top:" + ((trim + o.y) / sheetW * 100) + "%;width:" + wp + "%;height:" + hp + '%">'
         + '<span>فضل<br><bdi dir="ltr">' + lenDown(o.l) + "×" + lenDown(o.w) + "</bdi></span></div>";
     });
@@ -155,16 +172,20 @@
   function wasteHtml(sheet, group, an) {
     const rects = an.wasteRects || P.computeOffcuts(sheet.items, group);
     if (!rects.length) return "";
+    const split = wasteSplit(sheet, group, an, minOffcut(PLAN));
     const count = an.wasteRects ? an.wasteCount : rects.length;
-    const area = an.wasteRects
-      ? Math.max(0, group.usableL * group.usableW - an.pieceArea)
-      : rects.reduce((s, r) => s + r.l * r.w, 0);
     const shown = rects.slice(0, 12);
-    const items = shown.map(o => '<li><b dir="ltr">' + lenDown(o.l) + "×" + lenDown(o.w) + "</b>"
-      + '<span class="waste-area">' + m2(o.l * o.w) + " م²</span></li>").join("");
+    const items = shown.map(o => {
+      const useful = Math.min(o.l, o.w) >= split.min - 1e-9;
+      return '<li' + (useful ? ' class="is-useful"' : "") + '><b dir="ltr">' + lenDown(o.l) + "×" + lenDown(o.w) + "</b>"
+        + '<span class="waste-area">' + m2(o.l * o.w) + " م² · " + (useful ? "تنفع" : "هالك") + "</span></li>";
+    }).join("");
     return '<details class="waste-details"><summary>الفضلات بعد القص: ' + count + " قطعة · "
-      + m2(area) + " م²" + (an.wasteRects ? "" : " (تقديرية بعد التعديل اليدوي)")
+      + '<b class="waste-useful">فضلة تنفع: ' + m2(split.useful) + ' م²</b> · هالك فعلي: ' + m2(split.actual) + " م²"
+      + (an.wasteRects ? "" : " (تقديرية بعد التعديل اليدوي)")
       + "</summary><ul class=\"waste-list\">" + items + "</ul>"
+      + '<p class="panel-sub waste-def">الفضلة بتنفع لو أصغر ضلع فيها ' + len(split.min) + " " + lenUnit()
+      + " أو أكتر (الحد من إعدادات الورشة).</p>"
       + (rects.length > shown.length ? '<p class="panel-sub">+ ' + (rects.length - shown.length) + " فضلة أصغر.</p>" : "")
       + "</details>";
   }
@@ -302,6 +323,7 @@
   function sheetCardHtml(sheet, gi, si, sheetNo, group, tone, showGroupName) {
     const { sheetL, sheetW, trim, usableL, usableW, price } = group;
     const an = sheetAnalysis(sheet, group);
+    const split = wasteSplit(sheet, group, an, minOffcut(PLAN));
     const seq = P.sequenceForSheet(sheet);
     const use = usableL * usableW > 0 ? Math.min(100, an.pieceArea / (usableL * usableW) * 100) : 0;
     const useClass = use >= 78 ? "pill-green" : use >= 55 ? "pill-amber" : "";
@@ -311,6 +333,7 @@
       + '<div class="sheet-chips">'
       + '<span class="pill">' + sheet.items.length + " " + piecesWord(sheet.items.length) + "</span>"
       + '<span class="pill ' + useClass + '">استغلال ' + use.toFixed(1) + "%</span>"
+      + (split.useful > 0 ? '<span class="pill pill-green">فضلة تنفع: ' + m2(split.useful) + ' م²</span>' : "")
       + (seq ? '<span class="pill">' + seq.cutCount + " قصة</span>"
         : '<span class="pill pill-amber">تسلسل القص غير متاح</span>')
       + '<span class="pill">' + dims(sheetL, sheetW) + " " + lenUnit() + "</span>"
@@ -367,12 +390,19 @@
   // ---------------------------------------------------------------------------
   function totals(plan) {
     let totalSheets = 0, placed = 0, totalArea = 0, totalFullArea = 0;
+    let usefulOffcut = 0, actualWaste = 0;
+    const minOff = minOffcut(plan);
     plan.groups.forEach(g => {
       totalSheets += g.sheets.length;
       placed += g.sheets.reduce((s, sh) => s + sh.items.length, 0);
       const a = g.sheets.reduce((s, sh) => s + sh.items.reduce((x, p) => x + p.l * p.w, 0), 0);
       totalArea += a;
       totalFullArea += g.sheets.length * g.sheetL * g.sheetW;
+      g.sheets.forEach(sh => {
+        const split = wasteSplit(sh, g, sheetAnalysis(sh, g), minOff);
+        usefulOffcut += split.useful;
+        actualWaste += split.actual;
+      });
     });
     const required = plan.rows.reduce((s, r) => s + r.n, 0);
     const unplaced = plan.groups.reduce((s, g) => s + (g.tooBig ? g.tooBig.length : 0), 0);
@@ -383,7 +413,7 @@
     const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
     const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
-    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, ownPriced, cost, em, emByType, grooveCount };
+    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, ownPriced, cost, em, emByType, grooveCount, usefulOffcut, actualWaste, minOffcut: minOff };
   }
 
   function edgeBreakdownText(t, plan) {
@@ -507,9 +537,12 @@
       + unplacedKpi
       + '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
       + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>"
-      + '<div class="kpi"><span class="kpi-label">هالك مساحي تقديري</span><span class="kpi-value">' + t.wastePct.toFixed(1)
-      + '%</span><div class="kpi-meter" aria-hidden="true"><i style="width:' + Math.min(100, t.wastePct).toFixed(1) + '%"></i></div>'
-      + '<span class="kpi-sub">شامل التطهير والشفرة والفضلات</span></div>'
+      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك</span><span class="kpi-value">' + m2(t.usefulOffcut)
+      + ' <small>م² فضلة تنفع</small></span>'
+      + '<div class="kpi-meter" aria-hidden="true"><i class="meter-useful" style="width:' + Math.min(100, t.usefulOffcut / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i>'
+      + '<i class="meter-waste" style="width:' + Math.min(100, t.actualWaste / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i></div>'
+      + '<span class="kpi-sub">هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
+      + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>"
       + costHtml
       + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
         + ' <small>متر</small></span><span class="kpi-sub">' + U.esc(edgeBreakdownText(t, plan)) + "</span></div>" : "")

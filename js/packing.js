@@ -488,6 +488,20 @@
     };
   }
 
+  // تصنيف الفضلات: «تنفع» لو أصغر ضلع فيها أكبر من أو يساوي الحد الأدنى،
+  // والباقي هالك فعلي. الحد بييجي من إعدادات الورشة.
+  function classifyWaste(rects, minSideCm) {
+    const min = isFinite(minSideCm) && minSideCm > 0 ? minSideCm : 0;
+    const useful = [], waste = [];
+    (rects || []).forEach(r => {
+      const small = Math.min(r.l, r.w);
+      if (min > 0 && small + 1e-9 >= min) useful.push(r);
+      else waste.push(r);
+    });
+    const areaOf = list => list.reduce((sum, r) => sum + (r.area !== undefined ? r.area : r.l * r.w), 0);
+    return { useful, waste, usefulArea: areaOf(useful), wasteArea: areaOf(waste), minSideCm: min };
+  }
+
   // احتياطي للترتيب اليدوي (بدون شجرة): أكبر مستطيلات فاضية متصلة بحرف اللوح.
   function computeOffcuts(items, group) {
     const L = group.usableL, W = group.usableW, k = group.kerf || 0, eps = 0.001;
@@ -539,6 +553,6 @@
       return { sheets, tooBig: too, metrics: resultMetrics(sheets) };
     },
     treeStats, resultMetrics, compareMetrics,
-    sequenceForSheet, analyzeSheet, computeOffcuts
+    sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
   };
 });
