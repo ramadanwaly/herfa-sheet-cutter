@@ -52,7 +52,7 @@
       sheetL: parse("sheetL", "طول اللوح", { strict: true }),
       sheetW: parse("sheetW", "عرض اللوح", { strict: true }),
       kerfMm: parse("kerf", "سمك الشفرة (مم)"),
-      trim: parse("trim", "تطهير الحروف"),
+      trim: parse("trim", "تنظيف/قص حروف اللوح"),
       price: parse("price", "سعر اللوح", { optional: true }),
       grooveDist: parse("grooveDist", "بعد مفحار الظهر عن الحرف"),
       grooveThickMm: parse("grooveThick", "تخانة المفحار (مم)"),
@@ -65,7 +65,7 @@
     s.usableL = s.sheetL - 2 * s.trim;
     s.usableW = s.sheetW - 2 * s.trim;
     if (!errors.length && (!(s.usableL > 0) || !(s.usableW > 0)))
-      errors.push("التطهير أكبر من نصف طول أو عرض اللوح، قلله.");
+      errors.push("تنظيف الحروف أكبر من نصف طول أو عرض اللوح، قلله.");
     return { s, errors };
   }
 
@@ -91,7 +91,7 @@
     const price = parse("price", "سعر اللوح", s.price, false);
     const usableL = sheetL - 2 * s.trim, usableW = sheetW - 2 * s.trim;
     if (!errors.length && (!(usableL > 0) || !(usableW > 0)))
-      errors.push("خامة «" + name + "»: التطهير أكبر من نصف طول أو عرض اللوح.");
+      errors.push("خامة «" + name + "»: تنظيف الحروف أكبر من نصف طول أو عرض اللوح.");
     return { profile: { sheetL, sheetW, price, trim: s.trim, kerf: s.kerf, usableL, usableW }, errors };
   }
 

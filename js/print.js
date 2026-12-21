@@ -103,7 +103,7 @@
 
   function costText(t) {
     if (!t.priced.length) return "غير محددة";
-    return t.cost.toLocaleString("ar-EG") + " جنيه" + (t.costAll ? "" : " (أسعار جزئية)");
+    return t.cost.toLocaleString("ar-EG-u-nu-latn") + " جنيه" + (t.costAll ? "" : " (أسعار جزئية)");
   }
 
   // ---------------------------------------------------------------------------
@@ -314,9 +314,9 @@
 
     const settingsRows = [
       ["مقاس اللوح العام", iso(fmt(plan.sheetL) + " × " + fmt(plan.sheetW) + " سم")],
-      ["المساحة الصافية بعد التطهير", iso(fmt(plan.usableL) + " × " + fmt(plan.usableW) + " سم")],
+      ["المساحة الصافية بعد التنظيف", iso(fmt(plan.usableL) + " × " + fmt(plan.usableW) + " سم")],
       ["سمك الشفرة", fmt(plan.kerf * 10) + " مم"],
-      ["تطهير الحواف", fmt(plan.trim) + " سم من كل حرف"],
+      ["تنظيف الحواف", fmt(plan.trim) + " سم من كل حرف"],
       ["اتجاه التقطيع العام", dirNames[plan.direction] || plan.direction],
       ["بُعد مفحار الظهر", fmt(plan.grooveDist) + " سم من الحرف"],
       ["تخانة المفحار", fmt(plan.grooveThick * 10) + " مم"],
@@ -339,7 +339,7 @@
     t.groupStats.forEach(gs => {
       matHtml += "<tr><td><b>" + esc(gs.g.name) + '</b></td><td dir="ltr">' + fmt(gs.g.sheetL) + "×" + fmt(gs.g.sheetW)
         + "</td><td>" + gs.g.sheets.length + "</td><td>" + gs.placed + "</td><td>" + gs.use.toFixed(1) + "%</td><td>"
-        + (gs.cost !== null ? gs.cost.toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
+        + (gs.cost !== null ? gs.cost.toLocaleString("ar-EG-u-nu-latn") + " جنيه" : "—") + "</td></tr>";
     });
     matHtml += "</tbody></table>";
 

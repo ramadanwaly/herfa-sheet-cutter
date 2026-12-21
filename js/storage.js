@@ -69,7 +69,7 @@
   }
 
   function putProject(name, proj) {
-    if (!storageWorks()) return { ok: false, error: "الحفظ في المتصفح مش متاح هنا. استخدم «حفظ ملف» واحفظها كملف JSON." };
+    if (!storageWorks()) return { ok: false, error: "الحفظ في المتصفح مش متاح هنا. استخدم «حفظ ملف» واحفظها كملف شغلانة." };
     const projects = getProjects();
     if (projects[name] && !confirm("فيه شغلانة محفوظة بنفس الاسم «" + name + "». أستبدلها؟")) return { ok: false, cancelled: true };
     projects[name] = proj;

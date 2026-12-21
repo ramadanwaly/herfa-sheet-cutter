@@ -8,7 +8,7 @@
   --surface-3: #F1E9DB;
   --ink: #2A2018;
   --ink-2: #5F4E3E;
-  --ink-3: #75634E; /* تباين 4.9:1 على الخلفية — WCAG AA */
+  --ink-3: #6A5843; /* تباين 5.8:1 على الخلفية — WCAG AA */
   --line: #E4D8C6;
   --line-strong: #CDBBA0;
   --wood: #6E4323;
@@ -147,7 +147,7 @@ select {
   background-size: 16px;
   cursor: pointer;
 }
-input::placeholder, textarea::placeholder { color: #857260; font-weight: 400; }
+input::placeholder, textarea::placeholder { color: #7A6852; font-weight: 400; }
 input:hover, textarea:hover, select:hover { border-color: var(--line-strong); }
 input:focus, textarea:focus, select:focus {
   outline: none;
@@ -342,7 +342,7 @@ label small { font-weight: 500; }
   --surface-3: #32281E;
   --ink: #F1E8DB;
   --ink-2: #CDBDA8;
-  --ink-3: #A8977F;
+  --ink-3: #B7A78F;
   --line: #3B3125;
   --line-strong: #55462F;
   --wood-deep: #EAC89A;

@@ -121,7 +121,7 @@
     if (!draft || !draft.savedAt) { el.hidden = true; el.textContent = ""; return; }
     el.hidden = false;
     el.textContent = "آخر حفظ تلقائي: " + relativeSaveTime(draft.savedAt);
-    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG"); } catch (e) { el.title = ""; }
+    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG-u-nu-latn"); } catch (e) { el.title = ""; }
   }
 
   function renderDraftBanner() {
@@ -131,7 +131,7 @@
     if (!draft) { banner.hidden = true; return; }
     let when = "";
     try {
-      when = new Date(draft.savedAt).toLocaleString("ar-EG", {
+      when = new Date(draft.savedAt).toLocaleString("ar-EG-u-nu-latn", {
         hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"
       });
     } catch (e) {}
@@ -319,13 +319,13 @@
   // ---------------------------------------------------------------------------
   const SETTING_ERROR_FIELDS = [
     ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
-    ["تطهير الحروف", "trim"], ["سعر اللوح", "price"],
+    ["تنظيف/قص حروف اللوح", "trim"], ["سعر اللوح", "price"],
     ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
     ["اتجاه التقطيع", "direction"]
   ];
 
   function settingTargetForError(message) {
-    if (/التطهير أكبر/.test(message)) return $("trim");
+    if (/تنظيف الحروف أكبر/.test(message)) return $("trim");
     const hit = SETTING_ERROR_FIELDS.find(([label]) => String(message).startsWith(label));
     return hit ? $(hit[1]) : null;
   }
@@ -633,7 +633,7 @@
     if (!name) return;
     Store.downloadJSON(collectProject(name), name);
     clearDraft();
-    showToast("اتنزّل ملف «" + name + ".json» ✅");
+    showToast("اتنزّل ملف الشغلانة «" + name + ".json» ✅");
   }
 
   function openProjectFile(input) {
@@ -644,7 +644,7 @@
     reader.onload = function () {
       let parsed;
       try { parsed = JSON.parse(reader.result); }
-      catch (e) { showToast("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
+      catch (e) { showToast("ملف الشغلانة مش صالح. البيانات الحالية زي ما هي."); return; }
       const { project, error } = V.validateProject(parsed);
       if (error) { showToast("مش هفتح الملف: " + error); return; }
       if (applyProject(project)) {

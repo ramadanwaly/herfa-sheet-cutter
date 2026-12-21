@@ -80,7 +80,7 @@
               <svg class="icon"><use href="#i-more"/></svg>
             </summary>
             <div class="proj-menu-list">
-              <button type="button" data-action="save-file"><svg class="icon"><use href="#i-file"/></svg>حفظ كملف JSON</button>
+              <button type="button" data-action="save-file"><svg class="icon"><use href="#i-file"/></svg>حفظ كملف شغلانة</button>
               <button type="button" data-action="open-file"><svg class="icon"><use href="#i-folder"/></svg>فتح من ملف</button>
               <button type="button" data-action="delete-project" class="danger"><svg class="icon"><use href="#i-trash"/></svg>حذف الشغلانة المحفوظة</button>
             </div>
@@ -361,7 +361,7 @@
               <button type="button" class="seg-btn is-active" data-length-unit="cm" aria-pressed="true" title="السنتيمتر">سم</button>
               <button type="button" class="seg-btn" data-length-unit="mm" aria-pressed="false" title="المليمتر">مم</button>
             </div>
-            <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق «تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
+            <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق = اتجاه ألياف الخشب، و«تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
           </div>
 
           <div id="exportBox" class="paste-box" hidden>
@@ -389,9 +389,9 @@
           </div>
           <div class="size-presets" aria-label="مقاسات ألواح جاهزة">
             <span class="presets-label">مقاس جاهز:</span>
-            <button type="button" class="btn btn-soft btn-sm" data-preset="244,122">244 × 122</button>
-            <button type="button" class="btn btn-soft btn-sm" data-preset="280,210">280 × 210</button>
-            <button type="button" class="btn btn-soft btn-sm" data-preset="244,183">244 × 183</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="244,122" dir="ltr">244 × 122</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="280,210" dir="ltr">280 × 210</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="244,183" dir="ltr">244 × 183</button>
           </div>
         </div>
 
@@ -410,7 +410,7 @@
               <input id="kerf" type="text" inputmode="decimal" value="3" autocomplete="off">
             </div>
             <div class="field">
-              <label for="trim">تطهير الحروف <small>سم من كل جهة</small></label>
+              <label for="trim">تنظيف/قص حروف اللوح <small>سم من كل جهة</small></label>
               <input id="trim" type="text" inputmode="decimal" value="1" autocomplete="off">
             </div>
             <div class="field">
@@ -428,6 +428,7 @@
             <div class="field">
               <label for="grooveDist">بُعد مفحار الظهر عن الحرف <small>سم</small></label>
               <input id="grooveDist" type="text" inputmode="decimal" value="1" autocomplete="off">
+              <p class="field-hint">المفحار: مجرى بيتعمل في اللوح عشان يخش فيه ضهر الوحدة.</p>
             </div>
             <div class="field">
               <label for="grooveThick">تخانة المفحار <small>مم</small></label>

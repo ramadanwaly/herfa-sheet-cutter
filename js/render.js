@@ -543,7 +543,7 @@
         + (g.priceIsOverride ? ' <span class="pill pill-amber pill-xs">سعر خاص</span>' : "") + "</td>"
         + "<td dir=\"ltr\">" + len(g.sheetL) + "×" + len(g.sheetW) + " " + lenUnit() + "</td>"
         + "<td><b>" + g.sheets.length + "</b> لوح</td><td>" + m2(area) + " م²</td><td>"
-        + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
+        + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG-u-nu-latn") + " جنيه" : "—") + "</td></tr>";
     }).join("");
 
     const UE = root.Herfa && root.Herfa.unitsEngine;
@@ -588,7 +588,7 @@
     }
     const costHtml = t.priced.length
       ? '<div class="kpi kpi-cost' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
-        + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG") + ' <small>جنيه</small></span>'
+        + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG-u-nu-latn") + ' <small>جنيه</small></span>'
         + '<span class="kpi-sub">' + costSub + "</span></div>"
       : '<div class="kpi"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
         + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
@@ -614,7 +614,6 @@
       + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
       + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
       + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
-      + (!plan.manual && plan.groups.some(g => g.runs) ? '<span class="pill">' + plan.groups.reduce((m, g) => Math.max(m, g.runs || 0), 0) + " محاولة تقطيع</span>" : "")
       + "</div></div></div>"
       + '<div class="kpi-grid">'
       + '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
@@ -622,11 +621,11 @@
       + unplacedKpi
       + '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
       + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>"
-      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك</span><span class="kpi-value">' + m2(t.usefulOffcut)
+      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
       + ' <small>م² فضلة تنفع</small></span>'
       + '<div class="kpi-meter" aria-hidden="true"><i class="meter-useful" style="width:' + Math.min(100, t.usefulOffcut / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i>'
       + '<i class="meter-waste" style="width:' + Math.min(100, t.actualWaste / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i></div>'
-      + '<span class="kpi-sub">هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
+      + '<span class="kpi-sub">الهالك المساحي = الباقي اللي مش ينفع فضلة. هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
       + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>"
       + costHtml
       + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
@@ -637,9 +636,9 @@
       + "</div>"
       + '<div class="summary-meta">'
       + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(len(plan.sheetL) + "×" + len(plan.sheetW) + " " + lenUnit() + "") + "</span>"
-      + '<span class="meta-item"><b>الصافي بعد التطهير:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
+      + '<span class="meta-item"><b>الصافي بعد التنظيف:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
       + '<span class="meta-item"><b>سمك الشفرة:</b> ' + fmt(plan.kerf * 10) + " مم</span>"
-      + '<span class="meta-item"><b>التطهير:</b> ' + len(plan.trim) + " " + lenUnit() + " من كل حرف</span>"
+      + '<span class="meta-item"><b>التنظيف:</b> ' + len(plan.trim) + " " + lenUnit() + " من كل حرف</span>"
       + '<span class="meta-item"><b>اتجاه التقطيع العام:</b> ' + dirNames[plan.direction] + "</span>"
       + "</div>"
       + (jumps.length ? '<div class="sheet-jumps"><span class="jump-label">روح للوح:</span>' + jumps.join("") + "</div>" : "")
@@ -705,7 +704,7 @@
           + '<span class="pill">' + dims(g.sheetL, g.sheetW) + " " + lenUnit() + "</span>"
           + '<span class="pill">' + placed + " قطعة</span>"
           + '<span class="pill">' + m2(area) + " م²</span>"
-          + (g.price !== null ? '<span class="pill pill-amber">' + (g.priceIsOverride ? "سعر خاص: " : "سعر عام: ") + g.price.toLocaleString("ar-EG") + " جنيه/لوح</span>" : "")
+          + (g.price !== null ? '<span class="pill pill-amber">' + (g.priceIsOverride ? "سعر خاص: " : "سعر عام: ") + g.price.toLocaleString("ar-EG-u-nu-latn") + " جنيه/لوح</span>" : "")
           + "</div></div></div>";
       }
       let run = null;
