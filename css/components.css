@@ -624,7 +624,33 @@
 .sheet-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .sheet-title h3 { font-size: 18px; color: var(--wood-deep); }
 .sheet-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.sheet-actions { display: flex; align-items: center; gap: 4px; }
+.sheet-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+/* طي الألواح ودمج المتطابق منها */
+.sheet-caret { transition: transform .15s ease; }
+.sheet-card:not(.is-collapsed) .sheet-caret { transform: rotate(180deg); }
+.sheet-card.is-collapsed { padding-bottom: 12px; }
+.sheet-card.is-collapsed .sheet-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.pill-dup { background: var(--surface-3); color: var(--wood-deep); border-color: var(--line-strong); font-weight: 800; }
+.sheet-clones {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 10px 14px;
+  background: var(--surface-2);
+}
+.sheet-clones > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-2);
+  user-select: none;
+}
+.sheet-clones > summary::marker { color: var(--amber); }
+.sheet-clones > summary .icon { color: var(--amber-strong); }
+.sheet-clones-body { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
 
 /* شرح النتيجة: ليه اللوح استغلاله قليل + اقتراح توفير لوح + ملاحظة الأمثلية */
 .sheet-why {

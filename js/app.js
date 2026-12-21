@@ -431,6 +431,35 @@
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
+  // «إضافة قطعة» من الشريط الثابت: يفتح تبويب القطع ويضيف صف جاهز للكتابة
+  function addPieceFromBar() {
+    if (UnitsUI) UnitsUI.switchTab("pieces");
+    const row = UI.addRow();
+    if (!row) return;
+    const name = row.querySelector(".name");
+    if (name) name.focus({ preventScroll: true });
+    try { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+  }
+
+  // «روح للنتيجة»: ينزل لخطة التقطيع لو موجودة، وإلا يوضح إن لسه مفيش نتيجة
+  function goToResult() {
+    if (!PLAN) { showToast("لسه مفيش نتيجة — اضغط «احسب التقطيع» الأول."); return; }
+    scrollToResult();
+  }
+
+  // ارتفاع الشريط الثابت بيتقاس ويتحط في CSS عشان يبقى للمحتوى padding سفلي بقده
+  function watchCalcBarHeight() {
+    const bar = $("calcBar");
+    if (!bar) return;
+    const apply = () => {
+      const h = Math.ceil(bar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--calc-bar-h", h + "px");
+    };
+    apply();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(apply).observe(bar);
+    else window.addEventListener("resize", apply);
+  }
+
   function calc(opts) {
     opts = opts || {};
     const issues = collectInputIssues();
@@ -928,6 +957,8 @@
         case "save-file": saveProjectFile(); break;
         case "open-file": $("projectFile").click(); break;
         case "new-project": newProject(); break;
+        case "add-piece": addPieceFromBar(); break;
+        case "go-result": goToResult(); break;
         case "export-excel": IO.exportExcel(); break;
         case "toggle-import": IO.toggleImport(); break;
         case "undo-import": IO.undoImport(); break;
@@ -1052,6 +1083,7 @@
     bindInputWatch();
     bindGlobalScopeNotice();
     bindActions();
+    watchCalcBarHeight();
     renderDraftBanner();
     updateSampleBanner();
     updateAutosaveIndicator();
