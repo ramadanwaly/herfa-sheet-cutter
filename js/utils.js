@@ -238,7 +238,7 @@
   }
 
   function formatEGP(value) {
-    return Number(value).toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+    return Number(value).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 });
   }
 
   // أرشفة قيم الحفظ القديمة (long/short/all/yes) لجهات الحواف.

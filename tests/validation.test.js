@@ -46,7 +46,7 @@ test("الإعدادات: القيم الصحيحة والرسائل الواض�
   assert.ok(bad.errors.some(e => e.includes("اتجاه التقطيع")));
 
   const bigTrim = V.parseSettings({ sheetL: "244", sheetW: "122", kerf: "3", trim: "200", price: "", grooveDist: "1", grooveThick: "6", direction: "auto" });
-  assert.ok(bigTrim.errors.some(e => e.includes("التطهير أكبر")));
+  assert.ok(bigTrim.errors.some(e => e.includes("تنظيف الحروف أكبر")));
 
   const emptyPrice = V.parseSettings({ ...raw, price: "" });
   assert.deepEqual(emptyPrice.errors, []);

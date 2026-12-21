@@ -2,7 +2,9 @@
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
-html { scroll-padding-bottom: 110px; }
+:root { --calc-bar-h: 0px; }
+
+html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 
 .topbar {
   width: 100%;
@@ -136,7 +138,7 @@ html { scroll-padding-bottom: 110px; }
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 14px 24px 72px;
+  padding: 14px 24px calc(72px + var(--calc-bar-h));
   flex: 1;
 }
 
@@ -187,6 +189,16 @@ html { scroll-padding-bottom: 110px; }
 .calc-note span { font-size: 13.5px; color: rgba(255, 244, 228, .82); line-height: 1.6; }
 .calc-last { font-weight: 700; color: #FFE9C6 !important; }
 .calc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* أزرار سريعة تفضل ظاهرة على الموبايل كمان (مش زي أزرار الطباعة) */
+.btn-bar-quick {
+  color: #FFF4E2;
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 240, 218, .3);
+  min-height: 40px;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.btn-bar-quick:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 240, 218, .6); }
 
 .result-section {
   margin-top: 40px;
@@ -209,11 +221,12 @@ html { scroll-padding-bottom: 110px; }
   color: var(--ink-3);
   font-size: 12.5px;
 }
+.app-version { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ------------------------------ الاستجابة ------------------------------ */
 @media (max-width: 1020px) {
   .topbar { padding: 16px 18px 8px; }
-  .page { padding: 12px 18px 60px; }
+  .page { padding: 12px 18px calc(60px + var(--calc-bar-h)); }
   .site-foot { padding: 0 18px 22px; }
   .topbar-actions { width: 100%; }
   .project-bar { flex: 1 1 auto; justify-content: flex-start; }
@@ -222,7 +235,7 @@ html { scroll-padding-bottom: 110px; }
 
 @media (max-width: 760px) {
   .topbar { padding: 14px 12px 6px; gap: 10px; }
-  .page { padding: 10px 12px 48px; }
+  .page { padding: 10px 12px calc(48px + var(--calc-bar-h)); }
   .site-foot { padding: 0 12px 18px; }
   .brand-mark { width: 44px; height: 44px; border-radius: 13px; }
   .brand-text h1 { font-size: 20px; }
@@ -238,8 +251,9 @@ html { scroll-padding-bottom: 110px; }
   .heading-tools .btn { flex: 0 1 auto; }
   .calc-bar { padding: 10px; border-radius: var(--radius); bottom: 8px; }
   .calc-note { display: none; }
-  .calc-actions { width: 100%; }
-  .calc-actions .btn-calc { flex: 1 1 100%; }
+  .calc-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .calc-actions .btn-calc { grid-column: 1 / -1; width: 100%; }
+  .calc-actions .btn-bar-quick { width: 100%; justify-content: center; }
   /* أزرار الطباعة متكررة في قسم النتيجة — بنسيب الشريط الثابت للزر الأساسي بس */
   .calc-actions .btn-bar-outline { display: none; }
   .result-section { margin-top: 28px; }

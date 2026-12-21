@@ -265,3 +265,48 @@ test("تصنيف الفضلات: الفضلة المفيدة حسب أصغر ض�
   assert.equal(none.useful.length, 0);
   assert.equal(none.wasteArea, 5000);
 });
+
+test("مقاييس الجودة: الشرائح الرفيعة وتقليب اللوح", () => {
+  const wasteThin = { type: "waste", block: { l: 0.4, w: 10 } };
+  const wasteFat = { type: "waste", block: { l: 5, w: 5 } };
+  const tree = {
+    type: "cut", axis: "h",
+    childA: { type: "cut", axis: "v", childA: wasteThin, childB: wasteFat },
+    childB: { type: "cut", axis: "h", childA: wasteFat, childB: wasteThin }
+  };
+  const st = P.treeStats(tree);
+  assert.equal(st.thinWaste, 2, "شرائح أقل من 2 سم بتتحسب رفيعة");
+  assert.equal(st.wasteCount, 4);
+  assert.equal(P.axisFlipCount(tree), 2, "h→v→h = تقليبين");
+
+  const base = { sheetCount: 1, maxFree: 1000, freeCount: 3, thinWaste: 1, axisFlips: 2, cutCount: 5, cutLength: 50 };
+  assert.ok(P.compareMetrics({ ...base, thinWaste: 0 }, base) < 0, "بدون شرائح رفيعة أفضل");
+  assert.ok(P.compareMetrics({ ...base, axisFlips: 1 }, base) < 0, "تقليب أقل أفضل");
+  assert.ok(P.compareMetrics({ ...base, cutCount: 4 }, base) < 0, "قصات أقل أفضل عند التساوي");
+  assert.ok(P.compareMetrics({ ...base, sheetCount: 2 }, base) > 0, "عدد الألواح أهم من الكل");
+});
+
+test("خيار الأولوية: أقل قصات / أقل هالك من غير زيادة الألواح", () => {
+  const pieces = samplePieces(24, 4242, { minL: 20, maxL: 90, minW: 15, maxW: 60 });
+  const def = P.pack(pieces, 242, 120, 0.3, "auto");
+  const cuts = P.pack(pieces, 242, 120, 0.3, "auto", { objective: "cuts" });
+  const waste = P.pack(pieces, 242, 120, 0.3, "auto", { objective: "waste" });
+  assert.equal(cuts.sheets.length, def.sheets.length);
+  assert.equal(waste.sheets.length, def.sheets.length);
+  assert.ok(cuts.metrics.cutCount <= def.metrics.cutCount, "أقل قصات مش أكتر");
+  assert.ok(waste.metrics.thinWaste <= def.metrics.thinWaste, "شرائح رفيعة مش أكتر");
+});
+
+test("السيناريو المرجعي ثابت تحت كل أولويات التوزيع", () => {
+  const pieces = [];
+  [["جنب", 200, 60, 2], ["رف", 116, 55, 3], ["ضلفة", 198, 59, 2], ["سقف وقاعدة", 120, 60, 2]]
+    .forEach(([name, l, w, n], ri) => {
+      for (let k = 0; k < n; k++) pieces.push({ id: "p" + (ri + 1) + "-" + (k + 1), name, l, w, grain: "auto", edge: "", groove: "" });
+    });
+  for (const objective of ["sheets", "cuts", "waste"]) {
+    const res = P.pack(pieces, 242, 120, 0.3, "auto", { objective });
+    const placed = res.sheets.reduce((n, sh) => n + sh.items.length, 0);
+    assert.equal(res.sheets.length, 4, "4 ألواح (" + objective + ")");
+    assert.equal(placed, 9, "9/9 قطع (" + objective + ")");
+  }
+});

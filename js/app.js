@@ -8,6 +8,7 @@
   const UE = root.Herfa.unitsEngine, UnitsUI = root.Herfa.unitsUI;
   const UI = root.Herfa.piecesUI, IO = root.Herfa.io, Store = root.Herfa.storage;
   const R = root.Herfa.render, ME = root.Herfa.manualEdit, Print = root.Herfa.print;
+  const Dialog = root.Herfa.dialog;
   const $ = id => document.getElementById(id);
   const DEFAULTS = {
     sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
@@ -121,7 +122,7 @@
     if (!draft || !draft.savedAt) { el.hidden = true; el.textContent = ""; return; }
     el.hidden = false;
     el.textContent = "آخر حفظ تلقائي: " + relativeSaveTime(draft.savedAt);
-    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG"); } catch (e) { el.title = ""; }
+    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG-u-nu-latn"); } catch (e) { el.title = ""; }
   }
 
   function renderDraftBanner() {
@@ -131,7 +132,7 @@
     if (!draft) { banner.hidden = true; return; }
     let when = "";
     try {
-      when = new Date(draft.savedAt).toLocaleString("ar-EG", {
+      when = new Date(draft.savedAt).toLocaleString("ar-EG-u-nu-latn", {
         hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"
       });
     } catch (e) {}
@@ -319,13 +320,13 @@
   // ---------------------------------------------------------------------------
   const SETTING_ERROR_FIELDS = [
     ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
-    ["تطهير الحروف", "trim"], ["سعر اللوح", "price"],
+    ["تنظيف/قص حروف اللوح", "trim"], ["سعر اللوح", "price"],
     ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
     ["اتجاه التقطيع", "direction"]
   ];
 
   function settingTargetForError(message) {
-    if (/التطهير أكبر/.test(message)) return $("trim");
+    if (/تنظيف الحروف أكبر/.test(message)) return $("trim");
     const hit = SETTING_ERROR_FIELDS.find(([label]) => String(message).startsWith(label));
     return hit ? $(hit[1]) : null;
   }
@@ -429,6 +430,35 @@
     if (!el) return;
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  // «إضافة قطعة» من الشريط الثابت: يفتح تبويب القطع ويضيف صف جاهز للكتابة
+  function addPieceFromBar() {
+    if (UnitsUI) UnitsUI.switchTab("pieces");
+    const row = UI.addRow();
+    if (!row) return;
+    const name = row.querySelector(".name");
+    if (name) name.focus({ preventScroll: true });
+    try { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+  }
+
+  // «روح للنتيجة»: ينزل لخطة التقطيع لو موجودة، وإلا يوضح إن لسه مفيش نتيجة
+  function goToResult() {
+    if (!PLAN) { showToast("لسه مفيش نتيجة — اضغط «احسب التقطيع» الأول."); return; }
+    scrollToResult();
+  }
+
+  // ارتفاع الشريط الثابت بيتقاس ويتحط في CSS عشان يبقى للمحتوى padding سفلي بقده
+  function watchCalcBarHeight() {
+    const bar = $("calcBar");
+    if (!bar) return;
+    const apply = () => {
+      const h = Math.ceil(bar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--calc-bar-h", h + "px");
+    };
+    apply();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(apply).observe(bar);
+    else window.addEventListener("resize", apply);
   }
 
   function calc(opts) {
@@ -591,20 +621,30 @@
     return proj;
   }
 
-  function saveProject() {
-    const name = (prompt("اسم الشغلانة:") || "").trim();
+  async function saveProject() {
+    const name = await Dialog.prompt("اسم الشغلانة:", {
+      title: "حفظ الشغلانة", placeholder: "مثال: مطبخ العميل", confirmLabel: "حفظ"
+    });
     if (!name) return;
-    const res = Store.putProject(name, collectProject(name));
+    if (Store.getProject(name)) {
+      const ok = await Dialog.confirm("فيه شغلانة محفوظة بنفس الاسم «" + name + "». أستبدلها؟", {
+        title: "استبدال شغلانة؟", confirmLabel: "استبدل", danger: true
+      });
+      if (!ok) return;
+    }
+    const res = Store.putProject(name, collectProject(name), { overwrite: true });
     if (res.ok) { clearDraft(); showToast("اتحفظت «" + name + "» في المتصفح ✅"); }
     else if (!res.cancelled && res.error) showToast(res.error);
   }
 
-  function saveProjectFile() {
-    const name = (prompt("اسم الشغلانة:", "شغلانة") || "").trim();
+  async function saveProjectFile() {
+    const name = await Dialog.prompt("اسم الشغلانة:", {
+      title: "حفظ كملف شغلانة", value: "شغلانة", confirmLabel: "تنزيل الملف"
+    });
     if (!name) return;
     Store.downloadJSON(collectProject(name), name);
     clearDraft();
-    showToast("اتنزّل ملف «" + name + ".json» ✅");
+    showToast("اتنزّل ملف الشغلانة «" + name + ".json» ✅");
   }
 
   function openProjectFile(input) {
@@ -615,7 +655,7 @@
     reader.onload = function () {
       let parsed;
       try { parsed = JSON.parse(reader.result); }
-      catch (e) { showToast("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
+      catch (e) { showToast("ملف الشغلانة مش صالح. البيانات الحالية زي ما هي."); return; }
       const { project, error } = V.validateProject(parsed);
       if (error) { showToast("مش هفتح الملف: " + error); return; }
       if (applyProject(project)) {
@@ -642,10 +682,13 @@
     }
   }
 
-  function deleteProject() {
+  async function deleteProject() {
     const name = $("projectList").value;
     if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
-    if (!confirm("أمسح «" + name + "»؟")) return;
+    const ok = await Dialog.confirm("أمسح «" + name + "» من الشغلانات المحفوظة؟", {
+      title: "حذف شغلانة", confirmLabel: "امسح", danger: true
+    });
+    if (!ok) return;
     const backup = Store.getProject(name);
     const res = Store.removeProject(name);
     if (!res.ok) { showToast(res.error); return; }
@@ -653,7 +696,7 @@
       label: "تراجع",
       onClick: () => {
         if (!backup) return;
-        const back = Store.putProject(name, backup);
+        const back = Store.putProject(name, backup, { overwrite: true });
         showToast(back.ok ? "رجعت «" + name + "» ✅" : (back.error || "مش قادر أرجعها."));
       }
     });
@@ -667,8 +710,11 @@
     sheetW.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  function newProject() {
-    if (!confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟")) return;
+  async function newProject() {
+    const ok = await Dialog.confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟", {
+      title: "شغلانة جديدة", confirmLabel: "ابدأ جديدة"
+    });
+    if (!ok) return;
     setSettingsValues(DEFAULTS);
     UI.clearRows();
     UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
@@ -928,6 +974,8 @@
         case "save-file": saveProjectFile(); break;
         case "open-file": $("projectFile").click(); break;
         case "new-project": newProject(); break;
+        case "add-piece": addPieceFromBar(); break;
+        case "go-result": goToResult(); break;
         case "export-excel": IO.exportExcel(); break;
         case "toggle-import": IO.toggleImport(); break;
         case "undo-import": IO.undoImport(); break;
@@ -988,6 +1036,7 @@
   // ---------------------------------------------------------------------------
   function init() {
     initTheme();
+    if (Dialog) Dialog.init();
     UI.init();
     R.init();
     ME.init({
@@ -1052,6 +1101,7 @@
     bindInputWatch();
     bindGlobalScopeNotice();
     bindActions();
+    watchCalcBarHeight();
     renderDraftBanner();
     updateSampleBanner();
     updateAutosaveIndicator();

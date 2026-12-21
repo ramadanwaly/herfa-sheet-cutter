@@ -68,10 +68,11 @@
     return Object.prototype.hasOwnProperty.call(projects, name) ? projects[name] : null;
   }
 
-  function putProject(name, proj) {
-    if (!storageWorks()) return { ok: false, error: "الحفظ في المتصفح مش متاح هنا. استخدم «حفظ ملف» واحفظها كملف JSON." };
+  function putProject(name, proj, opts) {
+    opts = opts || {};
+    if (!storageWorks()) return { ok: false, error: "الحفظ في المتصفح مش متاح هنا. استخدم «حفظ ملف» واحفظها كملف شغلانة." };
     const projects = getProjects();
-    if (projects[name] && !confirm("فيه شغلانة محفوظة بنفس الاسم «" + name + "». أستبدلها؟")) return { ok: false, cancelled: true };
+    if (projects[name] && !opts.overwrite) return { ok: false, exists: true, cancelled: true };
     projects[name] = proj;
     try {
       writeProjects(projects);
