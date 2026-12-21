@@ -221,6 +221,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   color: var(--ink-3);
   font-size: 12.5px;
 }
+.app-version { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ------------------------------ الاستجابة ------------------------------ */
 @media (max-width: 1020px) {
