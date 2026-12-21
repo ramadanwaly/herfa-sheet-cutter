@@ -27,7 +27,7 @@
   --surface-3: #F1E9DB;
   --ink: #2A2018;
   --ink-2: #5F4E3E;
-  --ink-3: #75634E; /* تباين 4.9:1 على الخلفية — WCAG AA */
+  --ink-3: #6A5843; /* تباين 5.8:1 على الخلفية — WCAG AA */
   --line: #E4D8C6;
   --line-strong: #CDBBA0;
   --wood: #6E4323;
@@ -166,7 +166,7 @@ select {
   background-size: 16px;
   cursor: pointer;
 }
-input::placeholder, textarea::placeholder { color: #857260; font-weight: 400; }
+input::placeholder, textarea::placeholder { color: #7A6852; font-weight: 400; }
 input:hover, textarea:hover, select:hover { border-color: var(--line-strong); }
 input:focus, textarea:focus, select:focus {
   outline: none;
@@ -361,7 +361,7 @@ label small { font-weight: 500; }
   --surface-3: #32281E;
   --ink: #F1E8DB;
   --ink-2: #CDBDA8;
-  --ink-3: #A8977F;
+  --ink-3: #B7A78F;
   --line: #3B3125;
   --line-strong: #55462F;
   --wood-deep: #EAC89A;
@@ -425,7 +425,9 @@ label small { font-weight: 500; }
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
-html { scroll-padding-bottom: 110px; }
+:root { --calc-bar-h: 0px; }
+
+html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 
 .topbar {
   width: 100%;
@@ -559,7 +561,7 @@ html { scroll-padding-bottom: 110px; }
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 14px 24px 72px;
+  padding: 14px 24px calc(72px + var(--calc-bar-h));
   flex: 1;
 }
 
@@ -610,6 +612,16 @@ html { scroll-padding-bottom: 110px; }
 .calc-note span { font-size: 13.5px; color: rgba(255, 244, 228, .82); line-height: 1.6; }
 .calc-last { font-weight: 700; color: #FFE9C6 !important; }
 .calc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* أزرار سريعة تفضل ظاهرة على الموبايل كمان (مش زي أزرار الطباعة) */
+.btn-bar-quick {
+  color: #FFF4E2;
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 240, 218, .3);
+  min-height: 40px;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.btn-bar-quick:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 240, 218, .6); }
 
 .result-section {
   margin-top: 40px;
@@ -632,11 +644,12 @@ html { scroll-padding-bottom: 110px; }
   color: var(--ink-3);
   font-size: 12.5px;
 }
+.app-version { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ------------------------------ الاستجابة ------------------------------ */
 @media (max-width: 1020px) {
   .topbar { padding: 16px 18px 8px; }
-  .page { padding: 12px 18px 60px; }
+  .page { padding: 12px 18px calc(60px + var(--calc-bar-h)); }
   .site-foot { padding: 0 18px 22px; }
   .topbar-actions { width: 100%; }
   .project-bar { flex: 1 1 auto; justify-content: flex-start; }
@@ -645,7 +658,7 @@ html { scroll-padding-bottom: 110px; }
 
 @media (max-width: 760px) {
   .topbar { padding: 14px 12px 6px; gap: 10px; }
-  .page { padding: 10px 12px 48px; }
+  .page { padding: 10px 12px calc(48px + var(--calc-bar-h)); }
   .site-foot { padding: 0 12px 18px; }
   .brand-mark { width: 44px; height: 44px; border-radius: 13px; }
   .brand-text h1 { font-size: 20px; }
@@ -661,8 +674,9 @@ html { scroll-padding-bottom: 110px; }
   .heading-tools .btn { flex: 0 1 auto; }
   .calc-bar { padding: 10px; border-radius: var(--radius); bottom: 8px; }
   .calc-note { display: none; }
-  .calc-actions { width: 100%; }
-  .calc-actions .btn-calc { flex: 1 1 100%; }
+  .calc-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .calc-actions .btn-calc { grid-column: 1 / -1; width: 100%; }
+  .calc-actions .btn-bar-quick { width: 100%; justify-content: center; }
   /* أزرار الطباعة متكررة في قسم النتيجة — بنسيب الشريط الثابت للزر الأساسي بس */
   .calc-actions .btn-bar-outline { display: none; }
   .result-section { margin-top: 28px; }
@@ -1014,6 +1028,7 @@ html { scroll-padding-bottom: 110px; }
 
 /* ============================ الإعدادات ============================ */
 .settings-card { padding-top: 16px; padding-bottom: 18px; }
+.field-hint { margin-top: 5px; font-size: 11.5px; line-height: 1.6; color: var(--ink-3); font-weight: 500; }
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1305,7 +1320,33 @@ html { scroll-padding-bottom: 110px; }
 .sheet-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .sheet-title h3 { font-size: 18px; color: var(--wood-deep); }
 .sheet-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.sheet-actions { display: flex; align-items: center; gap: 4px; }
+.sheet-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+/* طي الألواح ودمج المتطابق منها */
+.sheet-caret { transition: transform .15s ease; }
+.sheet-card:not(.is-collapsed) .sheet-caret { transform: rotate(180deg); }
+.sheet-card.is-collapsed { padding-bottom: 12px; }
+.sheet-card.is-collapsed .sheet-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.pill-dup { background: var(--surface-3); color: var(--wood-deep); border-color: var(--line-strong); font-weight: 800; }
+.sheet-clones {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 10px 14px;
+  background: var(--surface-2);
+}
+.sheet-clones > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-2);
+  user-select: none;
+}
+.sheet-clones > summary::marker { color: var(--amber); }
+.sheet-clones > summary .icon { color: var(--amber-strong); }
+.sheet-clones-body { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
 
 /* شرح النتيجة: ليه اللوح استغلاله قليل + اقتراح توفير لوح + ملاحظة الأمثلية */
 .sheet-why {
@@ -1799,6 +1840,26 @@ html { scroll-padding-bottom: 110px; }
 .zoom-body { overflow: auto; max-height: 78vh; padding: 4px; }
 .zoom-body .board { width: 100%; max-width: none; margin: 0 auto 6px; }
 .zoom-body .sheet-legend { width: 100%; }
+
+/* نافذة التأكيد/الإدخال العامة (بدل prompt/confirm) */
+.app-dialog {
+  width: min(92vw, 440px);
+  max-width: 92vw;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.app-dialog::backdrop { background: rgba(28, 20, 13, .55); backdrop-filter: blur(2px); }
+.app-dialog-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.app-dialog-body h3 { color: var(--wood-deep); font-size: 18px; }
+.app-dialog-text { color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+.app-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 6px; }
+.btn-danger-solid { background: var(--red); color: #fff; }
+.btn-danger-solid:hover { background: #8A2F20; }
+:root[data-theme="dark"] .btn-danger-solid { color: #22110D; }
 
 /* ============================ أدوات القطعة العايمة ============================ */
 .piece-actions {
@@ -3102,7 +3163,7 @@ html { scroll-padding-bottom: 110px; }
               <svg class="icon"><use href="#i-more"/></svg>
             </summary>
             <div class="proj-menu-list">
-              <button type="button" data-action="save-file"><svg class="icon"><use href="#i-file"/></svg>حفظ كملف JSON</button>
+              <button type="button" data-action="save-file"><svg class="icon"><use href="#i-file"/></svg>حفظ كملف شغلانة</button>
               <button type="button" data-action="open-file"><svg class="icon"><use href="#i-folder"/></svg>فتح من ملف</button>
               <button type="button" data-action="delete-project" class="danger"><svg class="icon"><use href="#i-trash"/></svg>حذف الشغلانة المحفوظة</button>
             </div>
@@ -3383,7 +3444,7 @@ html { scroll-padding-bottom: 110px; }
               <button type="button" class="seg-btn is-active" data-length-unit="cm" aria-pressed="true" title="السنتيمتر">سم</button>
               <button type="button" class="seg-btn" data-length-unit="mm" aria-pressed="false" title="المليمتر">مم</button>
             </div>
-            <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق «تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
+            <p class="pieces-tip">الخامة اختيارية — كل خامة بتتحسب على ألواحها لوحدها. العرق = اتجاه ألياف الخشب، و«تلقائي» بيتبع اتجاه التقطيع العام في الإعدادات.</p>
           </div>
 
           <div id="exportBox" class="paste-box" hidden>
@@ -3411,9 +3472,9 @@ html { scroll-padding-bottom: 110px; }
           </div>
           <div class="size-presets" aria-label="مقاسات ألواح جاهزة">
             <span class="presets-label">مقاس جاهز:</span>
-            <button type="button" class="btn btn-soft btn-sm" data-preset="244,122">244 × 122</button>
-            <button type="button" class="btn btn-soft btn-sm" data-preset="280,210">280 × 210</button>
-            <button type="button" class="btn btn-soft btn-sm" data-preset="244,183">244 × 183</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="244,122" dir="ltr">244 × 122</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="280,210" dir="ltr">280 × 210</button>
+            <button type="button" class="btn btn-soft btn-sm" data-preset="244,183" dir="ltr">244 × 183</button>
           </div>
         </div>
 
@@ -3432,7 +3493,7 @@ html { scroll-padding-bottom: 110px; }
               <input id="kerf" type="text" inputmode="decimal" value="3" autocomplete="off">
             </div>
             <div class="field">
-              <label for="trim">تطهير الحروف <small>سم من كل جهة</small></label>
+              <label for="trim">تنظيف/قص حروف اللوح <small>سم من كل جهة</small></label>
               <input id="trim" type="text" inputmode="decimal" value="1" autocomplete="off">
             </div>
             <div class="field">
@@ -3450,6 +3511,7 @@ html { scroll-padding-bottom: 110px; }
             <div class="field">
               <label for="grooveDist">بُعد مفحار الظهر عن الحرف <small>سم</small></label>
               <input id="grooveDist" type="text" inputmode="decimal" value="1" autocomplete="off">
+              <p class="field-hint">المفحار: مجرى بيتعمل في اللوح عشان يخش فيه ضهر الوحدة.</p>
             </div>
             <div class="field">
               <label for="grooveThick">تخانة المفحار <small>مم</small></label>
@@ -3485,6 +3547,12 @@ html { scroll-padding-bottom: 110px; }
             <button type="button" class="btn btn-calc btn-lg" id="calcBtn">
               <svg class="icon"><use href="#i-calc"/></svg>احسب التقطيع
             </button>
+            <button type="button" class="btn btn-bar-quick" data-action="add-piece">
+              <svg class="icon"><use href="#i-plus"/></svg>إضافة قطعة
+            </button>
+            <button type="button" class="btn btn-bar-quick" data-action="go-result">
+              <svg class="icon"><use href="#i-arrow"/></svg>روح للنتيجة
+            </button>
             <button type="button" class="btn btn-bar-outline" data-action="print-plan">
               <svg class="icon"><use href="#i-print"/></svg>طباعة الخطة
             </button>
@@ -3519,6 +3587,7 @@ html { scroll-padding-bottom: 110px; }
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
+      <span class="app-version">v3.2.0</span>
     </footer>
   </div>
 
@@ -3625,6 +3694,21 @@ html { scroll-padding-bottom: 110px; }
           <svg class="icon"><use href="#i-print"/></svg>اطبع الآن
         </button>
         <button type="button" class="btn btn-quiet btn-sm" id="printOptCancelBtn">إلغاء</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="appDialog" class="app-dialog" aria-labelledby="appDialogTitle">
+    <div class="app-dialog-body">
+      <h3 id="appDialogTitle">تأكيد</h3>
+      <p id="appDialogText" class="app-dialog-text"></p>
+      <div class="field" id="appDialogField" hidden>
+        <label for="appDialogInput" id="appDialogInputLabel">الاسم</label>
+        <input id="appDialogInput" type="text" autocomplete="off">
+      </div>
+      <div class="app-dialog-actions">
+        <button type="button" class="btn btn-soft" id="appDialogCancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="appDialogOk">تمام</button>
       </div>
     </div>
   </dialog>
@@ -3875,7 +3959,7 @@ html { scroll-padding-bottom: 110px; }
   }
 
   function formatEGP(value) {
-    return Number(value).toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+    return Number(value).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 });
   }
 
   // أرشفة قيم الحفظ القديمة (long/short/all/yes) لجهات الحواف.
@@ -3888,6 +3972,111 @@ html { scroll-padding-bottom: 110px; }
     normalizeMaterialName, materialNumbers, materialBaseName, editDistance, materialsSimilar
   };
 });
+</script>
+<script>
+/* ===== js/dialog.js ===== */
+/* حاسبة تقطيع الألواح — حرفة
+ * dialog.js: نوافذ تأكيد وإدخال داخل الواجهة نفسها (بدل prompt/confirm الأصليين).
+ * بتستخدم <dialog id="appDialog"> الموجود في index.html.
+ */
+(function (root) {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let active = null;   // { resolve, input, token }
+  let seq = 0;
+
+  function supported() {
+    const dlg = $("appDialog");
+    return !!(dlg && typeof dlg.showModal === "function");
+  }
+
+  // إغلاق النافذة الحالية بالقيمة المطلوبة (null = إلغاء)
+  function settle(value) {
+    const dlg = $("appDialog");
+    if (!active) return;
+    const resolve = active.resolve;
+    active = null;
+    if (dlg && dlg.open) dlg.close();
+    resolve(value);
+  }
+
+  function ask(opts) {
+    opts = opts || {};
+    return new Promise(resolve => {
+      const dlg = $("appDialog");
+      if (!supported()) {
+        // احتياط للمتصفحات القديمة جدًا فقط
+        if (opts.input) resolve(window.prompt(opts.message || "", opts.value || ""));
+        else resolve(window.confirm(opts.message || "") ? true : null);
+        return;
+      }
+      // لو فيه نافذة مفتوحة، تتقفل كإلغاء قبل فتح الجديدة
+      if (active) settle(null);
+
+      const token = ++seq;
+      active = { resolve, input: !!opts.input, token };
+      dlg.dataset.token = String(token);
+      dlg.returnValue = "";
+
+      const title = $("appDialogTitle");
+      const text = $("appDialogText");
+      const field = $("appDialogField");
+      const input = $("appDialogInput");
+      const ok = $("appDialogOk");
+      const cancel = $("appDialogCancel");
+      if (title) title.textContent = opts.title || "تأكيد";
+      if (text) {
+        text.textContent = opts.message || "";
+        text.hidden = !opts.message;
+      }
+      if (field) field.hidden = !opts.input;
+      if (input) {
+        input.value = opts.value || "";
+        input.placeholder = opts.placeholder || "";
+        input.setAttribute("aria-label", opts.inputLabel || "الاسم");
+      }
+      if (ok) {
+        ok.textContent = opts.confirmLabel || (opts.input ? "حفظ" : "تمام");
+        ok.className = "btn " + (opts.danger ? "btn-danger-solid" : "btn-primary");
+      }
+      if (cancel) cancel.textContent = opts.cancelLabel || "إلغاء";
+
+      dlg.showModal();
+      if (opts.input && input) {
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+      } else if (ok) {
+        ok.focus();
+      }
+    });
+  }
+
+  function confirmDialog(message, opts) {
+    return ask({ ...(opts || {}), message, input: false }).then(v => v === true);
+  }
+
+  function promptDialog(message, opts) {
+    return ask({ ...(opts || {}), message, input: true }).then(v => v === null ? null : String(v).trim());
+  }
+
+  function init() {
+    const dlg = $("appDialog");
+    if (!dlg) return;
+    const ok = $("appDialogOk"), cancel = $("appDialogCancel"), input = $("appDialogInput");
+    if (ok) ok.addEventListener("click", () => settle(input && !$("appDialogField").hidden ? input.value : true));
+    if (cancel) cancel.addEventListener("click", () => settle(null));
+    if (input) input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); settle(input.value); }
+    });
+    dlg.addEventListener("cancel", e => {
+      // Esc: نرجّع null بدل ما نغلق بصمت
+      e.preventDefault();
+      settle(null);
+    });
+    dlg.addEventListener("click", e => { if (e.target === dlg) settle(null); });
+  }
+
+  root.Herfa.dialog = { init, ask, confirm: confirmDialog, prompt: promptDialog };
+})(typeof globalThis !== "undefined" ? globalThis : this);
 </script>
 <script>
 /* ===== js/units-engine.js ===== */
@@ -6661,6 +6850,8 @@ html { scroll-padding-bottom: 110px; }
 })(typeof globalThis !== "undefined" ? globalThis : this, function (U) {
   "use strict";
   const EPS = 1e-6;
+  // أقل من كده الشريحة بتعتبر رفيعة جدًا ومش تنفع فضلة
+  const THIN_WASTE_CM = 2;
   const now = (typeof performance !== "undefined" && performance.now)
     ? () => performance.now() : () => Date.now();
 
@@ -6888,7 +7079,7 @@ html { scroll-padding-bottom: 110px; }
   // إحصائيات الشجرة
   // ---------------------------------------------------------------------------
   function treeStats(tree) {
-    const out = { cutCount: 0, cutLength: 0, wasteCount: 0, wasteArea: 0, maxFree: 0 };
+    const out = { cutCount: 0, cutLength: 0, wasteCount: 0, wasteArea: 0, maxFree: 0, thinWaste: 0 };
     if (!tree) return out;
     const stack = [tree];
     while (stack.length) {
@@ -6902,29 +7093,58 @@ html { scroll-padding-bottom: 110px; }
         out.wasteCount++;
         out.wasteArea += area;
         if (area > out.maxFree) out.maxFree = area;
+        if (Math.min(node.block.l, node.block.w) < THIN_WASTE_CM - 1e-9) out.thinWaste++;
       }
     }
     return out;
   }
 
+  // عدد مرات تغيير اتجاه القص (طولي ↔ عرضي) في تسلسل التنفيذ لكل لوح.
+  // كل تغيير معناه إن الصنايعي بيلف اللوح أو بيغيّر وضع المسطرة.
+  function axisFlipCount(tree) {
+    if (!tree) return 0;
+    let flips = 0, prev = null;
+    const stack = [tree];
+    while (stack.length) {
+      const node = stack.pop();
+      if (node.type !== "cut") continue;
+      if (prev && prev !== node.axis) flips++;
+      prev = node.axis;
+      stack.push(node.childB, node.childA); // ترتيب التنفيذ: الفرع الأول ثم التاني
+    }
+    return flips;
+  }
+
   function resultMetrics(sheets) {
-    let maxFree = 0, freeCount = 0, cutCount = 0, cutLength = 0;
+    let maxFree = 0, freeCount = 0, cutCount = 0, cutLength = 0, thinWaste = 0, axisFlips = 0;
     for (const sheet of sheets) {
       const st = treeStats(sheet.tree);
       if (st.maxFree > maxFree) maxFree = st.maxFree;
       freeCount += st.wasteCount;
       cutCount += st.cutCount;
       cutLength += st.cutLength;
+      thinWaste += st.thinWaste;
+      axisFlips += axisFlipCount(sheet.tree);
     }
-    return { sheetCount: sheets.length, maxFree, freeCount, cutCount, cutLength };
+    return { sheetCount: sheets.length, maxFree, freeCount, thinWaste, axisFlips, cutCount, cutLength };
   }
 
-  // مقارنة نتيجة بأخرى: ألواح أقل ← أكبر فضلة ← عدد فضلات أقل ← طول قص أقل
-  function compareMetrics(a, b) {
+  // مقارنة نتيجة بأخرى. الترتيب الافتراضي:
+  // ألواح أقل ← أكبر فضلة ← عدد فضلات أقل ← أقل شرائح رفيعة ← أقل تقليب ← قصات أقل ← طول قص أقل.
+  // objective بيغيّر الأولويات بعد عدد الألواح: "cuts" (أقل قصات) أو "waste" (أقل هالك).
+  const METRIC_ORDERS = {
+    sheets: ["maxFree", "freeCount", "thinWaste", "axisFlips", "cutCount", "cutLength"],
+    cuts: ["cutCount", "axisFlips", "maxFree", "freeCount", "thinWaste", "cutLength"],
+    waste: ["thinWaste", "maxFree", "freeCount", "cutCount", "axisFlips", "cutLength"]
+  };
+
+  function compareMetrics(a, b, objective) {
     if (a.sheetCount !== b.sheetCount) return a.sheetCount - b.sheetCount;
-    if (Math.abs(a.maxFree - b.maxFree) > 1e-6) return b.maxFree - a.maxFree;
-    if (a.freeCount !== b.freeCount) return a.freeCount - b.freeCount;
-    if (Math.abs(a.cutLength - b.cutLength) > 1e-6) return a.cutLength - b.cutLength;
+    const order = METRIC_ORDERS[objective] || METRIC_ORDERS.sheets;
+    for (const key of order) {
+      const av = a[key] || 0, bv = b[key] || 0;
+      if (Math.abs(av - bv) > 1e-6) return key === "maxFree" ? bv - av : av - bv;
+    }
     return 0;
   }
 
@@ -6992,6 +7212,7 @@ html { scroll-padding-bottom: 110px; }
     const list = candidates();
     const maxAttempts = options.maxAttempts || defaultMaxAttempts(pieces.length);
     const timeLimit = options.timeLimitMs === undefined ? 900 : options.timeLimitMs;
+    const objective = options.objective || "sheets";
     const start = now();
     let best = null, runs = 0;
 
@@ -7002,13 +7223,13 @@ html { scroll-padding-bottom: 110px; }
         getSort(cand.sortId), getScore(cand.scoreId), cand.splitId);
       runs++;
       const metrics = resultMetrics(sheets);
-      if (!best || compareMetrics(metrics, best.metrics) < 0) {
+      if (!best || compareMetrics(metrics, best.metrics, objective) < 0) {
         best = { sheets, metrics, strategy: cand };
       }
     }
 
     if (!best) {
-      const metrics = { sheetCount: 0, maxFree: 0, freeCount: 0, cutCount: 0, cutLength: 0 };
+      const metrics = { sheetCount: 0, maxFree: 0, freeCount: 0, thinWaste: 0, axisFlips: 0, cutCount: 0, cutLength: 0 };
       best = { sheets: [], metrics, strategy: null };
     }
 
@@ -7192,7 +7413,7 @@ html { scroll-padding-bottom: 110px; }
   }
 
   return {
-    EPS, SORTS, SCORES, SPLIT_MODES, candidates, getSort, getScore,
+    EPS, THIN_WASTE_CM, SORTS, SCORES, SPLIT_MODES, candidates, getSort, getScore,
     pieceOrientations, allowedOrientations,
     pack, packOnce: (pieces, sheetL, sheetW, kerf, direction, sortId, scoreId, splitId) => {
       const prep = pieces.map(p => ({ piece: p, mode: (p.grain && p.grain !== "auto") ? p.grain : direction, orients: allowedOrientations(p, sheetL, sheetW, direction) }))
@@ -7202,7 +7423,7 @@ html { scroll-padding-bottom: 110px; }
       const sheets = packOnce(prep, too, sheetL, sheetW, kerf, getSort(sortId), getScore(scoreId), splitId).map(sh => ({ items: sh.items, tree: sh.tree }));
       return { sheets, tooBig: too, metrics: resultMetrics(sheets) };
     },
-    treeStats, resultMetrics, compareMetrics,
+    treeStats, axisFlipCount, resultMetrics, compareMetrics,
     sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
   };
 });
@@ -7263,7 +7484,7 @@ html { scroll-padding-bottom: 110px; }
       sheetL: parse("sheetL", "طول اللوح", { strict: true }),
       sheetW: parse("sheetW", "عرض اللوح", { strict: true }),
       kerfMm: parse("kerf", "سمك الشفرة (مم)"),
-      trim: parse("trim", "تطهير الحروف"),
+      trim: parse("trim", "تنظيف/قص حروف اللوح"),
       price: parse("price", "سعر اللوح", { optional: true }),
       grooveDist: parse("grooveDist", "بعد مفحار الظهر عن الحرف"),
       grooveThickMm: parse("grooveThick", "تخانة المفحار (مم)"),
@@ -7276,7 +7497,7 @@ html { scroll-padding-bottom: 110px; }
     s.usableL = s.sheetL - 2 * s.trim;
     s.usableW = s.sheetW - 2 * s.trim;
     if (!errors.length && (!(s.usableL > 0) || !(s.usableW > 0)))
-      errors.push("التطهير أكبر من نصف طول أو عرض اللوح، قلله.");
+      errors.push("تنظيف الحروف أكبر من نصف طول أو عرض اللوح، قلله.");
     return { s, errors };
   }
 
@@ -7302,7 +7523,7 @@ html { scroll-padding-bottom: 110px; }
     const price = parse("price", "سعر اللوح", s.price, false);
     const usableL = sheetL - 2 * s.trim, usableW = sheetW - 2 * s.trim;
     if (!errors.length && (!(usableL > 0) || !(usableW > 0)))
-      errors.push("خامة «" + name + "»: التطهير أكبر من نصف طول أو عرض اللوح.");
+      errors.push("خامة «" + name + "»: تنظيف الحروف أكبر من نصف طول أو عرض اللوح.");
     return { profile: { sheetL, sheetW, price, trim: s.trim, kerf: s.kerf, usableL, usableW }, errors };
   }
 
@@ -8691,10 +8912,11 @@ html { scroll-padding-bottom: 110px; }
     return Object.prototype.hasOwnProperty.call(projects, name) ? projects[name] : null;
   }
 
-  function putProject(name, proj) {
-    if (!storageWorks()) return { ok: false, error: "الحفظ في المتصفح مش متاح هنا. استخدم «حفظ ملف» واحفظها كملف JSON." };
+  function putProject(name, proj, opts) {
+    opts = opts || {};
+    if (!storageWorks()) return { ok: false, error: "الحفظ في المتصفح مش متاح هنا. استخدم «حفظ ملف» واحفظها كملف شغلانة." };
     const projects = getProjects();
-    if (projects[name] && !confirm("فيه شغلانة محفوظة بنفس الاسم «" + name + "». أستبدلها؟")) return { ok: false, cancelled: true };
+    if (projects[name] && !opts.overwrite) return { ok: false, exists: true, cancelled: true };
     projects[name] = proj;
     try {
       writeProjects(projects);
@@ -8767,6 +8989,7 @@ html { scroll-padding-bottom: 110px; }
   const UE = root.Herfa.unitsEngine;
   const UI = root.Herfa.piecesUI;
   const Store = root.Herfa.storage;
+  const Dialog = root.Herfa.dialog;
   const $ = id => document.getElementById(id);
 
   let ctx = {};
@@ -9409,13 +9632,15 @@ html { scroll-padding-bottom: 110px; }
   }
 
   // الدمج وإعادة الحساب بزر صريح فقط
-  function syncUnitsToPiecesAndCalc(opts) {
+  async function syncUnitsToPiecesAndCalc(opts) {
     opts = opts || {};
     if (pendingMode !== "pending") return;
     clearUnitUndo();
     let clearSamples = false;
     if (UNITS.length && UI.isDefaultSampleTable()) {
-      clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحداتك؟");
+      clearSamples = await Dialog.confirm("جدول القطع فيه القطع التجريبية الافتراضية. أمسحها وأبدأ بقطع وحداتك؟", {
+        title: "مسح القطع التجريبية؟", confirmLabel: "امسح وابدأ"
+      });
     }
     const gs = readGlobalSettingsSafe();
     const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
@@ -9758,7 +9983,7 @@ html { scroll-padding-bottom: 110px; }
 
     const listHost = $("unitsListContainer");
     if (listHost) {
-      listHost.addEventListener("click", e => {
+      listHost.addEventListener("click", async e => {
         const btn = e.target.closest("[data-unit-item]");
         if (!btn) return;
         const itemCard = btn.closest("[data-uid]");
@@ -9790,7 +10015,10 @@ html { scroll-padding-bottom: 110px; }
           if (ctx.toast) ctx.toast("اتكررت الوحدة — ادمج القطع لما تكون جاهز.");
         } else if (action === "delete") {
           const name = UNITS[idx].name;
-          if (!confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟")) return;
+          const ok = await Dialog.confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟", {
+            title: "حذف وحدة", confirmLabel: "امسح الوحدة", danger: true
+          });
+          if (!ok) return;
           ensurePendingSnapshot();
           const removed = UNITS[idx];
           UNITS.splice(idx, 1);
@@ -9909,6 +10137,9 @@ html { scroll-padding-bottom: 110px; }
 
   let PLAN = null;
   let activeStep = null; // { g, s, no }
+  // حالة الواجهة اللي لازم تفضل بعد إعادة الرسم: الألواح المطوية والألواح المكررة المفتوحة
+  const collapsedSheets = new Set();
+  const openCloneGroups = new Set();
   // Wake Lock: منع نوم الشاشة أثناء وضع القص (بيتجاهل بهدوء لو المتصفح مش داعم)
   let wakeLock = null;
   let cutModeActive = false;
@@ -9945,6 +10176,14 @@ html { scroll-padding-bottom: 110px; }
       if (!toneOf.has(name)) toneOf.set(name, TONES[toneOf.size % TONES.length]);
       return toneOf.get(name);
     };
+  }
+
+  // بصمة اللوح: نفس القطع بنفس الأماكن والاتجاه والحواف = لوح متطابق تمامًا.
+  // (المعرّفات بتختلف بين النسخ، فمش داخلة في البصمة.)
+  function sheetSignature(sheet) {
+    return (sheet.items || []).map(p =>
+      [p.x, p.y, p.l, p.w, p.rot ? 1 : 0, p.name, p.edge || "", p.groove || ""].join("\u0001")
+    ).sort().join("\u0002");
   }
 
   // ---------------------------------------------------------------------------
@@ -10276,19 +10515,24 @@ html { scroll-padding-bottom: 110px; }
   // ---------------------------------------------------------------------------
   // بطاقة اللوح
   // ---------------------------------------------------------------------------
-  function sheetCardHtml(sheet, gi, si, sheetNo, group, tone, showGroupName) {
+  function sheetCardHtml(sheet, gi, si, sheetNo, group, tone, showGroupName, opts) {
+    opts = opts || {};
     const { sheetL, sheetW, trim, usableL, usableW, price } = group;
     const an = sheetAnalysis(sheet, group);
     const split = wasteSplit(sheet, group, an, minOffcut(PLAN));
     const seq = P.sequenceForSheet(sheet);
     const use = usableL * usableW > 0 ? Math.min(100, an.pieceArea / (usableL * usableW) * 100) : 0;
     const useClass = use >= 78 ? "pill-green" : use >= 55 ? "pill-amber" : "";
-    let html = '<article class="sheet-card" id="sheet-' + sheetNo + '" data-g="' + gi + '" data-s="' + si + '">';
+    const key = gi + "-" + si;
+    const collapsed = collapsedSheets.has(key);
+    const twinCount = opts.twinCount || 1;
+    let html = '<article class="sheet-card' + (collapsed ? " is-collapsed" : "") + '" id="sheet-' + sheetNo + '" data-g="' + gi + '" data-s="' + si + '">';
     html += '<div class="sheet-head"><div class="sheet-title"><h3>لوح ' + sheetNo
       + (showGroupName ? " — " + U.esc(group.name) : "") + "</h3>"
       + '<div class="sheet-chips">'
       + '<span class="pill">' + sheet.items.length + " " + piecesWord(sheet.items.length) + "</span>"
       + '<span class="pill ' + useClass + '">استغلال ' + use.toFixed(1) + "%</span>"
+      + (twinCount > 1 ? '<span class="pill pill-dup">اللوح ده ×' + twinCount + "</span>" : "")
       + (split.useful > 0 ? '<span class="pill pill-green">فضلة تنفع: ' + m2(split.useful) + ' م²</span>' : "")
       + (seq ? '<span class="pill">' + seq.cutCount + " قصة</span>"
         : '<span class="pill pill-amber">تسلسل القص غير متاح</span>')
@@ -10297,7 +10541,12 @@ html { scroll-padding-bottom: 110px; }
       + '<div class="sheet-actions no-print">'
       + (seq ? '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="play">' + icon("calc") + "وضع القص</button>" : "")
       + '<button type="button" class="btn btn-soft btn-sm" data-sheet-action="zoom">' + icon("zoom") + "تكبير</button>"
+      + '<button type="button" class="btn btn-quiet btn-sm" data-sheet-action="collapse" aria-expanded="'
+      + (collapsed ? "false" : "true") + '" aria-controls="sheet-body-' + sheetNo + '">'
+      + '<svg class="icon sheet-caret" aria-hidden="true"><use href="#i-chevron"/></svg><span>' + (collapsed ? "افتح" : "طيّ") + "</span></button>"
       + "</div></div>";
+
+    html += '<div class="sheet-body" id="sheet-body-' + sheetNo + '"' + (collapsed ? " hidden" : "") + ">";
 
     html += sheetWhyLine(sheet, use);
 
@@ -10339,7 +10588,7 @@ html { scroll-padding-bottom: 110px; }
       + wasteHtml(sheet, group, an)
       + "</section>"
       + sequencePanelHtml(sheet, gi, si, tone)
-      + "</div></article>";
+      + "</div></div></article>";
     return html;
   }
 
@@ -10416,7 +10665,7 @@ html { scroll-padding-bottom: 110px; }
         + (g.priceIsOverride ? ' <span class="pill pill-amber pill-xs">سعر خاص</span>' : "") + "</td>"
         + "<td dir=\"ltr\">" + len(g.sheetL) + "×" + len(g.sheetW) + " " + lenUnit() + "</td>"
         + "<td><b>" + g.sheets.length + "</b> لوح</td><td>" + m2(area) + " م²</td><td>"
-        + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
+        + (g.price !== null ? (g.sheets.length * g.price).toLocaleString("ar-EG-u-nu-latn") + " جنيه" : "—") + "</td></tr>";
     }).join("");
 
     const UE = root.Herfa && root.Herfa.unitsEngine;
@@ -10461,7 +10710,7 @@ html { scroll-padding-bottom: 110px; }
     }
     const costHtml = t.priced.length
       ? '<div class="kpi kpi-cost' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
-        + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG") + ' <small>جنيه</small></span>'
+        + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG-u-nu-latn") + ' <small>جنيه</small></span>'
         + '<span class="kpi-sub">' + costSub + "</span></div>"
       : '<div class="kpi"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
         + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
@@ -10487,7 +10736,6 @@ html { scroll-padding-bottom: 110px; }
       + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
       + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
       + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
-      + (!plan.manual && plan.groups.some(g => g.runs) ? '<span class="pill">' + plan.groups.reduce((m, g) => Math.max(m, g.runs || 0), 0) + " محاولة تقطيع</span>" : "")
       + "</div></div></div>"
       + '<div class="kpi-grid">'
       + '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
@@ -10495,11 +10743,11 @@ html { scroll-padding-bottom: 110px; }
       + unplacedKpi
       + '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
       + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>"
-      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك</span><span class="kpi-value">' + m2(t.usefulOffcut)
+      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
       + ' <small>م² فضلة تنفع</small></span>'
       + '<div class="kpi-meter" aria-hidden="true"><i class="meter-useful" style="width:' + Math.min(100, t.usefulOffcut / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i>'
       + '<i class="meter-waste" style="width:' + Math.min(100, t.actualWaste / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i></div>'
-      + '<span class="kpi-sub">هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
+      + '<span class="kpi-sub">الهالك المساحي = الباقي اللي مش ينفع فضلة. هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
       + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>"
       + costHtml
       + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
@@ -10510,9 +10758,9 @@ html { scroll-padding-bottom: 110px; }
       + "</div>"
       + '<div class="summary-meta">'
       + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(len(plan.sheetL) + "×" + len(plan.sheetW) + " " + lenUnit() + "") + "</span>"
-      + '<span class="meta-item"><b>الصافي بعد التطهير:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
+      + '<span class="meta-item"><b>الصافي بعد التنظيف:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
       + '<span class="meta-item"><b>سمك الشفرة:</b> ' + fmt(plan.kerf * 10) + " مم</span>"
-      + '<span class="meta-item"><b>التطهير:</b> ' + len(plan.trim) + " " + lenUnit() + " من كل حرف</span>"
+      + '<span class="meta-item"><b>التنظيف:</b> ' + len(plan.trim) + " " + lenUnit() + " من كل حرف</span>"
       + '<span class="meta-item"><b>اتجاه التقطيع العام:</b> ' + dirNames[plan.direction] + "</span>"
       + "</div>"
       + (jumps.length ? '<div class="sheet-jumps"><span class="jump-label">روح للوح:</span>' + jumps.join("") + "</div>" : "")
@@ -10578,13 +10826,32 @@ html { scroll-padding-bottom: 110px; }
           + '<span class="pill">' + dims(g.sheetL, g.sheetW) + " " + lenUnit() + "</span>"
           + '<span class="pill">' + placed + " قطعة</span>"
           + '<span class="pill">' + m2(area) + " م²</span>"
-          + (g.price !== null ? '<span class="pill pill-amber">' + (g.priceIsOverride ? "سعر خاص: " : "سعر عام: ") + g.price.toLocaleString("ar-EG") + " جنيه/لوح</span>" : "")
+          + (g.price !== null ? '<span class="pill pill-amber">' + (g.priceIsOverride ? "سعر خاص: " : "سعر عام: ") + g.price.toLocaleString("ar-EG-u-nu-latn") + " جنيه/لوح</span>" : "")
           + "</div></div></div>";
       }
+      let run = null;
+      const flushRun = () => {
+        if (!run) return;
+        const first = run.items[0];
+        html += sheetCardHtml(first.sheet, gi, first.si, first.sheetNo, g, tone, multi, { twinCount: run.items.length });
+        if (run.items.length > 1) {
+          const openKey = gi + "-" + first.sheetNo;
+          html += '<details class="sheet-clones" data-clone-of="' + openKey + '"'
+            + (openCloneGroups.has(openKey) ? " open" : "") + ">"
+            + '<summary>' + icon("copy") + "عرض الألواح المطابقة (" + (run.items.length - 1) + ")</summary>"
+            + '<div class="sheet-clones-body">'
+            + run.items.slice(1).map(it => sheetCardHtml(it.sheet, gi, it.si, it.sheetNo, g, tone, multi)).join("")
+            + "</div></details>";
+        }
+        run = null;
+      };
       g.sheets.forEach((sheet, si) => {
         sheetNo++;
-        html += sheetCardHtml(sheet, gi, si, sheetNo, g, tone, multi);
+        const sig = sheetSignature(sheet);
+        if (run && run.sig === sig) run.items.push({ sheet, si, sheetNo });
+        else { flushRun(); run = { sig, items: [{ sheet, si, sheetNo }] }; }
       });
+      flushRun();
       if (!g.sheets.length && g.tooBig && g.tooBig.length) {
         html += '<p class="group-note">مفيش ألواح مستخدمة لهذه الخامة — كل قطعها مش داخلة على مقاس اللوح.</p>';
       }
@@ -10693,9 +10960,33 @@ html { scroll-padding-bottom: 110px; }
     releaseWakeLock();
   }
 
+  function setSheetCollapsed(card, collapsed) {
+    if (!card) return;
+    const key = card.dataset.g + "-" + card.dataset.s;
+    if (collapsed) collapsedSheets.add(key); else collapsedSheets.delete(key);
+    card.classList.toggle("is-collapsed", !!collapsed);
+    const body = card.querySelector(".sheet-body");
+    if (body) body.hidden = !!collapsed;
+    const btn = card.querySelector('[data-sheet-action="collapse"]');
+    if (btn) {
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      const span = btn.querySelector("span");
+      if (span) span.textContent = collapsed ? "افتح" : "طيّ";
+    }
+  }
+
+  // أي تشغيل لوح (قص/تكبير/خطوة) بيفتح اللوح المطوي والألواح المطابقة المقفولة
+  function revealSheet(card) {
+    if (!card) return;
+    const clones = card.closest("details.sheet-clones");
+    if (clones) clones.open = true;
+    setSheetCollapsed(card, false);
+  }
+
   function playSheet(gi, si) {
     const card = document.querySelector('.sheet-card[data-g="' + gi + '"][data-s="' + si + '"]');
     if (!card) return;
+    revealSheet(card);
     document.querySelectorAll(".sheet-card.cut-mode").forEach(other => { if (other !== card) exitPlay(other); });
     card.classList.add("cut-mode");
     if (document.body) document.body.classList.add("has-cut-bar");
@@ -10709,6 +11000,7 @@ html { scroll-padding-bottom: 110px; }
   function zoomSheet(card) {
     const source = card && card.querySelector(".board");
     if (!source) return;
+    revealSheet(card);
     const titleEl = card.querySelector(".sheet-title h3");
     const titleText = titleEl ? titleEl.textContent.trim() : "اللوح";
     $("zoomTitle").textContent = titleText;
@@ -10743,6 +11035,18 @@ html { scroll-padding-bottom: 110px; }
         const gi = +card.dataset.g, si = +card.dataset.s;
         if (sheetBtn.dataset.sheetAction === "zoom") zoomSheet(card);
         else if (sheetBtn.dataset.sheetAction === "play") playSheet(gi, si);
+        else if (sheetBtn.dataset.sheetAction === "collapse") setSheetCollapsed(card, !card.classList.contains("is-collapsed"));
+        return;
+      }
+      // رابط «روح للوح»: لو اللوح جوه ألواح مطابقة مقفولة، نفتحها قبل النزول
+      const jump = e.target.closest("a.jump");
+      if (jump) {
+        const id = (jump.getAttribute("href") || "").replace(/^#/, "");
+        const target = id ? document.getElementById(id) : null;
+        if (target) {
+          const clones = target.closest("details.sheet-clones");
+          if (clones) clones.open = true;
+        }
         return;
       }
       const navBtn = e.target.closest("[data-cut-nav]");
@@ -10791,6 +11095,14 @@ html { scroll-padding-bottom: 110px; }
       if (!host || !host.contains(e.relatedTarget)) clear();
     });
     root.addEventListener("focusout", clear);
+
+    // فتح/غلق مجموعة الألواح المطابقة بيتحفظ عشان يفضل زي ما هو بعد إعادة الرسم
+    root.addEventListener("toggle", e => {
+      const det = e.target;
+      if (!det || !det.classList || !det.classList.contains("sheet-clones")) return;
+      const key = det.dataset.cloneOf || "";
+      if (det.open) openCloneGroups.add(key); else openCloneGroups.delete(key);
+    }, true);
 
     const dlg = $("sheetZoom");
     if (dlg) dlg.addEventListener("click", e => { if (e.target === dlg) closeZoom(); });
@@ -11207,7 +11519,7 @@ html { scroll-padding-bottom: 110px; }
 
   function costText(t) {
     if (!t.priced.length) return "غير محددة";
-    return t.cost.toLocaleString("ar-EG") + " جنيه" + (t.costAll ? "" : " (أسعار جزئية)");
+    return t.cost.toLocaleString("ar-EG-u-nu-latn") + " جنيه" + (t.costAll ? "" : " (أسعار جزئية)");
   }
 
   // ---------------------------------------------------------------------------
@@ -11418,9 +11730,9 @@ html { scroll-padding-bottom: 110px; }
 
     const settingsRows = [
       ["مقاس اللوح العام", iso(fmt(plan.sheetL) + " × " + fmt(plan.sheetW) + " سم")],
-      ["المساحة الصافية بعد التطهير", iso(fmt(plan.usableL) + " × " + fmt(plan.usableW) + " سم")],
+      ["المساحة الصافية بعد التنظيف", iso(fmt(plan.usableL) + " × " + fmt(plan.usableW) + " سم")],
       ["سمك الشفرة", fmt(plan.kerf * 10) + " مم"],
-      ["تطهير الحواف", fmt(plan.trim) + " سم من كل حرف"],
+      ["تنظيف الحواف", fmt(plan.trim) + " سم من كل حرف"],
       ["اتجاه التقطيع العام", dirNames[plan.direction] || plan.direction],
       ["بُعد مفحار الظهر", fmt(plan.grooveDist) + " سم من الحرف"],
       ["تخانة المفحار", fmt(plan.grooveThick * 10) + " مم"],
@@ -11443,7 +11755,7 @@ html { scroll-padding-bottom: 110px; }
     t.groupStats.forEach(gs => {
       matHtml += "<tr><td><b>" + esc(gs.g.name) + '</b></td><td dir="ltr">' + fmt(gs.g.sheetL) + "×" + fmt(gs.g.sheetW)
         + "</td><td>" + gs.g.sheets.length + "</td><td>" + gs.placed + "</td><td>" + gs.use.toFixed(1) + "%</td><td>"
-        + (gs.cost !== null ? gs.cost.toLocaleString("ar-EG") + " جنيه" : "—") + "</td></tr>";
+        + (gs.cost !== null ? gs.cost.toLocaleString("ar-EG-u-nu-latn") + " جنيه" : "—") + "</td></tr>";
     });
     matHtml += "</tbody></table>";
 
@@ -12145,6 +12457,7 @@ html { scroll-padding-bottom: 110px; }
   const UE = root.Herfa.unitsEngine, UnitsUI = root.Herfa.unitsUI;
   const UI = root.Herfa.piecesUI, IO = root.Herfa.io, Store = root.Herfa.storage;
   const R = root.Herfa.render, ME = root.Herfa.manualEdit, Print = root.Herfa.print;
+  const Dialog = root.Herfa.dialog;
   const $ = id => document.getElementById(id);
   const DEFAULTS = {
     sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
@@ -12258,7 +12571,7 @@ html { scroll-padding-bottom: 110px; }
     if (!draft || !draft.savedAt) { el.hidden = true; el.textContent = ""; return; }
     el.hidden = false;
     el.textContent = "آخر حفظ تلقائي: " + relativeSaveTime(draft.savedAt);
-    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG"); } catch (e) { el.title = ""; }
+    try { el.title = new Date(draft.savedAt).toLocaleString("ar-EG-u-nu-latn"); } catch (e) { el.title = ""; }
   }
 
   function renderDraftBanner() {
@@ -12268,7 +12581,7 @@ html { scroll-padding-bottom: 110px; }
     if (!draft) { banner.hidden = true; return; }
     let when = "";
     try {
-      when = new Date(draft.savedAt).toLocaleString("ar-EG", {
+      when = new Date(draft.savedAt).toLocaleString("ar-EG-u-nu-latn", {
         hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"
       });
     } catch (e) {}
@@ -12456,13 +12769,13 @@ html { scroll-padding-bottom: 110px; }
   // ---------------------------------------------------------------------------
   const SETTING_ERROR_FIELDS = [
     ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
-    ["تطهير الحروف", "trim"], ["سعر اللوح", "price"],
+    ["تنظيف/قص حروف اللوح", "trim"], ["سعر اللوح", "price"],
     ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
     ["اتجاه التقطيع", "direction"]
   ];
 
   function settingTargetForError(message) {
-    if (/التطهير أكبر/.test(message)) return $("trim");
+    if (/تنظيف الحروف أكبر/.test(message)) return $("trim");
     const hit = SETTING_ERROR_FIELDS.find(([label]) => String(message).startsWith(label));
     return hit ? $(hit[1]) : null;
   }
@@ -12566,6 +12879,35 @@ html { scroll-padding-bottom: 110px; }
     if (!el) return;
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  // «إضافة قطعة» من الشريط الثابت: يفتح تبويب القطع ويضيف صف جاهز للكتابة
+  function addPieceFromBar() {
+    if (UnitsUI) UnitsUI.switchTab("pieces");
+    const row = UI.addRow();
+    if (!row) return;
+    const name = row.querySelector(".name");
+    if (name) name.focus({ preventScroll: true });
+    try { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+  }
+
+  // «روح للنتيجة»: ينزل لخطة التقطيع لو موجودة، وإلا يوضح إن لسه مفيش نتيجة
+  function goToResult() {
+    if (!PLAN) { showToast("لسه مفيش نتيجة — اضغط «احسب التقطيع» الأول."); return; }
+    scrollToResult();
+  }
+
+  // ارتفاع الشريط الثابت بيتقاس ويتحط في CSS عشان يبقى للمحتوى padding سفلي بقده
+  function watchCalcBarHeight() {
+    const bar = $("calcBar");
+    if (!bar) return;
+    const apply = () => {
+      const h = Math.ceil(bar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--calc-bar-h", h + "px");
+    };
+    apply();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(apply).observe(bar);
+    else window.addEventListener("resize", apply);
   }
 
   function calc(opts) {
@@ -12728,20 +13070,30 @@ html { scroll-padding-bottom: 110px; }
     return proj;
   }
 
-  function saveProject() {
-    const name = (prompt("اسم الشغلانة:") || "").trim();
+  async function saveProject() {
+    const name = await Dialog.prompt("اسم الشغلانة:", {
+      title: "حفظ الشغلانة", placeholder: "مثال: مطبخ العميل", confirmLabel: "حفظ"
+    });
     if (!name) return;
-    const res = Store.putProject(name, collectProject(name));
+    if (Store.getProject(name)) {
+      const ok = await Dialog.confirm("فيه شغلانة محفوظة بنفس الاسم «" + name + "». أستبدلها؟", {
+        title: "استبدال شغلانة؟", confirmLabel: "استبدل", danger: true
+      });
+      if (!ok) return;
+    }
+    const res = Store.putProject(name, collectProject(name), { overwrite: true });
     if (res.ok) { clearDraft(); showToast("اتحفظت «" + name + "» في المتصفح ✅"); }
     else if (!res.cancelled && res.error) showToast(res.error);
   }
 
-  function saveProjectFile() {
-    const name = (prompt("اسم الشغلانة:", "شغلانة") || "").trim();
+  async function saveProjectFile() {
+    const name = await Dialog.prompt("اسم الشغلانة:", {
+      title: "حفظ كملف شغلانة", value: "شغلانة", confirmLabel: "تنزيل الملف"
+    });
     if (!name) return;
     Store.downloadJSON(collectProject(name), name);
     clearDraft();
-    showToast("اتنزّل ملف «" + name + ".json» ✅");
+    showToast("اتنزّل ملف الشغلانة «" + name + ".json» ✅");
   }
 
   function openProjectFile(input) {
@@ -12752,7 +13104,7 @@ html { scroll-padding-bottom: 110px; }
     reader.onload = function () {
       let parsed;
       try { parsed = JSON.parse(reader.result); }
-      catch (e) { showToast("الملف مش JSON صالح. البيانات الحالية زي ما هي."); return; }
+      catch (e) { showToast("ملف الشغلانة مش صالح. البيانات الحالية زي ما هي."); return; }
       const { project, error } = V.validateProject(parsed);
       if (error) { showToast("مش هفتح الملف: " + error); return; }
       if (applyProject(project)) {
@@ -12779,10 +13131,13 @@ html { scroll-padding-bottom: 110px; }
     }
   }
 
-  function deleteProject() {
+  async function deleteProject() {
     const name = $("projectList").value;
     if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
-    if (!confirm("أمسح «" + name + "»؟")) return;
+    const ok = await Dialog.confirm("أمسح «" + name + "» من الشغلانات المحفوظة؟", {
+      title: "حذف شغلانة", confirmLabel: "امسح", danger: true
+    });
+    if (!ok) return;
     const backup = Store.getProject(name);
     const res = Store.removeProject(name);
     if (!res.ok) { showToast(res.error); return; }
@@ -12790,7 +13145,7 @@ html { scroll-padding-bottom: 110px; }
       label: "تراجع",
       onClick: () => {
         if (!backup) return;
-        const back = Store.putProject(name, backup);
+        const back = Store.putProject(name, backup, { overwrite: true });
         showToast(back.ok ? "رجعت «" + name + "» ✅" : (back.error || "مش قادر أرجعها."));
       }
     });
@@ -12804,8 +13159,11 @@ html { scroll-padding-bottom: 110px; }
     sheetW.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  function newProject() {
-    if (!confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟")) return;
+  async function newProject() {
+    const ok = await Dialog.confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟", {
+      title: "شغلانة جديدة", confirmLabel: "ابدأ جديدة"
+    });
+    if (!ok) return;
     setSettingsValues(DEFAULTS);
     UI.clearRows();
     UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
@@ -13065,6 +13423,8 @@ html { scroll-padding-bottom: 110px; }
         case "save-file": saveProjectFile(); break;
         case "open-file": $("projectFile").click(); break;
         case "new-project": newProject(); break;
+        case "add-piece": addPieceFromBar(); break;
+        case "go-result": goToResult(); break;
         case "export-excel": IO.exportExcel(); break;
         case "toggle-import": IO.toggleImport(); break;
         case "undo-import": IO.undoImport(); break;
@@ -13125,6 +13485,7 @@ html { scroll-padding-bottom: 110px; }
   // ---------------------------------------------------------------------------
   function init() {
     initTheme();
+    if (Dialog) Dialog.init();
     UI.init();
     R.init();
     ME.init({
@@ -13189,6 +13550,7 @@ html { scroll-padding-bottom: 110px; }
     bindInputWatch();
     bindGlobalScopeNotice();
     bindActions();
+    watchCalcBarHeight();
     renderDraftBanner();
     updateSampleBanner();
     updateAutosaveIndicator();
