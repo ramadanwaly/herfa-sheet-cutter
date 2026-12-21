@@ -7,6 +7,7 @@
   const UE = root.Herfa.unitsEngine;
   const UI = root.Herfa.piecesUI;
   const Store = root.Herfa.storage;
+  const Dialog = root.Herfa.dialog;
   const $ = id => document.getElementById(id);
 
   let ctx = {};
@@ -649,13 +650,15 @@
   }
 
   // الدمج وإعادة الحساب بزر صريح فقط
-  function syncUnitsToPiecesAndCalc(opts) {
+  async function syncUnitsToPiecesAndCalc(opts) {
     opts = opts || {};
     if (pendingMode !== "pending") return;
     clearUnitUndo();
     let clearSamples = false;
     if (UNITS.length && UI.isDefaultSampleTable()) {
-      clearSamples = confirm("جدول القطع فيه القطع التجريبية الافتراضية.\nأمسحها وأبدأ بقطع وحداتك؟");
+      clearSamples = await Dialog.confirm("جدول القطع فيه القطع التجريبية الافتراضية. أمسحها وأبدأ بقطع وحداتك؟", {
+        title: "مسح القطع التجريبية؟", confirmLabel: "امسح وابدأ"
+      });
     }
     const gs = readGlobalSettingsSafe();
     const all = UE.generateAllUnits(UNITS, WORKSHOP, gs);
@@ -998,7 +1001,7 @@
 
     const listHost = $("unitsListContainer");
     if (listHost) {
-      listHost.addEventListener("click", e => {
+      listHost.addEventListener("click", async e => {
         const btn = e.target.closest("[data-unit-item]");
         if (!btn) return;
         const itemCard = btn.closest("[data-uid]");
@@ -1030,7 +1033,10 @@
           if (ctx.toast) ctx.toast("اتكررت الوحدة — ادمج القطع لما تكون جاهز.");
         } else if (action === "delete") {
           const name = UNITS[idx].name;
-          if (!confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟")) return;
+          const ok = await Dialog.confirm("أمسح وحدة «" + name + "» وكل قطعها التلقائية؟", {
+            title: "حذف وحدة", confirmLabel: "امسح الوحدة", danger: true
+          });
+          if (!ok) return;
           ensurePendingSnapshot();
           const removed = UNITS[idx];
           UNITS.splice(idx, 1);

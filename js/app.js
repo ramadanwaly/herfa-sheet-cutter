@@ -8,6 +8,7 @@
   const UE = root.Herfa.unitsEngine, UnitsUI = root.Herfa.unitsUI;
   const UI = root.Herfa.piecesUI, IO = root.Herfa.io, Store = root.Herfa.storage;
   const R = root.Herfa.render, ME = root.Herfa.manualEdit, Print = root.Herfa.print;
+  const Dialog = root.Herfa.dialog;
   const $ = id => document.getElementById(id);
   const DEFAULTS = {
     sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
@@ -620,16 +621,26 @@
     return proj;
   }
 
-  function saveProject() {
-    const name = (prompt("اسم الشغلانة:") || "").trim();
+  async function saveProject() {
+    const name = await Dialog.prompt("اسم الشغلانة:", {
+      title: "حفظ الشغلانة", placeholder: "مثال: مطبخ العميل", confirmLabel: "حفظ"
+    });
     if (!name) return;
-    const res = Store.putProject(name, collectProject(name));
+    if (Store.getProject(name)) {
+      const ok = await Dialog.confirm("فيه شغلانة محفوظة بنفس الاسم «" + name + "». أستبدلها؟", {
+        title: "استبدال شغلانة؟", confirmLabel: "استبدل", danger: true
+      });
+      if (!ok) return;
+    }
+    const res = Store.putProject(name, collectProject(name), { overwrite: true });
     if (res.ok) { clearDraft(); showToast("اتحفظت «" + name + "» في المتصفح ✅"); }
     else if (!res.cancelled && res.error) showToast(res.error);
   }
 
-  function saveProjectFile() {
-    const name = (prompt("اسم الشغلانة:", "شغلانة") || "").trim();
+  async function saveProjectFile() {
+    const name = await Dialog.prompt("اسم الشغلانة:", {
+      title: "حفظ كملف شغلانة", value: "شغلانة", confirmLabel: "تنزيل الملف"
+    });
     if (!name) return;
     Store.downloadJSON(collectProject(name), name);
     clearDraft();
@@ -671,10 +682,13 @@
     }
   }
 
-  function deleteProject() {
+  async function deleteProject() {
     const name = $("projectList").value;
     if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
-    if (!confirm("أمسح «" + name + "»؟")) return;
+    const ok = await Dialog.confirm("أمسح «" + name + "» من الشغلانات المحفوظة؟", {
+      title: "حذف شغلانة", confirmLabel: "امسح", danger: true
+    });
+    if (!ok) return;
     const backup = Store.getProject(name);
     const res = Store.removeProject(name);
     if (!res.ok) { showToast(res.error); return; }
@@ -682,7 +696,7 @@
       label: "تراجع",
       onClick: () => {
         if (!backup) return;
-        const back = Store.putProject(name, backup);
+        const back = Store.putProject(name, backup, { overwrite: true });
         showToast(back.ok ? "رجعت «" + name + "» ✅" : (back.error || "مش قادر أرجعها."));
       }
     });
@@ -696,8 +710,11 @@
     sheetW.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  function newProject() {
-    if (!confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟")) return;
+  async function newProject() {
+    const ok = await Dialog.confirm("هتبدأ شغلانة جديدة فاضية وترجع للإعدادات الافتراضية. تكمل؟", {
+      title: "شغلانة جديدة", confirmLabel: "ابدأ جديدة"
+    });
+    if (!ok) return;
     setSettingsValues(DEFAULTS);
     UI.clearRows();
     UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
@@ -1019,6 +1036,7 @@
   // ---------------------------------------------------------------------------
   function init() {
     initTheme();
+    if (Dialog) Dialog.init();
     UI.init();
     R.init();
     ME.init({

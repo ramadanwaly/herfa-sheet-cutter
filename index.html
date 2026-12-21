@@ -614,11 +614,27 @@
     </div>
   </dialog>
 
+  <dialog id="appDialog" class="app-dialog" aria-labelledby="appDialogTitle">
+    <div class="app-dialog-body">
+      <h3 id="appDialogTitle">تأكيد</h3>
+      <p id="appDialogText" class="app-dialog-text"></p>
+      <div class="field" id="appDialogField" hidden>
+        <label for="appDialogInput" id="appDialogInputLabel">الاسم</label>
+        <input id="appDialogInput" type="text" autocomplete="off">
+      </div>
+      <div class="app-dialog-actions">
+        <button type="button" class="btn btn-soft" id="appDialogCancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="appDialogOk">تمام</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <datalist id="materialNames"></datalist>
 
   <!-- ترتيب التحميل مهم: كل ملف بيضيف واجهة على Herfa -->
   <script src="js/utils.js"></script>
+  <script src="js/dialog.js"></script>
   <script src="js/units-engine.js"></script>
   <script src="js/units-3d.js"></script>
   <script src="js/packing.js"></script>

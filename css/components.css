@@ -1146,6 +1146,26 @@
 .zoom-body .board { width: 100%; max-width: none; margin: 0 auto 6px; }
 .zoom-body .sheet-legend { width: 100%; }
 
+/* نافذة التأكيد/الإدخال العامة (بدل prompt/confirm) */
+.app-dialog {
+  width: min(92vw, 440px);
+  max-width: 92vw;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+.app-dialog::backdrop { background: rgba(28, 20, 13, .55); backdrop-filter: blur(2px); }
+.app-dialog-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.app-dialog-body h3 { color: var(--wood-deep); font-size: 18px; }
+.app-dialog-text { color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+.app-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 6px; }
+.btn-danger-solid { background: var(--red); color: #fff; }
+.btn-danger-solid:hover { background: #8A2F20; }
+:root[data-theme="dark"] .btn-danger-solid { color: #22110D; }
+
 /* ============================ أدوات القطعة العايمة ============================ */
 .piece-actions {
   position: fixed;
