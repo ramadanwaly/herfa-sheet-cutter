@@ -11,6 +11,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (U) {
   "use strict";
   const EPS = 1e-6;
+  // أقل من كده الشريحة بتعتبر رفيعة جدًا ومش تنفع فضلة
+  const THIN_WASTE_CM = 2;
   const now = (typeof performance !== "undefined" && performance.now)
     ? () => performance.now() : () => Date.now();
 
@@ -238,7 +240,7 @@
   // إحصائيات الشجرة
   // ---------------------------------------------------------------------------
   function treeStats(tree) {
-    const out = { cutCount: 0, cutLength: 0, wasteCount: 0, wasteArea: 0, maxFree: 0 };
+    const out = { cutCount: 0, cutLength: 0, wasteCount: 0, wasteArea: 0, maxFree: 0, thinWaste: 0 };
     if (!tree) return out;
     const stack = [tree];
     while (stack.length) {
@@ -252,29 +254,58 @@
         out.wasteCount++;
         out.wasteArea += area;
         if (area > out.maxFree) out.maxFree = area;
+        if (Math.min(node.block.l, node.block.w) < THIN_WASTE_CM - 1e-9) out.thinWaste++;
       }
     }
     return out;
   }
 
+  // عدد مرات تغيير اتجاه القص (طولي ↔ عرضي) في تسلسل التنفيذ لكل لوح.
+  // كل تغيير معناه إن الصنايعي بيلف اللوح أو بيغيّر وضع المسطرة.
+  function axisFlipCount(tree) {
+    if (!tree) return 0;
+    let flips = 0, prev = null;
+    const stack = [tree];
+    while (stack.length) {
+      const node = stack.pop();
+      if (node.type !== "cut") continue;
+      if (prev && prev !== node.axis) flips++;
+      prev = node.axis;
+      stack.push(node.childB, node.childA); // ترتيب التنفيذ: الفرع الأول ثم التاني
+    }
+    return flips;
+  }
+
   function resultMetrics(sheets) {
-    let maxFree = 0, freeCount = 0, cutCount = 0, cutLength = 0;
+    let maxFree = 0, freeCount = 0, cutCount = 0, cutLength = 0, thinWaste = 0, axisFlips = 0;
     for (const sheet of sheets) {
       const st = treeStats(sheet.tree);
       if (st.maxFree > maxFree) maxFree = st.maxFree;
       freeCount += st.wasteCount;
       cutCount += st.cutCount;
       cutLength += st.cutLength;
+      thinWaste += st.thinWaste;
+      axisFlips += axisFlipCount(sheet.tree);
     }
-    return { sheetCount: sheets.length, maxFree, freeCount, cutCount, cutLength };
+    return { sheetCount: sheets.length, maxFree, freeCount, thinWaste, axisFlips, cutCount, cutLength };
   }
 
-  // مقارنة نتيجة بأخرى: ألواح أقل ← أكبر فضلة ← عدد فضلات أقل ← طول قص أقل
-  function compareMetrics(a, b) {
+  // مقارنة نتيجة بأخرى. الترتيب الافتراضي:
+  // ألواح أقل ← أكبر فضلة ← عدد فضلات أقل ← أقل شرائح رفيعة ← أقل تقليب ← قصات أقل ← طول قص أقل.
+  // objective بيغيّر الأولويات بعد عدد الألواح: "cuts" (أقل قصات) أو "waste" (أقل هالك).
+  const METRIC_ORDERS = {
+    sheets: ["maxFree", "freeCount", "thinWaste", "axisFlips", "cutCount", "cutLength"],
+    cuts: ["cutCount", "axisFlips", "maxFree", "freeCount", "thinWaste", "cutLength"],
+    waste: ["thinWaste", "maxFree", "freeCount", "cutCount", "axisFlips", "cutLength"]
+  };
+
+  function compareMetrics(a, b, objective) {
     if (a.sheetCount !== b.sheetCount) return a.sheetCount - b.sheetCount;
-    if (Math.abs(a.maxFree - b.maxFree) > 1e-6) return b.maxFree - a.maxFree;
-    if (a.freeCount !== b.freeCount) return a.freeCount - b.freeCount;
-    if (Math.abs(a.cutLength - b.cutLength) > 1e-6) return a.cutLength - b.cutLength;
+    const order = METRIC_ORDERS[objective] || METRIC_ORDERS.sheets;
+    for (const key of order) {
+      const av = a[key] || 0, bv = b[key] || 0;
+      if (Math.abs(av - bv) > 1e-6) return key === "maxFree" ? bv - av : av - bv;
+    }
     return 0;
   }
 
@@ -342,6 +373,7 @@
     const list = candidates();
     const maxAttempts = options.maxAttempts || defaultMaxAttempts(pieces.length);
     const timeLimit = options.timeLimitMs === undefined ? 900 : options.timeLimitMs;
+    const objective = options.objective || "sheets";
     const start = now();
     let best = null, runs = 0;
 
@@ -352,13 +384,13 @@
         getSort(cand.sortId), getScore(cand.scoreId), cand.splitId);
       runs++;
       const metrics = resultMetrics(sheets);
-      if (!best || compareMetrics(metrics, best.metrics) < 0) {
+      if (!best || compareMetrics(metrics, best.metrics, objective) < 0) {
         best = { sheets, metrics, strategy: cand };
       }
     }
 
     if (!best) {
-      const metrics = { sheetCount: 0, maxFree: 0, freeCount: 0, cutCount: 0, cutLength: 0 };
+      const metrics = { sheetCount: 0, maxFree: 0, freeCount: 0, thinWaste: 0, axisFlips: 0, cutCount: 0, cutLength: 0 };
       best = { sheets: [], metrics, strategy: null };
     }
 
@@ -542,7 +574,7 @@
   }
 
   return {
-    EPS, SORTS, SCORES, SPLIT_MODES, candidates, getSort, getScore,
+    EPS, THIN_WASTE_CM, SORTS, SCORES, SPLIT_MODES, candidates, getSort, getScore,
     pieceOrientations, allowedOrientations,
     pack, packOnce: (pieces, sheetL, sheetW, kerf, direction, sortId, scoreId, splitId) => {
       const prep = pieces.map(p => ({ piece: p, mode: (p.grain && p.grain !== "auto") ? p.grain : direction, orients: allowedOrientations(p, sheetL, sheetW, direction) }))
@@ -552,7 +584,7 @@
       const sheets = packOnce(prep, too, sheetL, sheetW, kerf, getSort(sortId), getScore(scoreId), splitId).map(sh => ({ items: sh.items, tree: sh.tree }));
       return { sheets, tooBig: too, metrics: resultMetrics(sheets) };
     },
-    treeStats, resultMetrics, compareMetrics,
+    treeStats, axisFlipCount, resultMetrics, compareMetrics,
     sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
   };
 });
