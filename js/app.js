@@ -26,6 +26,9 @@
   let draftFailed = false;
   let INPUT_ISSUES = []; // أخطاء الإدخال الحالية (خانة + رسالة)
   let inputIssueIndex = 0;
+  const FLOW_STEPS = ["pieces", "sheet", "plan"];
+  let FLOW_STEP = "pieces";
+  let applyCalcBarHeight = null;
 
   // ---------------------------------------------------------------------------
   // إشعارات
@@ -397,6 +400,12 @@
   function focusInputIssue(issue) {
     if (!issue) return;
     if (issue.source === "rows" && UnitsUI) UnitsUI.switchTab("pieces");
+    if (issue.input) {
+      const panel = issue.input.closest && issue.input.closest("[data-flow-panel]");
+      if (panel) setFlowStep(panel.dataset.flowPanel);
+      else if (issue.source === "settings") setFlowStep("sheet");
+      else if (issue.source === "rows") setFlowStep("pieces");
+    }
     if (!issue.input) return;
     try { issue.input.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
     issue.input.focus({ preventScroll: true });
@@ -425,15 +434,43 @@
     el.textContent = "آخر حساب: " + sheetsWord + " · " + pieces + " قطعة";
   }
 
+  function setFlowStep(step, opts) {
+    opts = opts || {};
+    if (!FLOW_STEPS.includes(step)) return;
+    FLOW_STEP = step;
+    document.querySelectorAll("[data-flow-panel]").forEach(el => {
+      el.hidden = el.dataset.flowPanel !== step;
+    });
+    document.querySelectorAll("#flowSteps [data-flow-step]").forEach(btn => {
+      const active = btn.dataset.flowStep === step;
+      btn.classList.toggle("is-active", active);
+      if (active) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+    });
+    const bar = $("calcBar");
+    if (bar) bar.hidden = step === "plan";
+    if (applyCalcBarHeight) applyCalcBarHeight();
+    if (opts.scroll) {
+      const target = step === "plan" ? $("resultSection")
+        : step === "sheet" ? $("stepSheetPanel") : $("stepPiecesPanel");
+      if (target && target.scrollIntoView) {
+        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        try { target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } catch (e) {}
+      }
+    }
+  }
+
   function scrollToResult() {
     const el = $("resultSection");
     if (!el) return;
+    if (FLOW_STEP !== "plan") setFlowStep("plan");
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
   // «إضافة قطعة» من الشريط الثابت: يفتح تبويب القطع ويضيف صف جاهز للكتابة
   function addPieceFromBar() {
+    setFlowStep("pieces", { scroll: true });
     if (UnitsUI) UnitsUI.switchTab("pieces");
     const row = UI.addRow();
     if (!row) return;
@@ -456,6 +493,7 @@
       const h = Math.ceil(bar.getBoundingClientRect().height);
       document.documentElement.style.setProperty("--calc-bar-h", h + "px");
     };
+    applyCalcBarHeight = apply;
     apply();
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(apply).observe(bar);
     else window.addEventListener("resize", apply);
@@ -524,6 +562,7 @@
     updateCalcLast();
     clearStaleUi();
     if (opts.scroll) scrollToResult();
+    if (opts.enterCut && narrowScreen()) startMobileCutFromPlan();
   }
 
   // ---------------------------------------------------------------------------
@@ -544,7 +583,9 @@
     UI.updateMaterialSettingPlaceholders();
   }
 
-  function applyProject(p) {
+  function applyProject(p, options) {
+    options = options || {};
+    if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     const snap = {
       settings: UI.readSettingsRaw(), rows: UI.snapshotRows(),
       material: UI.materialSettingsSnapshotObject(), plan: PLAN,
@@ -577,6 +618,7 @@
         R.renderPlan(PLAN);
       }
       updateSampleBanner();
+      if (options.enterCut !== false && narrowScreen()) startMobileCutFromPlan();
       return true;
     } catch (err) {
       // رجّع كل حاجة زي ما كانت بدل ما نسيب الصفحة نص مقدّمة ونص قديمة
@@ -715,6 +757,7 @@
       title: "شغلانة جديدة", confirmLabel: "ابدأ جديدة"
     });
     if (!ok) return;
+    if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     setSettingsValues(DEFAULTS);
     UI.clearRows();
     UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
@@ -733,10 +776,12 @@
     clearDraft();
     updateSampleBanner();
     updateAutosaveIndicator();
+    setFlowStep("pieces", { scroll: true });
     showToast("شغلانة جديدة فاضية — اكتب أول قطعة واضغط «احسب التقطيع».");
   }
 
   function loadExample() {
+    if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     setSettingsValues(DEFAULTS);
     UI.loadDefaults();
     UI.setMaterialSettings({});
@@ -749,6 +794,7 @@
     clearStaleUi();
     clearDraft();
     calc({ scroll: false });
+    setFlowStep("pieces", { scroll: true });
     updateSampleBanner();
     showToast("دي قطع المثال للتجربة — عدّلها أو ابدأ من جديد.");
   }
@@ -920,8 +966,15 @@
 
   function bindActions() {
     const calcBtn = $("calcBtn");
-    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true, focusError: true }));
+    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true, focusError: true, enterCut: true }));
     bindPrintOptionsDialog();
+    document.querySelectorAll("#flowSteps [data-flow-step]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const step = btn.dataset.flowStep;
+        if (step === "plan" && !PLAN) { showToast("لسه مفيش نتيجة — اضغط «احسب التقطيع» الأول."); return; }
+        setFlowStep(step, { scroll: true });
+      });
+    });
 
     document.addEventListener("click", e => {
       document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
@@ -976,8 +1029,8 @@
         case "new-project": newProject(); break;
         case "add-piece": addPieceFromBar(); break;
         case "go-result": goToResult(); break;
-        case "export-excel": IO.exportExcel(); break;
-        case "toggle-import": IO.toggleImport(); break;
+        case "export-excel": if (UnitsUI) UnitsUI.switchTab("pieces"); IO.exportExcel(); break;
+        case "toggle-import": if (UnitsUI) UnitsUI.switchTab("pieces"); IO.toggleImport(); break;
         case "undo-import": IO.undoImport(); break;
         case "copy-export": IO.copyExport(); break;
         case "do-import": IO.doImport(); break;
@@ -1001,7 +1054,7 @@
           }
           break;
         }
-        case "recalc": calc({ scroll: true }); break;
+        case "recalc": calc({ scroll: true, enterCut: true }); break;
         case "back-auto": calc(); break;
         case "undo-manual": ME.undoManual(); break;
         case "close-zoom": R.closeZoom(); break;
@@ -1017,7 +1070,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         if (document.querySelector("dialog[open]")) return;
         e.preventDefault();
-        calc({ scroll: true });
+        calc({ scroll: true, enterCut: true });
       }
     });
 
@@ -1032,13 +1085,41 @@
   }
 
   // ---------------------------------------------------------------------------
+  // وضع القص للموبايل: الدخول التلقائي بعد الحساب/فتح الشغلانة واسترجاع الجلسة
+  // ---------------------------------------------------------------------------
+  function narrowScreen() {
+    return typeof window !== "undefined" && window.innerWidth <= 760;
+  }
+
+  function startMobileCutFromPlan() {
+    if (!PLAN || !narrowScreen() || !R.startMobileCut) return false;
+    let first = null;
+    PLAN.groups.some((g, gi) => g.sheets.some((sh, si) => {
+      if (P.sequenceForSheet(sh)) { first = { gi, si }; return true; }
+      return false;
+    }));
+    if (!first) return false;
+    return R.startMobileCut({
+      g: first.gi, s: first.si, step: 1,
+      project: collectProject("شغلانة")
+    });
+  }
+
+  function handleMobileCutExit() {
+    setFlowStep("plan", { scroll: true });
+  }
+
+  // ---------------------------------------------------------------------------
   // التهيئة
   // ---------------------------------------------------------------------------
   function init() {
     initTheme();
     if (Dialog) Dialog.init();
     UI.init();
-    R.init();
+    R.init({
+      toast: showToast,
+      onMobileCutExit: handleMobileCutExit
+    });
     ME.init({
       getPlan: () => PLAN,
       isCurrent: () => isCurrent(),
@@ -1106,12 +1187,32 @@
     updateSampleBanner();
     updateAutosaveIndicator();
     setInterval(updateAutosaveIndicator, 30000);
-    // لو فيه شغل محفوظ تلقائياً، ما نعرضش نتيجة المثال قبل ما المستخدم يختار
-    if (readDraft()) {
-      $("resultContent").innerHTML = "";
-      updateCalcLast();
-    } else {
-      calc();
+    setFlowStep("pieces");
+    // لو المستخدم كان جوه وضع القص على الموبايل وقفل الصفحة، نرجّعه لنفس القصّة
+    const savedCut = narrowScreen() && R.getMobileCutSession ? R.getMobileCutSession() : null;
+    let restoredCut = false;
+    if (savedCut) {
+      const { project, error } = V.validateProject(savedCut.project);
+      if (!error && applyProject(project, { enterCut: false })) {
+        clearDraft();
+        restoredCut = R.startMobileCut({
+          g: savedCut.g, s: savedCut.s, step: savedCut.step,
+          project: savedCut.project
+        });
+        if (restoredCut) { updateSampleBanner(); updateAutosaveIndicator(); }
+        else if (R.clearMobileCutSession) R.clearMobileCutSession();
+      } else if (R.clearMobileCutSession) {
+        R.clearMobileCutSession();
+      }
+    }
+    if (!restoredCut) {
+      // لو فيه شغل محفوظ تلقائياً، ما نعرضش نتيجة المثال قبل ما المستخدم يختار
+      if (readDraft()) {
+        $("resultContent").innerHTML = "";
+        updateCalcLast();
+      } else {
+        calc();
+      }
     }
   }
 

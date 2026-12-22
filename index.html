@@ -87,6 +87,18 @@
           </details>
           <input id="projectFile" type="file" accept=".json,application/json" hidden>
         </nav>
+        <details class="proj-menu file-menu" id="fileMenu">
+          <summary class="btn btn-quiet btn-sm" title="قائمة الملف" aria-label="قائمة الملف">
+            <svg class="icon"><use href="#i-file"/></svg><span>ملف</span>
+          </summary>
+          <div class="proj-menu-list">
+            <button type="button" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>ابدأ من جديد</button>
+            <button type="button" data-action="load-example"><svg class="icon"><use href="#i-tag"/></svg>جرّب مثالاً</button>
+            <button type="button" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
+            <button type="button" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
+            <button type="button" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
+          </div>
+        </details>
         <button type="button" class="btn btn-icon btn-quiet btn-sm theme-toggle" id="themeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
           <svg class="icon"><use href="#i-moon"/></svg>
         </button>
@@ -95,22 +107,21 @@
     </header>
 
     <main class="page">
+      <div id="draftBanner" class="draft-banner" hidden></div>
+      <div id="inputErrorBanner" class="input-error-banner" hidden></div>
+      <nav class="flow-steps no-print" id="flowSteps" aria-label="خطوات العمل">
+        <button type="button" class="flow-step is-active" data-flow-step="pieces" aria-current="step"><span class="flow-step-num">①</span>القطع</button>
+        <button type="button" class="flow-step" data-flow-step="sheet"><span class="flow-step-num">②</span>اللوح</button>
+        <button type="button" class="flow-step" data-flow-step="plan"><span class="flow-step-num">③</span>خطة القص</button>
+      </nav>
       <section class="input-flow" aria-label="المدخلات">
-        <div id="draftBanner" class="draft-banner" hidden></div>
-        <div id="inputErrorBanner" class="input-error-banner" hidden></div>
+        <div id="stepPiecesPanel" class="flow-panel" data-flow-panel="pieces">
         <!-- الخطوة 1: الوحدات والقطع المطلوبة -->
         <div class="section-heading">
           <div>
             <span class="eyebrow">الخطوة 1</span>
             <h2>الوحدات والقطع المطلوبة</h2>
             <p class="section-sub">ابني وحداتك بالمقاسات (مطابخ، دواليب، موبيليا) وتطلع قطعها وشريط الحرف والمفحار والإكسسوارات أوتوماتيك، أو عدّل وأضف في جدول القطع مباشرة.</p>
-          </div>
-          <div class="heading-tools no-print" aria-label="أدوات الجدول">
-            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>ابدأ من جديد</button>
-            <button type="button" class="btn btn-quiet btn-sm" data-action="load-example"><svg class="icon"><use href="#i-tag"/></svg>جرّب مثالاً</button>
-            <button type="button" class="btn btn-quiet btn-sm" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
-            <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
-            <button type="button" class="btn btn-quiet btn-sm" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
           </div>
         </div>
 
@@ -176,10 +187,6 @@
                     <label for="uf_type">نوع الوحدة</label>
                     <select id="uf_type"></select>
                   </div>
-                  <div class="field field-span-2">
-                    <label for="uf_name">اسم / كود الوحدة</label>
-                    <input id="uf_name" type="text" placeholder="مثال: علبة سفلية 1" autocomplete="off">
-                  </div>
                   <div class="field">
                     <label for="uf_qty">العدد</label>
                     <input id="uf_qty" type="text" inputmode="numeric" value="1" autocomplete="off">
@@ -196,31 +203,35 @@
                     <label for="uf_d">العمق <small>سم</small></label>
                     <input id="uf_d" type="text" inputmode="decimal" value="56" autocomplete="off">
                   </div>
-                  <div class="field">
-                    <label for="uf_heightMode">طريقة إدخال الارتفاع</label>
-                    <select id="uf_heightMode">
-                      <option value="net">صافي العلبة</option>
-                      <option value="total">شامل الأرجل / الوزرة</option>
-                    </select>
-                  </div>
-                  <div class="field" id="uf_legField" hidden>
-                    <label for="uf_legHeight">ارتفاع الأرجل المخصوم <small>سم</small></label>
-                    <input id="uf_legHeight" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
-                  </div>
-                  <div class="field">
-                    <label for="uf_depthMode">طريقة إدخال العمق</label>
-                    <select id="uf_depthMode">
-                      <option value="carcass">عمق العلبة فقط</option>
-                      <option value="total">شامل الضلفة</option>
-                    </select>
-                  </div>
                 </div>
 
                 <div class="unit-form-grid unit-specific-grid" id="unitSpecificFields"></div>
 
                 <details class="unit-advanced">
-                  <summary>خيارات التجميع والخامات المخصصة للوحدة</summary>
+                  <summary>خيارات إضافية</summary>
                   <div class="unit-form-grid unit-advanced-grid">
+                    <div class="field field-span-2">
+                      <label for="uf_name">اسم / كود الوحدة</label>
+                      <input id="uf_name" type="text" placeholder="مثال: علبة سفلية 1" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_heightMode">طريقة إدخال الارتفاع</label>
+                      <select id="uf_heightMode">
+                        <option value="net">صافي العلبة</option>
+                        <option value="total">شامل الأرجل / الوزرة</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_legField" hidden>
+                      <label for="uf_legHeight">ارتفاع الأرجل المخصوم <small>سم</small></label>
+                      <input id="uf_legHeight" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_depthMode">طريقة إدخال العمق</label>
+                      <select id="uf_depthMode">
+                        <option value="carcass">عمق العلبة فقط</option>
+                        <option value="total">شامل الضلفة</option>
+                      </select>
+                    </div>
                     <div class="field">
                       <label for="uf_assembly">أسلوب تجميع البدن</label>
                       <select id="uf_assembly">
@@ -324,6 +335,9 @@
                         <button type="button" class="btn btn-soft btn-xs" id="unitDoorsToggle" aria-pressed="false" hidden>
                           <svg class="icon"><use href="#i-cube"/></svg><span>فتح الضلف</span>
                         </button>
+                        <button type="button" class="btn btn-soft btn-xs" id="unitPiecesToggle" aria-expanded="false" aria-controls="unitPreviewPieces">
+                          <svg class="icon"><use href="#i-tag"/></svg><span>عرض القطع</span>
+                        </button>
                         <button type="button" class="btn btn-soft btn-xs" id="printUnitBtn">
                           <svg class="icon"><use href="#i-print"/></svg>طباعة الوحدة
                         </button>
@@ -333,7 +347,7 @@
                   </div>
                   <div id="unitPreviewAlerts"></div>
                   <div class="unit-svg-wrap" id="unitPreviewSvg"></div>
-                  <div class="unit-mini-scroll" id="unitPreviewPieces"></div>
+                  <div class="unit-mini-scroll" id="unitPreviewPieces" hidden></div>
                 </div>
               </div>
             </div>
@@ -379,7 +393,9 @@
           </div>
         </div>
         </div>
+        </div>
 
+        <div id="stepSheetPanel" class="flow-panel" data-flow-panel="sheet" hidden>
         <!-- الخطوة 2: الإعدادات -->
         <div class="section-heading">
           <div>
@@ -453,6 +469,7 @@
             </table>
           </div>
         </div>
+        </div>
 
         <div class="calc-bar no-print" id="calcBar">
           <div class="calc-note">
@@ -470,18 +487,12 @@
             <button type="button" class="btn btn-bar-quick" data-action="go-result">
               <svg class="icon"><use href="#i-arrow"/></svg>روح للنتيجة
             </button>
-            <button type="button" class="btn btn-bar-outline" data-action="print-plan">
-              <svg class="icon"><use href="#i-print"/></svg>طباعة الخطة
-            </button>
-            <button type="button" class="btn btn-bar-outline" data-action="print-labels">
-              <svg class="icon"><use href="#i-tag"/></svg>طباعة الملصقات
-            </button>
           </div>
         </div>
       </section>
 
       <!-- الخطوة 3: النتيجة -->
-      <section class="result-section" id="resultSection" aria-label="نتيجة التقطيع">
+      <section class="result-section" id="resultSection" data-flow-panel="plan" aria-label="نتيجة التقطيع" hidden>
         <div class="section-heading result-heading">
           <div>
             <span class="eyebrow">الخطوة 3</span>
@@ -506,6 +517,39 @@
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
       <span class="app-version">v3.2.0</span>
     </footer>
+  </div>
+
+  <!-- وضع القص للموبايل: لوح واحد وقصّة واحدة بخط كبير -->
+  <div id="mobileCutMode" class="mcut no-print" hidden>
+    <div class="mcut-shell" role="dialog" aria-modal="true" aria-label="وضع القص">
+      <header class="mcut-head">
+        <div class="mcut-head-row">
+          <span class="pill pill-wood" id="mcutSheetLabel">لوح</span>
+          <button type="button" class="btn btn-soft btn-sm mcut-exit" id="mcutExitBtn">
+            <svg class="icon"><use href="#i-close"/></svg>خروج للبرنامج
+          </button>
+        </div>
+        <div class="cut-progress mcut-progress">
+          <div class="cut-progress-head"><span class="cut-progress-text" id="mcutProgressText"></span><span class="cut-progress-kind" id="mcutProgressKind"></span></div>
+          <div class="cut-progress-track" id="mcutProgressTrack" role="progressbar" aria-label="تقدم وضع القص" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><i></i></div>
+        </div>
+      </header>
+      <main class="mcut-stage" id="mcutStage">
+        <div class="cut-ruler mcut-ruler">
+          <span class="cut-ruler-label">اضبط المسطرة</span>
+          <b class="cut-ruler-value"><span id="mcutRulerNum">—</span><small id="mcutRulerUnit">سم</small></b>
+        </div>
+        <div class="mcut-info">
+          <strong class="cut-player-title" id="mcutTitle"></strong>
+          <p class="cut-player-desc" id="mcutDesc"></p>
+        </div>
+        <div class="mcut-board" id="mcutBoard"></div>
+      </main>
+      <footer class="mcut-actions">
+        <button type="button" class="btn btn-cut-nav mcut-prev" id="mcutPrevBtn">رجوع</button>
+        <button type="button" class="btn btn-cut-next mcut-done" id="mcutDoneBtn">تم، اللي بعدها</button>
+      </footer>
+    </div>
   </div>
 
   <!-- مكان الطباعة: الصفحات بتتبني هنا عند الطباعة -->

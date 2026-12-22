@@ -495,6 +495,34 @@
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 10px;
 }
+.kpi-grid.kpi-grid-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.summary-more {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.summary-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--wood-deep);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.summary-more > summary::-webkit-details-marker { display: none; }
+.summary-more > summary::after { content: "▾"; font-size: 12px; line-height: 1; }
+.summary-more[open] > summary { background: var(--surface-2); border-color: var(--amber-line); }
+.summary-more[open] > summary::after { content: "▴"; }
+.summary-more-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.summary-more-body .summary-meta { margin-top: 0; padding-top: 12px; }
+.summary-more-body .sheet-jumps { margin-top: 0; }
 .kpi {
   background: #fff;
   border: 1px solid var(--line);
@@ -1291,6 +1319,96 @@
 .sheet-card.cut-mode .cut-bar > * { width: min(100%, 760px); margin-inline: auto; }
 .has-cut-bar .result-section { padding-bottom: 128px; }
 
+/* ============================ وضع القص للموبايل ============================ */
+.mcut {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: var(--bg);
+  overflow: hidden;
+}
+.mcut-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--bg);
+}
+.mcut-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 22px -20px rgba(42, 32, 24, .55);
+}
+.mcut-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#mcutSheetLabel {
+  font-size: 14px;
+  padding: 6px 12px;
+  white-space: normal;
+  line-height: 1.5;
+}
+.mcut-exit {
+  flex: none;
+  min-height: 44px;
+  padding: 7px 13px;
+  font-size: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--wood-deep);
+  box-shadow: 0 1px 2px rgba(42, 32, 24, .08);
+}
+.mcut-exit:hover { background: var(--amber-soft); border-color: var(--amber); }
+.mcut-progress .cut-progress-head { font-size: 15px; }
+.mcut-progress-track { height: 12px; }
+.mcut-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mcut-ruler {
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 18px 10px;
+}
+.mcut-ruler .cut-ruler-label { font-size: 14px; }
+.mcut-ruler .cut-ruler-value { font-size: clamp(46px, 15vw, 64px); }
+.mcut-ruler .cut-ruler-value small { font-size: 18px; }
+.mcut-info { display: flex; flex-direction: column; gap: 5px; }
+.mcut-info .cut-player-title { font-size: 21px; }
+.mcut-info .cut-player-desc { flex-basis: auto; font-size: 15.5px; line-height: 1.75; margin: 0; }
+.mcut-board .board { width: 100%; max-width: 100%; margin: 2px 0 0; }
+.mcut-board .sheet { --piece-font: clamp(10px, 2.8vw, 14px); }
+.mcut-actions {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  box-shadow: 0 -16px 36px -24px rgba(42, 32, 24, .5);
+}
+.mcut-actions .btn { min-height: 64px; border-radius: 14px; }
+.mcut-prev { flex: 0 0 34%; font-size: 18px; }
+.mcut-done { flex: 1 1 auto; font-size: 19px; }
+.mcut-prev[disabled] { opacity: .45; }
+body.has-mobile-cut { overflow: hidden; }
+
 .cut-guide {
   position: absolute;
   inset: 0;
@@ -1387,6 +1505,10 @@
   .sheet-card { padding: 12px 12px 14px; border-radius: var(--radius-lg); }
   .summary-card { padding: 14px; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi-grid.kpi-grid-top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .kpi-grid.kpi-grid-top .kpi { padding: 8px 8px 9px; }
+  .kpi-grid.kpi-grid-top .kpi-value { font-size: 18px; }
+  .kpi-grid.kpi-grid-top .kpi-sub { font-size: 10.5px; }
   .kpi { padding: 9px 10px 10px; }
   .kpi-value { font-size: 21px; }
   .kpi.kpi-wide { grid-column: 1 / -1; }
@@ -1441,6 +1563,7 @@
   .pcell-grain { grid-row: 3; grid-column: 3 / 7; }
   .pcell-edges { grid-row: 5; grid-column: 1 / 7; }
   .kpi-grid { grid-template-columns: 1fr; }
+  .kpi-grid.kpi-grid-top { grid-template-columns: 1fr; }
 }
 
 /* ============================ تبويبات وباني الوحدات ============================ */
@@ -1943,3 +2066,16 @@
     linear-gradient(135deg, #3A2414, #553416);
   border-color: rgba(255, 232, 196, .12);
 }
+
+
+/* ============================ الوضع الليلي: الخطوات والتفاصيل ووضع القص ============================ */
+:root[data-theme="dark"] .flow-steps { background: rgba(30, 24, 18, .94); border-color: var(--line); }
+:root[data-theme="dark"] .flow-step:hover { background: var(--surface-2); color: var(--wood-deep); }
+:root[data-theme="dark"] .flow-step.is-active { color: #1E1710; background: linear-gradient(180deg, #E0B27A, #C58E4E); }
+:root[data-theme="dark"] .summary-more > summary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+:root[data-theme="dark"] .summary-more[open] > summary { background: var(--surface-2); }
+:root[data-theme="dark"] .mcut,
+:root[data-theme="dark"] .mcut-shell { background: var(--bg); }
+:root[data-theme="dark"] .mcut-head,
+:root[data-theme="dark"] .mcut-actions { background: var(--surface); }
+:root[data-theme="dark"] .mcut-exit { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }

@@ -21,6 +21,11 @@
   // Wake Lock: منع نوم الشاشة أثناء وضع القص (بيتجاهل بهدوء لو المتصفح مش داعم)
   let wakeLock = null;
   let cutModeActive = false;
+  // وضع القص المخصص للموبايل (شاشة كاملة: لوح واحد وقصّة واحدة)
+  const CUT_SESSION_KEY = "herfa-cut-session";
+  let mobileCut = null; // { g, s, step }
+  let mobileCutProject = null;
+  let mobileCutCtx = {};
 
   // ---------------------------------------------------------------------------
   // أدوات مساعدة
@@ -590,7 +595,7 @@
       ? '<div class="kpi kpi-cost' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
         + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG-u-nu-latn") + ' <small>جنيه</small></span>'
         + '<span class="kpi-sub">' + costSub + "</span></div>"
-      : '<div class="kpi"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
+      : '<div class="kpi kpi-cost"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
         + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
     const usePct = 100 - t.wastePct;
     const unplacedKpi = t.unplaced
@@ -608,32 +613,27 @@
         + ' <span class="muted">(' + sh.items.length + " قطع)</span></a>");
     }));
 
-    return '<section class="card summary-card">'
-      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخطة</h3>'
-      + '<div class="summary-badges">'
-      + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
-      + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
-      + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
-      + "</div></div></div>"
-      + '<div class="kpi-grid">'
-      + '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
-      + ' <small>لوح</small></span><span class="kpi-sub">إجمالي كل الخامات</span></div>'
-      + unplacedKpi
-      + '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
-      + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>"
-      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
+    const sheetsKpi = '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
+      + ' <small>لوح</small></span><span class="kpi-sub">إجمالي كل الخامات</span></div>';
+    const edgeKpi = '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
+      + ' <small>متر</small></span><span class="kpi-sub">'
+      + (t.em > 0 ? U.esc(edgeBreakdownText(t, plan)) : "مفيش شريط حرف مطلوب") + "</span></div>";
+    const useKpi = '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
+      + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>";
+    const wasteKpi = '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
       + ' <small>م² فضلة تنفع</small></span>'
       + '<div class="kpi-meter" aria-hidden="true"><i class="meter-useful" style="width:' + Math.min(100, t.usefulOffcut / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i>'
       + '<i class="meter-waste" style="width:' + Math.min(100, t.actualWaste / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i></div>'
       + '<span class="kpi-sub">الهالك المساحي = الباقي اللي مش ينفع فضلة. هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
-      + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>"
-      + costHtml
-      + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
-        + ' <small>متر</small></span><span class="kpi-sub">' + U.esc(edgeBreakdownText(t, plan)) + "</span></div>" : "")
-      + (t.grooveCount > 0 ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
+      + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>";
+    const grooveKpi = t.grooveCount > 0
+      ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
         + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + len(plan.grooveDist) + " " + lenUnit() + " من الحرف · تخانة "
-        + fmt(plan.grooveThick * 10) + " مم</span></div>" : "")
-      + "</div>"
+        + fmt(plan.grooveThick * 10) + " مم</span></div>"
+      : "";
+
+    const moreHtml = '<div class="summary-more-body">'
+      + '<div class="kpi-grid">' + unplacedKpi + useKpi + wasteKpi + grooveKpi + "</div>"
       + '<div class="summary-meta">'
       + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(len(plan.sheetL) + "×" + len(plan.sheetW) + " " + lenUnit() + "") + "</span>"
       + '<span class="meta-item"><b>الصافي بعد التنظيف:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
@@ -645,6 +645,17 @@
       + suggestionHtml(plan)
       + '<p class="summary-opt-note">' + icon("alert")
       + "<span>النتيجة دي أحسن حاجة لقاها البرنامج من محاولات كتير، مش مضمونة إنها الأمثل رياضيًا. راجع اتجاه العرق قبل التقطيع.</span></p>"
+      + "</div>";
+
+    return '<section class="card summary-card">'
+      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخطة</h3>'
+      + '<div class="summary-badges">'
+      + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
+      + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
+      + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
+      + "</div></div></div>"
+      + '<div class="kpi-grid kpi-grid-top">' + sheetsKpi + costHtml + edgeKpi + "</div>"
+      + '<details class="summary-more"><summary>تفاصيل أكتر</summary>' + moreHtml + "</details>"
       + "</section>";
   }
 
@@ -742,6 +753,10 @@
       + "أو تدوس مرتين على الكمبيوتر عشان تلفها. راجع اتجاه عرق الخشب قبل التقطيع لو الاتجاه يفرق في الشغلانة.</div>";
 
     root.innerHTML = html;
+    if (mobileCut) {
+      if (!renderMobileCut()) stopMobileCut({ clearSession: true });
+      else requestWakeLock();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -752,6 +767,26 @@
     if (!scope) return;
     scope.querySelectorAll(".cut-guide").forEach(el => el.remove());
     scope.querySelectorAll(".step-card.step-active").forEach(el => el.classList.remove("step-active"));
+  }
+
+  function appendCutGuide(sheetEl, group, step) {
+    if (!sheetEl) return;
+    const guide = document.createElement("div");
+    guide.className = "cut-guide";
+    const line = document.createElement("i");
+    line.className = "cut-line cut-line-" + (step.axis === "h" ? "h" : "v");
+    const { sheetL, sheetW, trim } = group;
+    if (step.axis === "h") {
+      line.style.top = ((trim + step.pos) / sheetW * 100) + "%";
+      line.style.right = ((trim + step.block.x) / sheetL * 100) + "%";
+      line.style.width = (step.block.l / sheetL * 100) + "%";
+    } else {
+      line.style.top = ((trim + step.block.y) / sheetW * 100) + "%";
+      line.style.height = (step.block.w / sheetW * 100) + "%";
+      line.style.right = ((trim + step.pos) / sheetL * 100) + "%";
+    }
+    guide.appendChild(line);
+    sheetEl.appendChild(guide);
   }
 
   function showCutStep(gi, si, no, opts) {
@@ -769,24 +804,7 @@
     activeStep = { g: gi, s: si, no: noClamped };
 
     const sheetEl = card.querySelector(".sheet");
-    if (sheetEl) {
-      const guide = document.createElement("div");
-      guide.className = "cut-guide";
-      const line = document.createElement("i");
-      line.className = "cut-line cut-line-" + (step.axis === "h" ? "h" : "v");
-      const { sheetL, sheetW, trim } = group;
-      if (step.axis === "h") {
-        line.style.top = ((trim + step.pos) / sheetW * 100) + "%";
-        line.style.right = ((trim + step.block.x) / sheetL * 100) + "%";
-        line.style.width = (step.block.l / sheetL * 100) + "%";
-      } else {
-        line.style.top = ((trim + step.block.y) / sheetW * 100) + "%";
-        line.style.height = (step.block.w / sheetW * 100) + "%";
-        line.style.right = ((trim + step.pos) / sheetL * 100) + "%";
-      }
-      guide.appendChild(line);
-      sheetEl.appendChild(guide);
-    }
+    appendCutGuide(sheetEl, group, step);
     const activeCard = card.querySelector('.step-card[data-step="' + noClamped + '"]');
     if (activeCard) activeCard.classList.add("step-active");
 
@@ -873,6 +891,167 @@
   }
 
   // ---------------------------------------------------------------------------
+  // وضع القص للموبايل (≤760px): لوح واحد وقصّة واحدة بخط كبير + حفظ الجلسة
+  // ---------------------------------------------------------------------------
+  function getMobileCutSession() {
+    try {
+      const raw = localStorage.getItem(CUT_SESSION_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.active && parsed.project ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function clearMobileCutSession() {
+    try { localStorage.removeItem(CUT_SESSION_KEY); } catch (e) {}
+  }
+
+  function writeMobileCutSession() {
+    if (!mobileCut) return;
+    try {
+      localStorage.setItem(CUT_SESSION_KEY, JSON.stringify({
+        active: true, project: mobileCutProject,
+        g: mobileCut.g, s: mobileCut.s, step: mobileCut.step, savedAt: Date.now()
+      }));
+    } catch (e) { /* التخزين غير متاح — وضع القص نفسه شغال عادي */ }
+  }
+
+  function cutSheetRefs() {
+    const refs = [];
+    if (!PLAN) return refs;
+    let no = 0;
+    PLAN.groups.forEach((group, gi) => {
+      group.sheets.forEach((sheet, si) => {
+        no++;
+        const seq = P.sequenceForSheet(sheet);
+        if (seq) refs.push({ gi, si, sheetNo: no, sheet, group, seq });
+      });
+    });
+    return refs;
+  }
+
+  function renderMobileCut() {
+    if (!mobileCut || !PLAN) return false;
+    const el = $("mobileCutMode");
+    if (!el) return false;
+    const refs = cutSheetRefs();
+    if (!refs.length) return false;
+    let ref = refs.find(r => r.gi === mobileCut.g && r.si === mobileCut.s);
+    if (!ref) {
+      ref = refs[0];
+      mobileCut.g = ref.gi;
+      mobileCut.s = ref.si;
+      mobileCut.step = 1;
+    }
+    const seq = ref.seq;
+    mobileCut.step = Math.max(1, Math.min(seq.steps.length, +mobileCut.step || 1));
+    const step = seq.steps[mobileCut.step - 1];
+    const wt = cutStepText(step);
+    const refIndex = refs.indexOf(ref);
+    const totalSheets = PLAN.groups.reduce((sum, g) => sum + g.sheets.length, 0);
+
+    const sheetLabel = $("mcutSheetLabel");
+    if (sheetLabel) {
+      sheetLabel.textContent = "لوح " + ref.sheetNo + " من " + totalSheets
+        + (PLAN.groups.length > 1 ? " · " + ref.group.name : "");
+    }
+    const pText = $("mcutProgressText");
+    if (pText) pText.textContent = "خطوة " + mobileCut.step + " من " + seq.steps.length;
+    const pKind = $("mcutProgressKind");
+    if (pKind) pKind.textContent = wt.kind;
+    const track = $("mcutProgressTrack");
+    if (track) {
+      const fill = track.querySelector("i");
+      if (fill) fill.style.width = (mobileCut.step / seq.steps.length * 100) + "%";
+      track.setAttribute("aria-valuemax", String(seq.steps.length));
+      track.setAttribute("aria-valuenow", String(mobileCut.step));
+      track.setAttribute("aria-valuetext", "خطوة " + mobileCut.step + " من " + seq.steps.length);
+    }
+    const rulerNum = $("mcutRulerNum");
+    if (rulerNum) rulerNum.textContent = len(wt.ruler);
+    const rulerUnit = $("mcutRulerUnit");
+    if (rulerUnit) rulerUnit.textContent = lenUnit();
+    const title = $("mcutTitle");
+    if (title) title.textContent = wt.kind;
+    const desc = $("mcutDesc");
+    if (desc) desc.textContent = wt.detail;
+
+    const boardHost = $("mcutBoard");
+    if (boardHost) {
+      const tone = makeTone();
+      boardHost.innerHTML = boardHtml(ref.sheet, ref.gi, ref.si, ref.group, tone, ref.sheetNo);
+      const sheetEl = boardHost.querySelector(".sheet");
+      appendCutGuide(sheetEl, ref.group, step);
+    }
+    const prev = $("mcutPrevBtn");
+    if (prev) prev.disabled = !(mobileCut.step > 1 || refIndex > 0);
+    return true;
+  }
+
+  function startMobileCut(opts) {
+    opts = opts || {};
+    if (!PLAN || !$("mobileCutMode")) return false;
+    if (opts.project) mobileCutProject = opts.project;
+    mobileCut = { g: +opts.g || 0, s: +opts.s || 0, step: Math.max(1, +opts.step || 1) };
+    if (!renderMobileCut()) {
+      mobileCut = null;
+      return false;
+    }
+    const el = $("mobileCutMode");
+    el.hidden = false;
+    if (document.body) document.body.classList.add("has-mobile-cut");
+    requestWakeLock();
+    writeMobileCutSession();
+    return true;
+  }
+
+  function stopMobileCut(opts) {
+    opts = opts || {};
+    const el = $("mobileCutMode");
+    if (el) el.hidden = true;
+    if (document.body) document.body.classList.remove("has-mobile-cut");
+    const wasActive = !!mobileCut;
+    mobileCut = null;
+    if (opts.clearSession) {
+      clearMobileCutSession();
+      mobileCutProject = null;
+    }
+    if (wasActive) releaseWakeLock();
+    if (wasActive && opts.toast && mobileCutCtx.toast) mobileCutCtx.toast(opts.toast);
+    if (wasActive && opts.goPlan && mobileCutCtx.onMobileCutExit) mobileCutCtx.onMobileCutExit();
+  }
+
+  function moveMobileCut(dir) {
+    if (!mobileCut || !PLAN) return;
+    const refs = cutSheetRefs();
+    if (!refs.length) { stopMobileCut({ clearSession: true, goPlan: true }); return; }
+    let idx = refs.findIndex(r => r.gi === mobileCut.g && r.si === mobileCut.s);
+    if (idx < 0) idx = 0;
+    const cur = refs[idx];
+    const step = mobileCut.step;
+    if (dir > 0) {
+      if (step < cur.seq.steps.length) mobileCut.step = step + 1;
+      else if (idx < refs.length - 1) {
+        mobileCut.g = refs[idx + 1].gi;
+        mobileCut.s = refs[idx + 1].si;
+        mobileCut.step = 1;
+      } else {
+        stopMobileCut({ clearSession: true, goPlan: true, toast: "خلصت خطة القص كلها ✅" });
+        return;
+      }
+    } else {
+      if (step > 1) mobileCut.step = step - 1;
+      else if (idx > 0) {
+        const prev = refs[idx - 1];
+        mobileCut.g = prev.gi;
+        mobileCut.s = prev.si;
+        mobileCut.step = prev.seq.steps.length;
+      } else return;
+    }
+    renderMobileCut();
+    writeMobileCutSession();
+  }
+
+  // ---------------------------------------------------------------------------
   // التكبير
   // ---------------------------------------------------------------------------
   function zoomSheet(card) {
@@ -901,7 +1080,14 @@
   // ---------------------------------------------------------------------------
   // تفاعل: وضع القص، التكبير، ربط التمييز بين الجدول واللوح
   // ---------------------------------------------------------------------------
-  function init() {
+  function init(context) {
+    mobileCutCtx = context || {};
+    const mcutExit = $("mcutExitBtn");
+    if (mcutExit) mcutExit.addEventListener("click", () => stopMobileCut({ clearSession: true, goPlan: true }));
+    const mcutPrev = $("mcutPrevBtn");
+    if (mcutPrev) mcutPrev.addEventListener("click", () => moveMobileCut(-1));
+    const mcutDone = $("mcutDoneBtn");
+    if (mcutDone) mcutDone.addEventListener("click", () => moveMobileCut(1));
     const root = $("resultContent");
     if (!root) return;
 
@@ -996,6 +1182,7 @@
 
   root.Herfa.render = {
     init, renderPlan, showCutStep, closeZoom, zoomSheet,
+    startMobileCut, stopMobileCut, getMobileCutSession, clearMobileCutSession,
     // للاختبارات أو إعادة الاستخدام
     _helpers: { pieceHtml, stepParts, cutStepText, sheetWhyLine, sheetSavingSuggestion, describeSide, rotateSides, sideNames }
   };

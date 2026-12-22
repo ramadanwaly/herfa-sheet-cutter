@@ -943,6 +943,20 @@
           renderUnitPreview();
           return;
         }
+        if (e.target.closest("#unitPiecesToggle")) {
+          const piecesEl = $("unitPreviewPieces");
+          const toggleBtn = $("unitPiecesToggle");
+          if (piecesEl) {
+            const show = piecesEl.hidden;
+            piecesEl.hidden = !show;
+            if (toggleBtn) {
+              toggleBtn.setAttribute("aria-expanded", show ? "true" : "false");
+              const label = toggleBtn.querySelector("span");
+              if (label) label.textContent = show ? "إخفاء القطع" : "عرض القطع";
+            }
+          }
+          return;
+        }
         if (e.target.closest("#printUnitBtn")) {
           printDraftUnit();
           return;

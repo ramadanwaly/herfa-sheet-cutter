@@ -430,6 +430,8 @@ label small { font-weight: 500; }
 html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 
 .topbar {
+  position: relative;
+  z-index: 100;
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
@@ -565,7 +567,55 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   flex: 1;
 }
 
+.flow-steps {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 7px;
+  background: rgba(255, 253, 249, .94);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+.flow-step {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.flow-step:hover { background: var(--surface-2); color: var(--wood-deep); }
+.flow-step.is-active {
+  color: #FFF6E8;
+  background: linear-gradient(180deg, #835029, #5C361A);
+  box-shadow: 0 8px 18px -12px rgba(76, 45, 23, .8);
+}
+.flow-step-num { font-size: 17px; line-height: 1; }
+.flow-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 78px;
+}
 .input-flow { display: flex; flex-direction: column; gap: 14px; }
+.page > #draftBanner, .page > #inputErrorBanner { margin-bottom: 10px; }
 
 .section-heading {
   display: flex;
@@ -590,45 +640,48 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 
 .calc-bar {
   position: sticky;
-  bottom: 12px;
+  bottom: 8px;
   z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 6px 12px;
   margin-top: 2px;
-  padding: 16px 20px;
-  border-radius: var(--radius-lg);
+  padding: 8px 12px;
+  border-radius: 14px;
   color: #FFF6E8;
   background:
     radial-gradient(520px 180px at 100% 0%, rgba(255, 214, 140, .22), transparent 70%),
     linear-gradient(135deg, #4D2F1A, #70451F);
-  box-shadow: 0 1px 2px rgba(42, 32, 24, .1), 0 22px 44px -26px rgba(60, 35, 15, .75);
+  box-shadow: 0 1px 2px rgba(42, 32, 24, .1), 0 14px 28px -20px rgba(60, 35, 15, .75);
   border: 1px solid rgba(255, 232, 196, .15);
 }
-.calc-note { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 280px; }
-.calc-note strong { font-size: 17px; font-weight: 800; color: #FFE9C6; }
-.calc-note span { font-size: 13.5px; color: rgba(255, 244, 228, .82); line-height: 1.6; }
-.calc-last { font-weight: 700; color: #FFE9C6 !important; }
-.calc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-/* أزرار سريعة تفضل ظاهرة على الموبايل كمان (مش زي أزرار الطباعة) */
+.calc-note { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; min-width: 0; flex: 1 1 auto; }
+.calc-note strong { font-size: 14px; font-weight: 800; color: #FFE9C6; }
+.calc-note > span:not(.calc-last) { display: none; }
+.calc-note .calc-last { font-size: 12.5px; font-weight: 700; color: #FFE9C6 !important; }
+.calc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.calc-actions .btn { min-height: 36px; padding: 6px 11px; font-size: 13.5px; border-radius: 10px; }
+.calc-actions .btn-calc { min-height: 38px; padding: 7px 14px; font-size: 14.5px; }
+/* أزرار سريعة تفضل ظاهرة على الموبايل كمان */
 .btn-bar-quick {
   color: #FFF4E2;
   background: rgba(255, 255, 255, .08);
   border-color: rgba(255, 240, 218, .3);
-  min-height: 40px;
-  padding: 7px 12px;
-  font-size: 14px;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
 }
 .btn-bar-quick:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 240, 218, .6); }
+.file-menu > summary .icon { width: 16px; height: 16px; }
 
 .result-section {
-  margin-top: 40px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  scroll-margin-top: 16px;
+  scroll-margin-top: 78px;
 }
 .result-heading { margin-top: 0; }
 
@@ -672,14 +725,16 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   .section-sub { font-size: 13.5px; }
   .heading-tools { width: 100%; }
   .heading-tools .btn { flex: 0 1 auto; }
-  .calc-bar { padding: 10px; border-radius: var(--radius); bottom: 8px; }
+  .calc-bar { padding: 7px 9px; border-radius: 12px; bottom: 6px; }
   .calc-note { display: none; }
-  .calc-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .calc-actions .btn-calc { grid-column: 1 / -1; width: 100%; }
-  .calc-actions .btn-bar-quick { width: 100%; justify-content: center; }
-  /* أزرار الطباعة متكررة في قسم النتيجة — بنسيب الشريط الثابت للزر الأساسي بس */
-  .calc-actions .btn-bar-outline { display: none; }
-  .result-section { margin-top: 28px; }
+  .calc-actions { width: 100%; display: flex; flex-wrap: nowrap; gap: 6px; }
+  .calc-actions .btn-calc { flex: 1 1 auto; width: auto; min-height: 40px; padding: 6px 10px; font-size: 14px; }
+  .calc-actions .btn-bar-quick { flex: 0 1 auto; width: auto; min-height: 40px; padding: 6px 9px; font-size: 12.5px; justify-content: center; }
+  .flow-steps { gap: 4px; padding: 5px; margin-bottom: 10px; border-radius: 12px; }
+  .flow-step { min-height: 44px; padding: 6px 6px; font-size: 13.5px; gap: 5px; }
+  .flow-step-num { font-size: 15px; }
+  .flow-panel { gap: 10px; scroll-margin-top: 68px; }
+  .result-section { margin-top: 6px; scroll-margin-top: 68px; }
 }
 
 @media (max-width: 420px) {
@@ -688,7 +743,6 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   .brand-text .sub { display: none; }
   .page { padding-inline: 10px; }
   .card { padding: 12px; }
-  .calc-actions .btn-bar-outline { flex: 1 1 100%; }
 }
 </style>
 <style>
@@ -1190,6 +1244,34 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 10px;
 }
+.kpi-grid.kpi-grid-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.summary-more {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.summary-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--wood-deep);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.summary-more > summary::-webkit-details-marker { display: none; }
+.summary-more > summary::after { content: "▾"; font-size: 12px; line-height: 1; }
+.summary-more[open] > summary { background: var(--surface-2); border-color: var(--amber-line); }
+.summary-more[open] > summary::after { content: "▴"; }
+.summary-more-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.summary-more-body .summary-meta { margin-top: 0; padding-top: 12px; }
+.summary-more-body .sheet-jumps { margin-top: 0; }
 .kpi {
   background: #fff;
   border: 1px solid var(--line);
@@ -1986,6 +2068,96 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 .sheet-card.cut-mode .cut-bar > * { width: min(100%, 760px); margin-inline: auto; }
 .has-cut-bar .result-section { padding-bottom: 128px; }
 
+/* ============================ وضع القص للموبايل ============================ */
+.mcut {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: var(--bg);
+  overflow: hidden;
+}
+.mcut-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--bg);
+}
+.mcut-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 22px -20px rgba(42, 32, 24, .55);
+}
+.mcut-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#mcutSheetLabel {
+  font-size: 14px;
+  padding: 6px 12px;
+  white-space: normal;
+  line-height: 1.5;
+}
+.mcut-exit {
+  flex: none;
+  min-height: 44px;
+  padding: 7px 13px;
+  font-size: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--wood-deep);
+  box-shadow: 0 1px 2px rgba(42, 32, 24, .08);
+}
+.mcut-exit:hover { background: var(--amber-soft); border-color: var(--amber); }
+.mcut-progress .cut-progress-head { font-size: 15px; }
+.mcut-progress-track { height: 12px; }
+.mcut-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mcut-ruler {
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 18px 10px;
+}
+.mcut-ruler .cut-ruler-label { font-size: 14px; }
+.mcut-ruler .cut-ruler-value { font-size: clamp(46px, 15vw, 64px); }
+.mcut-ruler .cut-ruler-value small { font-size: 18px; }
+.mcut-info { display: flex; flex-direction: column; gap: 5px; }
+.mcut-info .cut-player-title { font-size: 21px; }
+.mcut-info .cut-player-desc { flex-basis: auto; font-size: 15.5px; line-height: 1.75; margin: 0; }
+.mcut-board .board { width: 100%; max-width: 100%; margin: 2px 0 0; }
+.mcut-board .sheet { --piece-font: clamp(10px, 2.8vw, 14px); }
+.mcut-actions {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  box-shadow: 0 -16px 36px -24px rgba(42, 32, 24, .5);
+}
+.mcut-actions .btn { min-height: 64px; border-radius: 14px; }
+.mcut-prev { flex: 0 0 34%; font-size: 18px; }
+.mcut-done { flex: 1 1 auto; font-size: 19px; }
+.mcut-prev[disabled] { opacity: .45; }
+body.has-mobile-cut { overflow: hidden; }
+
 .cut-guide {
   position: absolute;
   inset: 0;
@@ -2082,6 +2254,10 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   .sheet-card { padding: 12px 12px 14px; border-radius: var(--radius-lg); }
   .summary-card { padding: 14px; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi-grid.kpi-grid-top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .kpi-grid.kpi-grid-top .kpi { padding: 8px 8px 9px; }
+  .kpi-grid.kpi-grid-top .kpi-value { font-size: 18px; }
+  .kpi-grid.kpi-grid-top .kpi-sub { font-size: 10.5px; }
   .kpi { padding: 9px 10px 10px; }
   .kpi-value { font-size: 21px; }
   .kpi.kpi-wide { grid-column: 1 / -1; }
@@ -2136,6 +2312,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   .pcell-grain { grid-row: 3; grid-column: 3 / 7; }
   .pcell-edges { grid-row: 5; grid-column: 1 / 7; }
   .kpi-grid { grid-template-columns: 1fr; }
+  .kpi-grid.kpi-grid-top { grid-template-columns: 1fr; }
 }
 
 /* ============================ تبويبات وباني الوحدات ============================ */
@@ -2638,6 +2815,19 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     linear-gradient(135deg, #3A2414, #553416);
   border-color: rgba(255, 232, 196, .12);
 }
+
+
+/* ============================ الوضع الليلي: الخطوات والتفاصيل ووضع القص ============================ */
+:root[data-theme="dark"] .flow-steps { background: rgba(30, 24, 18, .94); border-color: var(--line); }
+:root[data-theme="dark"] .flow-step:hover { background: var(--surface-2); color: var(--wood-deep); }
+:root[data-theme="dark"] .flow-step.is-active { color: #1E1710; background: linear-gradient(180deg, #E0B27A, #C58E4E); }
+:root[data-theme="dark"] .summary-more > summary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+:root[data-theme="dark"] .summary-more[open] > summary { background: var(--surface-2); }
+:root[data-theme="dark"] .mcut,
+:root[data-theme="dark"] .mcut-shell { background: var(--bg); }
+:root[data-theme="dark"] .mcut-head,
+:root[data-theme="dark"] .mcut-actions { background: var(--surface); }
+:root[data-theme="dark"] .mcut-exit { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
 </style>
 <style>
 /* ===== css/print.css ===== */
@@ -3170,6 +3360,18 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
           </details>
           <input id="projectFile" type="file" accept=".json,application/json" hidden>
         </nav>
+        <details class="proj-menu file-menu" id="fileMenu">
+          <summary class="btn btn-quiet btn-sm" title="قائمة الملف" aria-label="قائمة الملف">
+            <svg class="icon"><use href="#i-file"/></svg><span>ملف</span>
+          </summary>
+          <div class="proj-menu-list">
+            <button type="button" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>ابدأ من جديد</button>
+            <button type="button" data-action="load-example"><svg class="icon"><use href="#i-tag"/></svg>جرّب مثالاً</button>
+            <button type="button" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
+            <button type="button" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
+            <button type="button" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
+          </div>
+        </details>
         <button type="button" class="btn btn-icon btn-quiet btn-sm theme-toggle" id="themeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
           <svg class="icon"><use href="#i-moon"/></svg>
         </button>
@@ -3178,22 +3380,21 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     </header>
 
     <main class="page">
+      <div id="draftBanner" class="draft-banner" hidden></div>
+      <div id="inputErrorBanner" class="input-error-banner" hidden></div>
+      <nav class="flow-steps no-print" id="flowSteps" aria-label="خطوات العمل">
+        <button type="button" class="flow-step is-active" data-flow-step="pieces" aria-current="step"><span class="flow-step-num">①</span>القطع</button>
+        <button type="button" class="flow-step" data-flow-step="sheet"><span class="flow-step-num">②</span>اللوح</button>
+        <button type="button" class="flow-step" data-flow-step="plan"><span class="flow-step-num">③</span>خطة القص</button>
+      </nav>
       <section class="input-flow" aria-label="المدخلات">
-        <div id="draftBanner" class="draft-banner" hidden></div>
-        <div id="inputErrorBanner" class="input-error-banner" hidden></div>
+        <div id="stepPiecesPanel" class="flow-panel" data-flow-panel="pieces">
         <!-- الخطوة 1: الوحدات والقطع المطلوبة -->
         <div class="section-heading">
           <div>
             <span class="eyebrow">الخطوة 1</span>
             <h2>الوحدات والقطع المطلوبة</h2>
             <p class="section-sub">ابني وحداتك بالمقاسات (مطابخ، دواليب، موبيليا) وتطلع قطعها وشريط الحرف والمفحار والإكسسوارات أوتوماتيك، أو عدّل وأضف في جدول القطع مباشرة.</p>
-          </div>
-          <div class="heading-tools no-print" aria-label="أدوات الجدول">
-            <button type="button" class="btn btn-quiet btn-sm" data-action="new-project"><svg class="icon"><use href="#i-refresh"/></svg>ابدأ من جديد</button>
-            <button type="button" class="btn btn-quiet btn-sm" data-action="load-example"><svg class="icon"><use href="#i-tag"/></svg>جرّب مثالاً</button>
-            <button type="button" class="btn btn-quiet btn-sm" data-action="export-excel"><svg class="icon"><use href="#i-download"/></svg>تصدير لإكسيل</button>
-            <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-import"><svg class="icon"><use href="#i-upload"/></svg>استيراد من إكسيل</button>
-            <button type="button" class="btn btn-quiet btn-sm" id="undoBtn" data-action="undo-import" hidden><svg class="icon"><use href="#i-undo"/></svg>تراجع عن الاستيراد</button>
           </div>
         </div>
 
@@ -3259,10 +3460,6 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
                     <label for="uf_type">نوع الوحدة</label>
                     <select id="uf_type"></select>
                   </div>
-                  <div class="field field-span-2">
-                    <label for="uf_name">اسم / كود الوحدة</label>
-                    <input id="uf_name" type="text" placeholder="مثال: علبة سفلية 1" autocomplete="off">
-                  </div>
                   <div class="field">
                     <label for="uf_qty">العدد</label>
                     <input id="uf_qty" type="text" inputmode="numeric" value="1" autocomplete="off">
@@ -3279,31 +3476,35 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
                     <label for="uf_d">العمق <small>سم</small></label>
                     <input id="uf_d" type="text" inputmode="decimal" value="56" autocomplete="off">
                   </div>
-                  <div class="field">
-                    <label for="uf_heightMode">طريقة إدخال الارتفاع</label>
-                    <select id="uf_heightMode">
-                      <option value="net">صافي العلبة</option>
-                      <option value="total">شامل الأرجل / الوزرة</option>
-                    </select>
-                  </div>
-                  <div class="field" id="uf_legField" hidden>
-                    <label for="uf_legHeight">ارتفاع الأرجل المخصوم <small>سم</small></label>
-                    <input id="uf_legHeight" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
-                  </div>
-                  <div class="field">
-                    <label for="uf_depthMode">طريقة إدخال العمق</label>
-                    <select id="uf_depthMode">
-                      <option value="carcass">عمق العلبة فقط</option>
-                      <option value="total">شامل الضلفة</option>
-                    </select>
-                  </div>
                 </div>
 
                 <div class="unit-form-grid unit-specific-grid" id="unitSpecificFields"></div>
 
                 <details class="unit-advanced">
-                  <summary>خيارات التجميع والخامات المخصصة للوحدة</summary>
+                  <summary>خيارات إضافية</summary>
                   <div class="unit-form-grid unit-advanced-grid">
+                    <div class="field field-span-2">
+                      <label for="uf_name">اسم / كود الوحدة</label>
+                      <input id="uf_name" type="text" placeholder="مثال: علبة سفلية 1" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_heightMode">طريقة إدخال الارتفاع</label>
+                      <select id="uf_heightMode">
+                        <option value="net">صافي العلبة</option>
+                        <option value="total">شامل الأرجل / الوزرة</option>
+                      </select>
+                    </div>
+                    <div class="field" id="uf_legField" hidden>
+                      <label for="uf_legHeight">ارتفاع الأرجل المخصوم <small>سم</small></label>
+                      <input id="uf_legHeight" type="text" inputmode="decimal" placeholder="10" autocomplete="off">
+                    </div>
+                    <div class="field">
+                      <label for="uf_depthMode">طريقة إدخال العمق</label>
+                      <select id="uf_depthMode">
+                        <option value="carcass">عمق العلبة فقط</option>
+                        <option value="total">شامل الضلفة</option>
+                      </select>
+                    </div>
                     <div class="field">
                       <label for="uf_assembly">أسلوب تجميع البدن</label>
                       <select id="uf_assembly">
@@ -3407,6 +3608,9 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
                         <button type="button" class="btn btn-soft btn-xs" id="unitDoorsToggle" aria-pressed="false" hidden>
                           <svg class="icon"><use href="#i-cube"/></svg><span>فتح الضلف</span>
                         </button>
+                        <button type="button" class="btn btn-soft btn-xs" id="unitPiecesToggle" aria-expanded="false" aria-controls="unitPreviewPieces">
+                          <svg class="icon"><use href="#i-tag"/></svg><span>عرض القطع</span>
+                        </button>
                         <button type="button" class="btn btn-soft btn-xs" id="printUnitBtn">
                           <svg class="icon"><use href="#i-print"/></svg>طباعة الوحدة
                         </button>
@@ -3416,7 +3620,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
                   </div>
                   <div id="unitPreviewAlerts"></div>
                   <div class="unit-svg-wrap" id="unitPreviewSvg"></div>
-                  <div class="unit-mini-scroll" id="unitPreviewPieces"></div>
+                  <div class="unit-mini-scroll" id="unitPreviewPieces" hidden></div>
                 </div>
               </div>
             </div>
@@ -3462,7 +3666,9 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
           </div>
         </div>
         </div>
+        </div>
 
+        <div id="stepSheetPanel" class="flow-panel" data-flow-panel="sheet" hidden>
         <!-- الخطوة 2: الإعدادات -->
         <div class="section-heading">
           <div>
@@ -3536,6 +3742,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
             </table>
           </div>
         </div>
+        </div>
 
         <div class="calc-bar no-print" id="calcBar">
           <div class="calc-note">
@@ -3553,18 +3760,12 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
             <button type="button" class="btn btn-bar-quick" data-action="go-result">
               <svg class="icon"><use href="#i-arrow"/></svg>روح للنتيجة
             </button>
-            <button type="button" class="btn btn-bar-outline" data-action="print-plan">
-              <svg class="icon"><use href="#i-print"/></svg>طباعة الخطة
-            </button>
-            <button type="button" class="btn btn-bar-outline" data-action="print-labels">
-              <svg class="icon"><use href="#i-tag"/></svg>طباعة الملصقات
-            </button>
           </div>
         </div>
       </section>
 
       <!-- الخطوة 3: النتيجة -->
-      <section class="result-section" id="resultSection" aria-label="نتيجة التقطيع">
+      <section class="result-section" id="resultSection" data-flow-panel="plan" aria-label="نتيجة التقطيع" hidden>
         <div class="section-heading result-heading">
           <div>
             <span class="eyebrow">الخطوة 3</span>
@@ -3589,6 +3790,39 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
       <span class="app-version">v3.2.0</span>
     </footer>
+  </div>
+
+  <!-- وضع القص للموبايل: لوح واحد وقصّة واحدة بخط كبير -->
+  <div id="mobileCutMode" class="mcut no-print" hidden>
+    <div class="mcut-shell" role="dialog" aria-modal="true" aria-label="وضع القص">
+      <header class="mcut-head">
+        <div class="mcut-head-row">
+          <span class="pill pill-wood" id="mcutSheetLabel">لوح</span>
+          <button type="button" class="btn btn-soft btn-sm mcut-exit" id="mcutExitBtn">
+            <svg class="icon"><use href="#i-close"/></svg>خروج للبرنامج
+          </button>
+        </div>
+        <div class="cut-progress mcut-progress">
+          <div class="cut-progress-head"><span class="cut-progress-text" id="mcutProgressText"></span><span class="cut-progress-kind" id="mcutProgressKind"></span></div>
+          <div class="cut-progress-track" id="mcutProgressTrack" role="progressbar" aria-label="تقدم وضع القص" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><i></i></div>
+        </div>
+      </header>
+      <main class="mcut-stage" id="mcutStage">
+        <div class="cut-ruler mcut-ruler">
+          <span class="cut-ruler-label">اضبط المسطرة</span>
+          <b class="cut-ruler-value"><span id="mcutRulerNum">—</span><small id="mcutRulerUnit">سم</small></b>
+        </div>
+        <div class="mcut-info">
+          <strong class="cut-player-title" id="mcutTitle"></strong>
+          <p class="cut-player-desc" id="mcutDesc"></p>
+        </div>
+        <div class="mcut-board" id="mcutBoard"></div>
+      </main>
+      <footer class="mcut-actions">
+        <button type="button" class="btn btn-cut-nav mcut-prev" id="mcutPrevBtn">رجوع</button>
+        <button type="button" class="btn btn-cut-next mcut-done" id="mcutDoneBtn">تم، اللي بعدها</button>
+      </footer>
+    </div>
   </div>
 
   <!-- مكان الطباعة: الصفحات بتتبني هنا عند الطباعة -->
@@ -9925,6 +10159,20 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
           renderUnitPreview();
           return;
         }
+        if (e.target.closest("#unitPiecesToggle")) {
+          const piecesEl = $("unitPreviewPieces");
+          const toggleBtn = $("unitPiecesToggle");
+          if (piecesEl) {
+            const show = piecesEl.hidden;
+            piecesEl.hidden = !show;
+            if (toggleBtn) {
+              toggleBtn.setAttribute("aria-expanded", show ? "true" : "false");
+              const label = toggleBtn.querySelector("span");
+              if (label) label.textContent = show ? "إخفاء القطع" : "عرض القطع";
+            }
+          }
+          return;
+        }
         if (e.target.closest("#printUnitBtn")) {
           printDraftUnit();
           return;
@@ -10143,6 +10391,11 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   // Wake Lock: منع نوم الشاشة أثناء وضع القص (بيتجاهل بهدوء لو المتصفح مش داعم)
   let wakeLock = null;
   let cutModeActive = false;
+  // وضع القص المخصص للموبايل (شاشة كاملة: لوح واحد وقصّة واحدة)
+  const CUT_SESSION_KEY = "herfa-cut-session";
+  let mobileCut = null; // { g, s, step }
+  let mobileCutProject = null;
+  let mobileCutCtx = {};
 
   // ---------------------------------------------------------------------------
   // أدوات مساعدة
@@ -10712,7 +10965,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       ? '<div class="kpi kpi-cost' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
         + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG-u-nu-latn") + ' <small>جنيه</small></span>'
         + '<span class="kpi-sub">' + costSub + "</span></div>"
-      : '<div class="kpi"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
+      : '<div class="kpi kpi-cost"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
         + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
     const usePct = 100 - t.wastePct;
     const unplacedKpi = t.unplaced
@@ -10730,32 +10983,27 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
         + ' <span class="muted">(' + sh.items.length + " قطع)</span></a>");
     }));
 
-    return '<section class="card summary-card">'
-      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخطة</h3>'
-      + '<div class="summary-badges">'
-      + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
-      + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
-      + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
-      + "</div></div></div>"
-      + '<div class="kpi-grid">'
-      + '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
-      + ' <small>لوح</small></span><span class="kpi-sub">إجمالي كل الخامات</span></div>'
-      + unplacedKpi
-      + '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
-      + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>"
-      + '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
+    const sheetsKpi = '<div class="kpi kpi-amber"><span class="kpi-label">عدد الألواح</span><span class="kpi-value">' + t.totalSheets
+      + ' <small>لوح</small></span><span class="kpi-sub">إجمالي كل الخامات</span></div>';
+    const edgeKpi = '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
+      + ' <small>متر</small></span><span class="kpi-sub">'
+      + (t.em > 0 ? U.esc(edgeBreakdownText(t, plan)) : "مفيش شريط حرف مطلوب") + "</span></div>";
+    const useKpi = '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
+      + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>";
+    const wasteKpi = '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
       + ' <small>م² فضلة تنفع</small></span>'
       + '<div class="kpi-meter" aria-hidden="true"><i class="meter-useful" style="width:' + Math.min(100, t.usefulOffcut / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i>'
       + '<i class="meter-waste" style="width:' + Math.min(100, t.actualWaste / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i></div>'
       + '<span class="kpi-sub">الهالك المساحي = الباقي اللي مش ينفع فضلة. هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
-      + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>"
-      + costHtml
-      + (t.em > 0 ? '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
-        + ' <small>متر</small></span><span class="kpi-sub">' + U.esc(edgeBreakdownText(t, plan)) + "</span></div>" : "")
-      + (t.grooveCount > 0 ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
+      + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>";
+    const grooveKpi = t.grooveCount > 0
+      ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
         + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + len(plan.grooveDist) + " " + lenUnit() + " من الحرف · تخانة "
-        + fmt(plan.grooveThick * 10) + " مم</span></div>" : "")
-      + "</div>"
+        + fmt(plan.grooveThick * 10) + " مم</span></div>"
+      : "";
+
+    const moreHtml = '<div class="summary-more-body">'
+      + '<div class="kpi-grid">' + unplacedKpi + useKpi + wasteKpi + grooveKpi + "</div>"
       + '<div class="summary-meta">'
       + '<span class="meta-item"><b>اللوح العام:</b> ' + iso(len(plan.sheetL) + "×" + len(plan.sheetW) + " " + lenUnit() + "") + "</span>"
       + '<span class="meta-item"><b>الصافي بعد التنظيف:</b> ' + iso(len(plan.usableL) + "×" + len(plan.usableW) + " " + lenUnit() + "") + "</span>"
@@ -10767,6 +11015,17 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       + suggestionHtml(plan)
       + '<p class="summary-opt-note">' + icon("alert")
       + "<span>النتيجة دي أحسن حاجة لقاها البرنامج من محاولات كتير، مش مضمونة إنها الأمثل رياضيًا. راجع اتجاه العرق قبل التقطيع.</span></p>"
+      + "</div>";
+
+    return '<section class="card summary-card">'
+      + '<div class="summary-top"><div class="summary-title"><h3>ملخص الخطة</h3>'
+      + '<div class="summary-badges">'
+      + '<span class="pill pill-wood">' + t.totalSheets + " لوح</span>"
+      + '<span class="pill">' + plan.groups.length + (plan.groups.length > 1 ? " خامات" : " خامة") + "</span>"
+      + (plan.manual ? '<span class="pill pill-amber">تعديل يدوي</span>' : "")
+      + "</div></div></div>"
+      + '<div class="kpi-grid kpi-grid-top">' + sheetsKpi + costHtml + edgeKpi + "</div>"
+      + '<details class="summary-more"><summary>تفاصيل أكتر</summary>' + moreHtml + "</details>"
       + "</section>";
   }
 
@@ -10864,6 +11123,10 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       + "أو تدوس مرتين على الكمبيوتر عشان تلفها. راجع اتجاه عرق الخشب قبل التقطيع لو الاتجاه يفرق في الشغلانة.</div>";
 
     root.innerHTML = html;
+    if (mobileCut) {
+      if (!renderMobileCut()) stopMobileCut({ clearSession: true });
+      else requestWakeLock();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -10874,6 +11137,26 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     if (!scope) return;
     scope.querySelectorAll(".cut-guide").forEach(el => el.remove());
     scope.querySelectorAll(".step-card.step-active").forEach(el => el.classList.remove("step-active"));
+  }
+
+  function appendCutGuide(sheetEl, group, step) {
+    if (!sheetEl) return;
+    const guide = document.createElement("div");
+    guide.className = "cut-guide";
+    const line = document.createElement("i");
+    line.className = "cut-line cut-line-" + (step.axis === "h" ? "h" : "v");
+    const { sheetL, sheetW, trim } = group;
+    if (step.axis === "h") {
+      line.style.top = ((trim + step.pos) / sheetW * 100) + "%";
+      line.style.right = ((trim + step.block.x) / sheetL * 100) + "%";
+      line.style.width = (step.block.l / sheetL * 100) + "%";
+    } else {
+      line.style.top = ((trim + step.block.y) / sheetW * 100) + "%";
+      line.style.height = (step.block.w / sheetW * 100) + "%";
+      line.style.right = ((trim + step.pos) / sheetL * 100) + "%";
+    }
+    guide.appendChild(line);
+    sheetEl.appendChild(guide);
   }
 
   function showCutStep(gi, si, no, opts) {
@@ -10891,24 +11174,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     activeStep = { g: gi, s: si, no: noClamped };
 
     const sheetEl = card.querySelector(".sheet");
-    if (sheetEl) {
-      const guide = document.createElement("div");
-      guide.className = "cut-guide";
-      const line = document.createElement("i");
-      line.className = "cut-line cut-line-" + (step.axis === "h" ? "h" : "v");
-      const { sheetL, sheetW, trim } = group;
-      if (step.axis === "h") {
-        line.style.top = ((trim + step.pos) / sheetW * 100) + "%";
-        line.style.right = ((trim + step.block.x) / sheetL * 100) + "%";
-        line.style.width = (step.block.l / sheetL * 100) + "%";
-      } else {
-        line.style.top = ((trim + step.block.y) / sheetW * 100) + "%";
-        line.style.height = (step.block.w / sheetW * 100) + "%";
-        line.style.right = ((trim + step.pos) / sheetL * 100) + "%";
-      }
-      guide.appendChild(line);
-      sheetEl.appendChild(guide);
-    }
+    appendCutGuide(sheetEl, group, step);
     const activeCard = card.querySelector('.step-card[data-step="' + noClamped + '"]');
     if (activeCard) activeCard.classList.add("step-active");
 
@@ -10995,6 +11261,167 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   }
 
   // ---------------------------------------------------------------------------
+  // وضع القص للموبايل (≤760px): لوح واحد وقصّة واحدة بخط كبير + حفظ الجلسة
+  // ---------------------------------------------------------------------------
+  function getMobileCutSession() {
+    try {
+      const raw = localStorage.getItem(CUT_SESSION_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.active && parsed.project ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function clearMobileCutSession() {
+    try { localStorage.removeItem(CUT_SESSION_KEY); } catch (e) {}
+  }
+
+  function writeMobileCutSession() {
+    if (!mobileCut) return;
+    try {
+      localStorage.setItem(CUT_SESSION_KEY, JSON.stringify({
+        active: true, project: mobileCutProject,
+        g: mobileCut.g, s: mobileCut.s, step: mobileCut.step, savedAt: Date.now()
+      }));
+    } catch (e) { /* التخزين غير متاح — وضع القص نفسه شغال عادي */ }
+  }
+
+  function cutSheetRefs() {
+    const refs = [];
+    if (!PLAN) return refs;
+    let no = 0;
+    PLAN.groups.forEach((group, gi) => {
+      group.sheets.forEach((sheet, si) => {
+        no++;
+        const seq = P.sequenceForSheet(sheet);
+        if (seq) refs.push({ gi, si, sheetNo: no, sheet, group, seq });
+      });
+    });
+    return refs;
+  }
+
+  function renderMobileCut() {
+    if (!mobileCut || !PLAN) return false;
+    const el = $("mobileCutMode");
+    if (!el) return false;
+    const refs = cutSheetRefs();
+    if (!refs.length) return false;
+    let ref = refs.find(r => r.gi === mobileCut.g && r.si === mobileCut.s);
+    if (!ref) {
+      ref = refs[0];
+      mobileCut.g = ref.gi;
+      mobileCut.s = ref.si;
+      mobileCut.step = 1;
+    }
+    const seq = ref.seq;
+    mobileCut.step = Math.max(1, Math.min(seq.steps.length, +mobileCut.step || 1));
+    const step = seq.steps[mobileCut.step - 1];
+    const wt = cutStepText(step);
+    const refIndex = refs.indexOf(ref);
+    const totalSheets = PLAN.groups.reduce((sum, g) => sum + g.sheets.length, 0);
+
+    const sheetLabel = $("mcutSheetLabel");
+    if (sheetLabel) {
+      sheetLabel.textContent = "لوح " + ref.sheetNo + " من " + totalSheets
+        + (PLAN.groups.length > 1 ? " · " + ref.group.name : "");
+    }
+    const pText = $("mcutProgressText");
+    if (pText) pText.textContent = "خطوة " + mobileCut.step + " من " + seq.steps.length;
+    const pKind = $("mcutProgressKind");
+    if (pKind) pKind.textContent = wt.kind;
+    const track = $("mcutProgressTrack");
+    if (track) {
+      const fill = track.querySelector("i");
+      if (fill) fill.style.width = (mobileCut.step / seq.steps.length * 100) + "%";
+      track.setAttribute("aria-valuemax", String(seq.steps.length));
+      track.setAttribute("aria-valuenow", String(mobileCut.step));
+      track.setAttribute("aria-valuetext", "خطوة " + mobileCut.step + " من " + seq.steps.length);
+    }
+    const rulerNum = $("mcutRulerNum");
+    if (rulerNum) rulerNum.textContent = len(wt.ruler);
+    const rulerUnit = $("mcutRulerUnit");
+    if (rulerUnit) rulerUnit.textContent = lenUnit();
+    const title = $("mcutTitle");
+    if (title) title.textContent = wt.kind;
+    const desc = $("mcutDesc");
+    if (desc) desc.textContent = wt.detail;
+
+    const boardHost = $("mcutBoard");
+    if (boardHost) {
+      const tone = makeTone();
+      boardHost.innerHTML = boardHtml(ref.sheet, ref.gi, ref.si, ref.group, tone, ref.sheetNo);
+      const sheetEl = boardHost.querySelector(".sheet");
+      appendCutGuide(sheetEl, ref.group, step);
+    }
+    const prev = $("mcutPrevBtn");
+    if (prev) prev.disabled = !(mobileCut.step > 1 || refIndex > 0);
+    return true;
+  }
+
+  function startMobileCut(opts) {
+    opts = opts || {};
+    if (!PLAN || !$("mobileCutMode")) return false;
+    if (opts.project) mobileCutProject = opts.project;
+    mobileCut = { g: +opts.g || 0, s: +opts.s || 0, step: Math.max(1, +opts.step || 1) };
+    if (!renderMobileCut()) {
+      mobileCut = null;
+      return false;
+    }
+    const el = $("mobileCutMode");
+    el.hidden = false;
+    if (document.body) document.body.classList.add("has-mobile-cut");
+    requestWakeLock();
+    writeMobileCutSession();
+    return true;
+  }
+
+  function stopMobileCut(opts) {
+    opts = opts || {};
+    const el = $("mobileCutMode");
+    if (el) el.hidden = true;
+    if (document.body) document.body.classList.remove("has-mobile-cut");
+    const wasActive = !!mobileCut;
+    mobileCut = null;
+    if (opts.clearSession) {
+      clearMobileCutSession();
+      mobileCutProject = null;
+    }
+    if (wasActive) releaseWakeLock();
+    if (wasActive && opts.toast && mobileCutCtx.toast) mobileCutCtx.toast(opts.toast);
+    if (wasActive && opts.goPlan && mobileCutCtx.onMobileCutExit) mobileCutCtx.onMobileCutExit();
+  }
+
+  function moveMobileCut(dir) {
+    if (!mobileCut || !PLAN) return;
+    const refs = cutSheetRefs();
+    if (!refs.length) { stopMobileCut({ clearSession: true, goPlan: true }); return; }
+    let idx = refs.findIndex(r => r.gi === mobileCut.g && r.si === mobileCut.s);
+    if (idx < 0) idx = 0;
+    const cur = refs[idx];
+    const step = mobileCut.step;
+    if (dir > 0) {
+      if (step < cur.seq.steps.length) mobileCut.step = step + 1;
+      else if (idx < refs.length - 1) {
+        mobileCut.g = refs[idx + 1].gi;
+        mobileCut.s = refs[idx + 1].si;
+        mobileCut.step = 1;
+      } else {
+        stopMobileCut({ clearSession: true, goPlan: true, toast: "خلصت خطة القص كلها ✅" });
+        return;
+      }
+    } else {
+      if (step > 1) mobileCut.step = step - 1;
+      else if (idx > 0) {
+        const prev = refs[idx - 1];
+        mobileCut.g = prev.gi;
+        mobileCut.s = prev.si;
+        mobileCut.step = prev.seq.steps.length;
+      } else return;
+    }
+    renderMobileCut();
+    writeMobileCutSession();
+  }
+
+  // ---------------------------------------------------------------------------
   // التكبير
   // ---------------------------------------------------------------------------
   function zoomSheet(card) {
@@ -11023,7 +11450,14 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   // ---------------------------------------------------------------------------
   // تفاعل: وضع القص، التكبير، ربط التمييز بين الجدول واللوح
   // ---------------------------------------------------------------------------
-  function init() {
+  function init(context) {
+    mobileCutCtx = context || {};
+    const mcutExit = $("mcutExitBtn");
+    if (mcutExit) mcutExit.addEventListener("click", () => stopMobileCut({ clearSession: true, goPlan: true }));
+    const mcutPrev = $("mcutPrevBtn");
+    if (mcutPrev) mcutPrev.addEventListener("click", () => moveMobileCut(-1));
+    const mcutDone = $("mcutDoneBtn");
+    if (mcutDone) mcutDone.addEventListener("click", () => moveMobileCut(1));
     const root = $("resultContent");
     if (!root) return;
 
@@ -11118,6 +11552,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 
   root.Herfa.render = {
     init, renderPlan, showCutStep, closeZoom, zoomSheet,
+    startMobileCut, stopMobileCut, getMobileCutSession, clearMobileCutSession,
     // للاختبارات أو إعادة الاستخدام
     _helpers: { pieceHtml, stepParts, cutStepText, sheetWhyLine, sheetSavingSuggestion, describeSide, rotateSides, sideNames }
   };
@@ -12475,6 +12910,9 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   let draftFailed = false;
   let INPUT_ISSUES = []; // أخطاء الإدخال الحالية (خانة + رسالة)
   let inputIssueIndex = 0;
+  const FLOW_STEPS = ["pieces", "sheet", "plan"];
+  let FLOW_STEP = "pieces";
+  let applyCalcBarHeight = null;
 
   // ---------------------------------------------------------------------------
   // إشعارات
@@ -12846,6 +13284,12 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   function focusInputIssue(issue) {
     if (!issue) return;
     if (issue.source === "rows" && UnitsUI) UnitsUI.switchTab("pieces");
+    if (issue.input) {
+      const panel = issue.input.closest && issue.input.closest("[data-flow-panel]");
+      if (panel) setFlowStep(panel.dataset.flowPanel);
+      else if (issue.source === "settings") setFlowStep("sheet");
+      else if (issue.source === "rows") setFlowStep("pieces");
+    }
     if (!issue.input) return;
     try { issue.input.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
     issue.input.focus({ preventScroll: true });
@@ -12874,15 +13318,43 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     el.textContent = "آخر حساب: " + sheetsWord + " · " + pieces + " قطعة";
   }
 
+  function setFlowStep(step, opts) {
+    opts = opts || {};
+    if (!FLOW_STEPS.includes(step)) return;
+    FLOW_STEP = step;
+    document.querySelectorAll("[data-flow-panel]").forEach(el => {
+      el.hidden = el.dataset.flowPanel !== step;
+    });
+    document.querySelectorAll("#flowSteps [data-flow-step]").forEach(btn => {
+      const active = btn.dataset.flowStep === step;
+      btn.classList.toggle("is-active", active);
+      if (active) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+    });
+    const bar = $("calcBar");
+    if (bar) bar.hidden = step === "plan";
+    if (applyCalcBarHeight) applyCalcBarHeight();
+    if (opts.scroll) {
+      const target = step === "plan" ? $("resultSection")
+        : step === "sheet" ? $("stepSheetPanel") : $("stepPiecesPanel");
+      if (target && target.scrollIntoView) {
+        const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        try { target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } catch (e) {}
+      }
+    }
+  }
+
   function scrollToResult() {
     const el = $("resultSection");
     if (!el) return;
+    if (FLOW_STEP !== "plan") setFlowStep("plan");
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
   // «إضافة قطعة» من الشريط الثابت: يفتح تبويب القطع ويضيف صف جاهز للكتابة
   function addPieceFromBar() {
+    setFlowStep("pieces", { scroll: true });
     if (UnitsUI) UnitsUI.switchTab("pieces");
     const row = UI.addRow();
     if (!row) return;
@@ -12905,6 +13377,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       const h = Math.ceil(bar.getBoundingClientRect().height);
       document.documentElement.style.setProperty("--calc-bar-h", h + "px");
     };
+    applyCalcBarHeight = apply;
     apply();
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(apply).observe(bar);
     else window.addEventListener("resize", apply);
@@ -12973,6 +13446,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     updateCalcLast();
     clearStaleUi();
     if (opts.scroll) scrollToResult();
+    if (opts.enterCut && narrowScreen()) startMobileCutFromPlan();
   }
 
   // ---------------------------------------------------------------------------
@@ -12993,7 +13467,9 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     UI.updateMaterialSettingPlaceholders();
   }
 
-  function applyProject(p) {
+  function applyProject(p, options) {
+    options = options || {};
+    if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     const snap = {
       settings: UI.readSettingsRaw(), rows: UI.snapshotRows(),
       material: UI.materialSettingsSnapshotObject(), plan: PLAN,
@@ -13026,6 +13502,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
         R.renderPlan(PLAN);
       }
       updateSampleBanner();
+      if (options.enterCut !== false && narrowScreen()) startMobileCutFromPlan();
       return true;
     } catch (err) {
       // رجّع كل حاجة زي ما كانت بدل ما نسيب الصفحة نص مقدّمة ونص قديمة
@@ -13164,6 +13641,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       title: "شغلانة جديدة", confirmLabel: "ابدأ جديدة"
     });
     if (!ok) return;
+    if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     setSettingsValues(DEFAULTS);
     UI.clearRows();
     UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
@@ -13182,10 +13660,12 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     clearDraft();
     updateSampleBanner();
     updateAutosaveIndicator();
+    setFlowStep("pieces", { scroll: true });
     showToast("شغلانة جديدة فاضية — اكتب أول قطعة واضغط «احسب التقطيع».");
   }
 
   function loadExample() {
+    if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     setSettingsValues(DEFAULTS);
     UI.loadDefaults();
     UI.setMaterialSettings({});
@@ -13198,6 +13678,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     clearStaleUi();
     clearDraft();
     calc({ scroll: false });
+    setFlowStep("pieces", { scroll: true });
     updateSampleBanner();
     showToast("دي قطع المثال للتجربة — عدّلها أو ابدأ من جديد.");
   }
@@ -13369,8 +13850,15 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
 
   function bindActions() {
     const calcBtn = $("calcBtn");
-    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true, focusError: true }));
+    if (calcBtn) calcBtn.addEventListener("click", () => calc({ scroll: true, focusError: true, enterCut: true }));
     bindPrintOptionsDialog();
+    document.querySelectorAll("#flowSteps [data-flow-step]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const step = btn.dataset.flowStep;
+        if (step === "plan" && !PLAN) { showToast("لسه مفيش نتيجة — اضغط «احسب التقطيع» الأول."); return; }
+        setFlowStep(step, { scroll: true });
+      });
+    });
 
     document.addEventListener("click", e => {
       document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
@@ -13425,8 +13913,8 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
         case "new-project": newProject(); break;
         case "add-piece": addPieceFromBar(); break;
         case "go-result": goToResult(); break;
-        case "export-excel": IO.exportExcel(); break;
-        case "toggle-import": IO.toggleImport(); break;
+        case "export-excel": if (UnitsUI) UnitsUI.switchTab("pieces"); IO.exportExcel(); break;
+        case "toggle-import": if (UnitsUI) UnitsUI.switchTab("pieces"); IO.toggleImport(); break;
         case "undo-import": IO.undoImport(); break;
         case "copy-export": IO.copyExport(); break;
         case "do-import": IO.doImport(); break;
@@ -13450,7 +13938,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
           }
           break;
         }
-        case "recalc": calc({ scroll: true }); break;
+        case "recalc": calc({ scroll: true, enterCut: true }); break;
         case "back-auto": calc(); break;
         case "undo-manual": ME.undoManual(); break;
         case "close-zoom": R.closeZoom(); break;
@@ -13466,7 +13954,7 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         if (document.querySelector("dialog[open]")) return;
         e.preventDefault();
-        calc({ scroll: true });
+        calc({ scroll: true, enterCut: true });
       }
     });
 
@@ -13481,13 +13969,41 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
   }
 
   // ---------------------------------------------------------------------------
+  // وضع القص للموبايل: الدخول التلقائي بعد الحساب/فتح الشغلانة واسترجاع الجلسة
+  // ---------------------------------------------------------------------------
+  function narrowScreen() {
+    return typeof window !== "undefined" && window.innerWidth <= 760;
+  }
+
+  function startMobileCutFromPlan() {
+    if (!PLAN || !narrowScreen() || !R.startMobileCut) return false;
+    let first = null;
+    PLAN.groups.some((g, gi) => g.sheets.some((sh, si) => {
+      if (P.sequenceForSheet(sh)) { first = { gi, si }; return true; }
+      return false;
+    }));
+    if (!first) return false;
+    return R.startMobileCut({
+      g: first.gi, s: first.si, step: 1,
+      project: collectProject("شغلانة")
+    });
+  }
+
+  function handleMobileCutExit() {
+    setFlowStep("plan", { scroll: true });
+  }
+
+  // ---------------------------------------------------------------------------
   // التهيئة
   // ---------------------------------------------------------------------------
   function init() {
     initTheme();
     if (Dialog) Dialog.init();
     UI.init();
-    R.init();
+    R.init({
+      toast: showToast,
+      onMobileCutExit: handleMobileCutExit
+    });
     ME.init({
       getPlan: () => PLAN,
       isCurrent: () => isCurrent(),
@@ -13555,12 +14071,32 @@ html { scroll-padding-bottom: calc(110px + var(--calc-bar-h)); }
     updateSampleBanner();
     updateAutosaveIndicator();
     setInterval(updateAutosaveIndicator, 30000);
-    // لو فيه شغل محفوظ تلقائياً، ما نعرضش نتيجة المثال قبل ما المستخدم يختار
-    if (readDraft()) {
-      $("resultContent").innerHTML = "";
-      updateCalcLast();
-    } else {
-      calc();
+    setFlowStep("pieces");
+    // لو المستخدم كان جوه وضع القص على الموبايل وقفل الصفحة، نرجّعه لنفس القصّة
+    const savedCut = narrowScreen() && R.getMobileCutSession ? R.getMobileCutSession() : null;
+    let restoredCut = false;
+    if (savedCut) {
+      const { project, error } = V.validateProject(savedCut.project);
+      if (!error && applyProject(project, { enterCut: false })) {
+        clearDraft();
+        restoredCut = R.startMobileCut({
+          g: savedCut.g, s: savedCut.s, step: savedCut.step,
+          project: savedCut.project
+        });
+        if (restoredCut) { updateSampleBanner(); updateAutosaveIndicator(); }
+        else if (R.clearMobileCutSession) R.clearMobileCutSession();
+      } else if (R.clearMobileCutSession) {
+        R.clearMobileCutSession();
+      }
+    }
+    if (!restoredCut) {
+      // لو فيه شغل محفوظ تلقائياً، ما نعرضش نتيجة المثال قبل ما المستخدم يختار
+      if (readDraft()) {
+        $("resultContent").innerHTML = "";
+        updateCalcLast();
+      } else {
+        calc();
+      }
     }
   }
 
