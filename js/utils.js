@@ -147,6 +147,31 @@
     return d <= 1 || (d <= 2 && Math.min(ba.length, bb.length) >= 8);
   }
 
+  // مفتاح ثابت للزوج (الترتيب ما يفرقش) عشان نعرف إن المستخدم قرر
+  // «خامتين مختلفتين» ونمنع تكرار السؤال عن نفس الزوج في نفس الشغلانة.
+  function materialPairKey(a, b) {
+    const na = normalizeMaterialName(a), nb = normalizeMaterialName(b);
+    return [na, nb].sort().join("\u0001");
+  }
+
+  // كل أزواج الأسماء المتشابهة من قائمة أسماء مستخدمة (بدون تكرار، وبترتيب الظهور).
+  function findSimilarMaterialPairs(names) {
+    const unique = [];
+    (names || []).forEach(raw => {
+      const name = String(raw == null ? "" : raw).trim();
+      if (!name || unique.includes(name)) return;
+      unique.push(name);
+    });
+    const pairs = [];
+    for (let i = 0; i < unique.length; i++) {
+      for (let j = i + 1; j < unique.length; j++) {
+        if (!materialsSimilar(unique[i], unique[j])) continue;
+        pairs.push({ a: unique[i], b: unique[j], key: materialPairKey(unique[i], unique[j]) });
+      }
+    }
+    return pairs;
+  }
+
   function fmt(n) { return Math.round(n * 10) / 10; }
 
   // أبعاد الفضلات بتنزل لأسفل عشان الرقم المعروض ما يزيدش عن المساحة الحقيقية.
@@ -207,6 +232,34 @@
 
   function m2(cm2) { return (cm2 / 10000).toFixed(2); }
 
+  // قياسات الباقي/الهالك: الاستغلال = مساحة القطع ÷ مساحة الألواح الكلية،
+  // والهالك الفعلي = مساحة الهالك الفعلي ÷ مساحة الألواح الكلية (مش 100 − الاستغلال،
+  // لأن الأخيرة نسبة الباقي الكلي شاملة الفضلة النافعة).
+  // actualWastePctDisplay = النسبة من الأرقام المعروضة بالمتر المربع (منزلتين) عشان
+  // الرقم المعروض يطابق العملية الحسابية اللي قدام المستخدم (مثال: 0.54 ÷ 11.91 ≈ 4.5%).
+  function wasteMetrics(totalArea, totalFullArea, usefulOffcut, actualWaste) {
+    const full = Math.max(0, Number(totalFullArea) || 0);
+    const area = Math.max(0, Number(totalArea) || 0);
+    const useful = Math.max(0, Number(usefulOffcut) || 0);
+    const actual = Math.max(0, Number(actualWaste) || 0);
+    const pct = v => full > 0 ? Math.max(0, Math.min(100, v / full * 100)) : 0;
+    const displayFull = Number(m2(full)) || 0;
+    const displayActual = Number(m2(actual)) || 0;
+    const displayUseful = Number(m2(useful)) || 0;
+    return {
+      utilizationPct: pct(area),
+      actualWastePct: pct(actual),
+      actualWastePctDisplay: displayFull > 0 ? Math.max(0, Math.min(100, displayActual / displayFull * 100)) : 0,
+      usefulPct: pct(useful),
+      remainingPct: pct(Math.max(0, full - area)),
+      remainingArea: Math.max(0, full - area),
+      displayFullM2: displayFull,
+      displayActualM2: displayActual,
+      displayUsefulM2: displayUseful,
+      displayRemainingM2: Math.round((displayUseful + displayActual) * 100) / 100
+    };
+  }
+
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 
   function pieceEdgeCm(r) {
@@ -244,10 +297,11 @@
   // أرشفة قيم الحفظ القديمة (long/short/all/yes) لجهات الحواف.
   return {
     EPS, num, isPosInt, esc, isSides, normSides, parseSides,
-    orderedSides, sideNames, rotateSides, fmt, fmtDown, m2, clamp,
+    orderedSides, sideNames, rotateSides, fmt, fmtDown, m2, clamp, wasteMetrics,
     getLengthUnit, setLengthUnit, lengthUnitLabel, toDisplayLength, fromDisplayLength, fmtLength, fmtDownLength,
     LENGTH_UNIT_KEY,
     edgeMeters, edgeMetersByType, formatEGP,
-    normalizeMaterialName, materialNumbers, materialBaseName, editDistance, materialsSimilar
+    normalizeMaterialName, materialNumbers, materialBaseName, editDistance, materialsSimilar,
+    materialPairKey, findSimilarMaterialPairs
   };
 });

@@ -83,7 +83,7 @@
     });
     const required = plan.rows.reduce((s, r) => s + r.n, 0);
     const unplaced = plan.groups.reduce((s, g) => s + ((g.tooBig || []).length), 0);
-    const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
+    const waste = U.wasteMetrics(totalArea, totalFullArea, usefulOffcut, actualWaste);
     const priced = groupStats.filter(x => x.cost !== null);
     const cost = priced.reduce((s, x) => s + x.cost, 0);
     const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
@@ -95,7 +95,7 @@
       else hasAllTrees = false;
     }));
     return {
-      totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct,
+      totalSheets, placed, required, unplaced, totalArea, totalFullArea, waste,
       priced, cost, costAll: priced.length === plan.groups.length, groupStats, em, emByType, grooveCount,
       cutCount, cutLength, hasAllTrees, usefulOffcut, actualWaste, minOffcutCm
     };
@@ -306,9 +306,10 @@
       + kpiBox("الألواح المستخدمة", t.totalSheets + " <small>لوح</small>", t.groupStats.map(x => x.g.name + ": " + x.g.sheets.length).join(" · "))
       + kpiBox("القطع الموزعة", iso(t.placed + " / " + t.required), t.unplaced ? t.unplaced + " قطعة لم تتوزع" : "كل القطع اتوزعت")
       + kpiBox("المساحة الموزعة", m2(t.totalArea) + " <small>م²</small>", "من " + m2(t.totalFullArea) + " م² ألواح")
-      + kpiBox("استغلال مساحة الألواح", (100 - t.wastePct).toFixed(1) + "%", "نسبة مساحة القطع للمساحة الصافية")
-      + kpiBox("فضلة تنفع / هالك", m2(t.usefulOffcut) + " <small>م²</small>", "هالك فعلي " + m2(t.actualWaste)
-        + " م² · الفضلة تنفع لو أصغر ضلع فيها " + fmt(t.minOffcutCm) + " سم أو أكتر")
+      + kpiBox("استغلال مساحة الألواح", t.waste.utilizationPct.toFixed(1) + "%", "مساحة القطع " + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²")
+      + kpiBox("الهالك الفعلي", m2(t.actualWaste) + " <small>م²</small>", t.waste.actualWastePctDisplay.toFixed(1) + "% من مساحة الألواح · فضلة تنفع " + m2(t.usefulOffcut)
+        + " م² · باقي كلي " + t.waste.displayRemainingM2.toFixed(2) + " م² (" + t.waste.remainingPct.toFixed(1)
+        + "%) · الفضلة تنفع لو أصغر ضلع فيها " + fmt(t.minOffcutCm) + " سم أو أكتر")
       + kpiBox("تكلفة الألواح", costText(t), t.priced.length ? "مجموع تكلفة الألواح المستخدمة" : "حدد سعر اللوح في الإعدادات")
       + "</div>";
 

@@ -451,7 +451,6 @@
               <input id="grooveThick" type="text" inputmode="decimal" value="6" autocomplete="off">
             </div>
           </div>
-          <div id="globalScopeNotice" class="global-scope-notice" hidden></div>
         </div>
 
         <div class="card" id="materialSettingsCard" hidden>
@@ -515,7 +514,7 @@
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.2.0</span>
+      <span class="app-version">v3.3.0</span>
     </footer>
   </div>
 
@@ -667,6 +666,11 @@
         <label for="appDialogInput" id="appDialogInputLabel">الاسم</label>
         <input id="appDialogInput" type="text" autocomplete="off">
       </div>
+      <div class="field" id="appDialogSelectField" hidden>
+        <label for="appDialogSelect" id="appDialogSelectLabel">الخامة</label>
+        <select id="appDialogSelect" class="app-dialog-select"></select>
+      </div>
+      <div id="appDialogChoices" class="app-dialog-choices" hidden></div>
       <div class="app-dialog-actions">
         <button type="button" class="btn btn-soft" id="appDialogCancel">إلغاء</button>
         <button type="button" class="btn btn-primary" id="appDialogOk">تمام</button>

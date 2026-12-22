@@ -29,6 +29,15 @@
   const FLOW_STEPS = ["pieces", "sheet", "plan"];
   let FLOW_STEP = "pieces";
   let applyCalcBarHeight = null;
+  const GLOBAL_FIELDS = ["sheetL", "sheetW", "price"];
+  // قرارات الخامات المتشابهة في نفس الشغلانة: أزواج المستخدم قال عليها «خامتين مختلفتين».
+  // بتترجع فاضية مع شغلانة جديدة/مثال/فتح شغلانة، وبتتحفظ مع الشغلانة والمسودة.
+  let materialDecisions = new Set();
+  let calcRun = 0;
+  let scopeApplying = false;   // جاري تطبيق تغيير إعداد عام (نمنع تحديث الخطة من الأحداث الوسيطة)
+  let scopeBusy = false;       // فيه سؤال نطاق مفتوح
+  let pendingMaterialChange = null; // تغيير نطاق هيظهر في بطاقة التكلفة بعد الحساب
+  const globalCommitted = Object.create(null); // آخر قيم إعدادات عامة مطبقة فعلاً
 
   // ---------------------------------------------------------------------------
   // إشعارات
@@ -499,27 +508,113 @@
     else window.addEventListener("resize", apply);
   }
 
-  function calc(opts) {
+  // ---------------------------------------------------------------------------
+  // الخامات المتشابهة: قرار إلزامي قبل الحساب (مش تحذير إرشادي)
+  // ---------------------------------------------------------------------------
+  function setMaterialDecisions(list) {
+    materialDecisions = new Set();
+    (Array.isArray(list) ? list : []).forEach(key => {
+      if (typeof key === "string" && key) materialDecisions.add(key);
+    });
+  }
+
+  function clearDecisionsForName(name) {
+    const norm = U.normalizeMaterialName(name);
+    if (!norm) return;
+    Array.from(materialDecisions).forEach(key => {
+      if (key.split("\u0001").includes(norm)) materialDecisions.delete(key);
+    });
+  }
+
+  function undecidedSimilarPairs() {
+    const { rows } = UI.readRows();
+    const names = rows.map(r => String(r.mat || "").trim()).filter(Boolean);
+    return U.findSimilarMaterialPairs(names).filter(p => !materialDecisions.has(p.key));
+  }
+
+  async function resolveSimilarMaterials() {
+    while (true) {
+      const pairs = undecidedSimilarPairs();
+      if (!pairs.length) return { ok: true };
+      const pair = pairs[0];
+      let res = null;
+      try {
+        res = await Dialog.choose({
+          title: "خامتين شبه بعض",
+          message: "الخامتين دول شبه بعض: " + pair.a + " / " + pair.b + ". نفس الخامة ولا خامتين؟",
+          choices: [
+            { value: "merge", label: "نفس الخامة، وحّد الاسم", primary: true },
+            { value: "keep", label: "خامتين مختلفتين، كمّل زي ما هما" }
+          ],
+          cancelLabel: "إلغاء الحساب"
+        });
+      } catch (e) { res = null; }
+      if (!res || !res.choice) return { ok: false, cancelled: true };
+      if (res.choice === "merge") {
+        clearDecisionsForName(pair.a);
+        clearDecisionsForName(pair.b);
+        UI.mergeMaterialName(pair.b, pair.a);
+        UI.captureMaterialSettings();
+        UI.syncMaterialSettings();
+        UI.updateMaterialSettingPlaceholders();
+        updateSampleBanner();
+        scheduleDraftSave();
+        continue;
+      }
+      if (res.choice === "keep") {
+        materialDecisions.add(pair.key);
+        scheduleDraftSave();
+        continue;
+      }
+      return { ok: false, cancelled: true };
+    }
+  }
+
+  async function calc(opts) {
     opts = opts || {};
+    const runId = ++calcRun;
     const issues = collectInputIssues();
     updateInputIssueBanner(issues);
     if (issues.length) {
       // آخر خطة سليمة تفضل معروضة زي ما هي
       setResultDimmed(!!PLAN);
       if (opts.focusError) focusInputIssue(issues[0]);
-      return;
+      return false;
+    }
+    // لو فيه قيمة عامة مكتوبة لسه محتاجة قرار نطاق (مثلاً ضغط Ctrl+Enter قبل الخروج من الحقل)
+    const pendingGlobal = GLOBAL_FIELDS.filter(id => $(id) && $(id).value !== globalCommitted[id]);
+    if (pendingGlobal.length) {
+      const ok = await commitGlobalFields(pendingGlobal, { deferPlan: true });
+      if (runId !== calcRun) return false;
+      if (!ok) return false;
+    }
+    if (undecidedSimilarPairs().length) {
+      const sim = await resolveSimilarMaterials();
+      if (runId !== calcRun) return false;
+      if (!sim.ok) {
+        if (PLAN) markStale();
+        showToast("الحساب اتلغى — الخامات الشبيهة محتاجة قرار الأول.");
+        return false;
+      }
+    }
+    const freshIssues = collectInputIssues();
+    updateInputIssueBanner(freshIssues);
+    if (freshIssues.length) {
+      setResultDimmed(!!PLAN);
+      if (opts.focusError) focusInputIssue(freshIssues[0]);
+      return false;
     }
     clearStaleUi();
     const { s } = readSettings();
     const { rows } = UI.readRows();
     if (!rows.length) {
       reportBlockingProblem("اكتب قطعة واحدة على الأقل.");
-      return;
+      return false;
     }
     const { profiles, errors: profileErrors } = readMaterialProfiles(rows, s);
     if (profileErrors.length) {
       reportBlockingProblem("راجع إعدادات الخامات: " + profileErrors.join(" "));
-      return;
+      return false;
     }
     const groups = new Map();
     rows.forEach(r => {
@@ -538,6 +633,10 @@
       workshop: uState.workshop, units: uState.units, showAccessories: uState.showAccessories, accessories: unitAcc,
       signature: projectSignature(), layoutSignature: layoutSignature(), history: []
     };
+    if (pendingMaterialChange) {
+      PLAN.materialChange = pendingMaterialChange;
+      pendingMaterialChange = null;
+    }
     groups.forEach((groupRows, gname) => {
       const pieces = [];
       groupRows.forEach(r => {
@@ -563,6 +662,7 @@
     clearStaleUi();
     if (opts.scroll) scrollToResult();
     if (opts.enterCut && narrowScreen()) startMobileCutFromPlan();
+    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -583,13 +683,16 @@
     UI.updateMaterialSettingPlaceholders();
   }
 
-  function applyProject(p, options) {
+  async function applyProject(p, options) {
     options = options || {};
     if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     const snap = {
       settings: UI.readSettingsRaw(), rows: UI.snapshotRows(),
       material: UI.materialSettingsSnapshotObject(), plan: PLAN,
-      unitsState: UnitsUI ? UnitsUI.getState() : null
+      unitsState: UnitsUI ? UnitsUI.getState() : null,
+      decisions: Array.from(materialDecisions),
+      globals: Object.assign({}, globalCommitted),
+      sampleBanner: $("sampleBanner") ? $("sampleBanner").hidden : true
     };
     try {
       setSettingsValues(p);
@@ -598,12 +701,14 @@
       UI.syncMaterialSettings();
       UI.updateMaterialSettingPlaceholders();
       if (UnitsUI) UnitsUI.setState({ workshop: p.workshop, units: p.units, showAccessories: p.showAccessories });
+      setMaterialDecisions(p.materialDecisions);
+      snapshotCommittedGlobals();
       IO.clearUndo();
       const box = $("importBox"); if (box) box.hidden = true;
       const exp = $("exportBox"); if (exp) exp.hidden = true;
       clearStaleUi();
-      calc();
-      if (!PLAN) throw new Error("الحساب لم ينتج خطة.");
+      const ok = await calc();
+      if (!ok || !PLAN) throw new Error("الحساب لم ينتج خطة.");
       if (p.manual && p.manualPlan && p.manualPlan.length) {
         const settingsByName = new Map(PLAN.groups.map(g => [g.name, {
           sheetL: g.sheetL, sheetW: g.sheetW, price: g.price, trim: g.trim, kerf: g.kerf,
@@ -628,6 +733,9 @@
       UI.syncMaterialSettings();
       UI.updateMaterialSettingPlaceholders();
       if (UnitsUI && snap.unitsState) UnitsUI.setState(snap.unitsState, { keepTab: true });
+      setMaterialDecisions(snap.decisions);
+      GLOBAL_FIELDS.forEach(id => { if (snap.globals[id] !== undefined) globalCommitted[id] = snap.globals[id]; });
+      const banner = $("sampleBanner"); if (banner) banner.hidden = snap.sampleBanner;
       PLAN = snap.plan;
       if (PLAN) R.renderPlan(PLAN);
       else $("resultContent").innerHTML = "";
@@ -653,6 +761,7 @@
       workshop: uState.workshop || undefined,
       units: uState.units && uState.units.length ? uState.units : [],
       showAccessories: !!uState.showAccessories,
+      materialDecisions: Array.from(materialDecisions),
       rows: UI.snapshotRows()
     };
     // نحفظ الترتيب اليدوي كذلك بشرط إن مفيش حاجة اتغيرت بعد الحساب
@@ -694,13 +803,13 @@
     input.value = "";
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function () {
+    reader.onload = async function () {
       let parsed;
       try { parsed = JSON.parse(reader.result); }
       catch (e) { showToast("ملف الشغلانة مش صالح. البيانات الحالية زي ما هي."); return; }
       const { project, error } = V.validateProject(parsed);
       if (error) { showToast("مش هفتح الملف: " + error); return; }
-      if (applyProject(project)) {
+      if (await applyProject(project)) {
         clearDraft();
         showToast("اتفتحت «" + project.name + "» ✅");
         clearStaleUi();
@@ -710,14 +819,14 @@
     reader.readAsText(file);
   }
 
-  function loadProject() {
+  async function loadProject() {
     const name = $("projectList").value;
     if (!name) { showToast("اختار شغلانة محفوظة الأول."); return; }
     const p = Store.getProject(name);
     if (!p) { showToast("الشغلانة مش موجودة."); return; }
     const { project, error } = V.validateProject(p);
     if (error) { showToast("الشغلانة المحفوظة تالفة: " + error); return; }
-    if (applyProject(project)) {
+    if (await applyProject(project)) {
       clearDraft();
       showToast("اتفتحت «" + project.name + "» ✅");
       clearStaleUi();
@@ -759,6 +868,9 @@
     if (!ok) return;
     if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     setSettingsValues(DEFAULTS);
+    setMaterialDecisions([]);
+    snapshotCommittedGlobals();
+    pendingMaterialChange = null;
     UI.clearRows();
     UI.addRow(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
     UI.setMaterialSettings({});
@@ -783,6 +895,9 @@
   function loadExample() {
     if (R.stopMobileCut) R.stopMobileCut({ clearSession: true });
     setSettingsValues(DEFAULTS);
+    setMaterialDecisions([]);
+    snapshotCommittedGlobals();
+    pendingMaterialChange = null;
     UI.loadDefaults();
     UI.setMaterialSettings({});
     UI.syncMaterialSettings();
@@ -807,88 +922,99 @@
   }
 
   // ---------------------------------------------------------------------------
-  // الإعدادات العامة: توضيح إنها هتتطبق على كل الخامات ولا واحدة بس
+  // الإعدادات العامة: قبل التطبيق لازم قرار واضح (كل الخامات ولا خامة واحدة)
   // ---------------------------------------------------------------------------
-  const GLOBAL_FIELDS = ["sheetL", "sheetW", "price"];
-  const globalOldValues = Object.create(null);
-  let scopePending = null;
-
   function globalFieldLabel(id) {
     return { sheetL: "طول اللوح", sheetW: "عرض اللوح", price: "سعر اللوح" }[id] || id;
   }
 
-  function hideGlobalScopeNotice() {
-    scopePending = null;
-    const host = $("globalScopeNotice");
-    if (host) { host.hidden = true; host.textContent = ""; }
+  // آخر قيم عامة مطبقة فعلاً (بعد قرار المستخدم) عشان نعرف إيه اللي لسه معلّق
+  function snapshotCommittedGlobals() {
+    GLOBAL_FIELDS.forEach(id => {
+      const el = $(id);
+      if (el) globalCommitted[id] = el.value;
+    });
   }
 
-  function renderGlobalScopeNotice() {
-    const host = $("globalScopeNotice");
-    if (!host || !scopePending) return;
-    const { changes, affected } = scopePending;
-    const labels = [...new Set(changes.map(c => globalFieldLabel(c.id)))].join(" + ");
-    const total = UI.materialGroupNames().length;
-    const overridden = Math.max(0, total - affected.length);
-    host.innerHTML = '<div class="scope-line">'
-      + '<span class="scope-text">' + U.esc(labels) + ' الجديد هيتطبق على <b>' + affected.length + " خامات</b>"
-      + (overridden > 0 ? ' <small>(فيه ' + overridden + " خامة ليها قيمة خاصة مش هتتأثر)</small>" : "")
-      + "</span>"
-      + '<span class="scope-actions">'
-      + '<button type="button" class="btn btn-soft btn-xs" data-scope-action="all">للكل</button>'
-      + '<button type="button" class="btn btn-quiet btn-xs" data-scope-action="one">لخامة واحدة</button>'
-      + "</span></div>"
-      + '<div class="scope-pick" hidden><label for="scopeMaterialPick">الخامة:</label>'
-      + '<select id="scopeMaterialPick">' + affected.map(n => '<option value="' + U.esc(n) + '">' + U.esc(n) + "</option>").join("") + "</select>"
-      + '<button type="button" class="btn btn-primary btn-xs" data-scope-action="apply-one">تطبيق عليها</button>'
-      + '<button type="button" class="btn btn-quiet btn-xs" data-scope-action="cancel">إلغاء</button>'
-      + "</div>";
-    host.hidden = false;
-  }
-
-  function maybeShowGlobalScopeNotice(changes) {
-    changes = (changes || []).filter(c => String(c.newValue) !== String(c.oldValue));
-    if (!changes.length) { hideGlobalScopeNotice(); return; }
-    const affected = UI.materialGroupNames().filter(name =>
-      changes.some(c => !UI.getMaterialOverride(name, c.id)));
-    if (affected.length < 2) { hideGlobalScopeNotice(); return; }
-    scopePending = { changes, affected };
-    renderGlobalScopeNotice();
-  }
-
-  function applyScopeToOneMaterial() {
-    if (!scopePending) return;
-    const pick = $("scopeMaterialPick");
-    const name = pick ? pick.value : "";
-    if (!name) return;
-    const changes = scopePending.changes;
-    changes.forEach(c => UI.setMaterialOverride(name, c.id, c.newValue));
-    // القيمة العامة ترجع زي ما كانت، والتطبيق يبقى على الخامة المختارة بس
+  function revertGlobalDom(changes, opts) {
     changes.forEach(c => {
       const el = $(c.id);
       if (!el) return;
       el.value = c.oldValue;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
+      if (!(opts && opts.silent)) el.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    hideGlobalScopeNotice();
-    showToast("اتطبق على «" + name + "» بس — والقيمة العامة رجعت زي ما كانت.");
+    UI.updateMaterialSettingPlaceholders();
   }
 
-  function bindGlobalScopeNotice() {
-    GLOBAL_FIELDS.forEach(id => {
+  // تطبيق تغيير في الإعدادات العامة. لو فيه أكتر من خامة مسمّاة، بيسأل الأول:
+  // كل الخامات ولا خامة واحدة (بالاسم)؟ الإلغاء ما بيطبقش حاجة ويرجع القيم القديمة.
+  async function commitGlobalFields(ids, opts) {
+    opts = opts || {};
+    if (scopeBusy) return false;
+    const list = (ids && ids.length ? ids : GLOBAL_FIELDS).filter(id => GLOBAL_FIELDS.includes(id));
+    const changes = list.map(id => {
       const el = $(id);
-      if (!el) return;
-      el.addEventListener("focus", () => { globalOldValues[id] = el.value; });
-      el.addEventListener("input", () => {
-        if (scopePending && scopePending.changes.some(c => c.id === id)) hideGlobalScopeNotice();
-      });
-      el.addEventListener("change", () => {
-        const oldValue = globalOldValues[id];
-        if (oldValue === undefined) return;
-        maybeShowGlobalScopeNotice([{ id, oldValue, newValue: el.value }]);
-        globalOldValues[id] = el.value;
-      });
-    });
+      const oldValue = globalCommitted[id] === undefined ? "" : globalCommitted[id];
+      return el ? { id, oldValue, newValue: el.value } : null;
+    }).filter(c => c && String(c.newValue) !== String(c.oldValue));
+    if (!changes.length) return true;
+
+    const named = UI.materialNamedNames();
+    let scope = "all";
+    let chosen = named[0] || null;
+
+    if (named.length > 1) {
+      scopeBusy = true;
+      let res = null;
+      try {
+        res = await Dialog.choose({
+          title: "تطبيق الإعداد العام",
+          message: "تغيير «" + changes.map(c => globalFieldLabel(c.id)).join(" + ") + "» لـ «"
+            + changes.map(c => c.newValue).join(" / ") + "» — يطبق على كل الخامات ولا خامة واحدة؟",
+          select: { label: "الخامة (لو اخترت خامة واحدة)", options: named.map(n => ({ value: n, label: n })) },
+          choices: [
+            { value: "all", label: "كل الخامات", primary: true },
+            { value: "one", label: "الخامة المختارة بس" }
+          ],
+          cancelLabel: "إلغاء التغيير"
+        });
+      } catch (e) { res = null; }
+      scopeBusy = false;
+      if (!res || !res.choice) {
+        revertGlobalDom(changes);
+        showToast("اتلغى التغيير — القيم القديمة زي ما هي.");
+        return false;
+      }
+      if (res.choice === "one") { scope = "one"; chosen = res.selection || named[0]; }
+    }
+
+    scopeApplying = true;
+    try {
+      if (scope === "one" && chosen) {
+        changes.forEach(c => UI.setMaterialOverride(chosen, c.id, c.newValue));
+        // القيمة العامة ترجع زي ما كانت — التطبيق على الخامة المختارة بس
+        revertGlobalDom(changes, { silent: true });
+        pendingMaterialChange = {
+          scope: "one", material: chosen, materials: [chosen],
+          fields: changes.map(c => globalFieldLabel(c.id)),
+          values: changes.map(c => c.newValue)
+        };
+      } else {
+        named.forEach(name => changes.forEach(c => UI.setMaterialOverride(name, c.id, "")));
+        changes.forEach(c => { globalCommitted[c.id] = c.newValue; });
+        pendingMaterialChange = {
+          scope: "all", material: null, materials: named,
+          fields: changes.map(c => globalFieldLabel(c.id)),
+          values: changes.map(c => c.newValue)
+        };
+      }
+    } finally {
+      scopeApplying = false;
+    }
+    UI.updateMaterialSettingPlaceholders();
+    scheduleDraftSave();
+    if (!opts.deferPlan && PLAN) calc({ scroll: false });
+    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -899,11 +1025,32 @@
       const target = e.target;
       if (!target || !target.closest) return;
       if (target.closest(".topbar")) return;
-      if (scopePending && !GLOBAL_FIELDS.includes(target.id)) hideGlobalScopeNotice();
+      // تغييرات برمجية جوه قرار النطاق: ما تعملش حسابات ولا تعديلات جانبية
+      if (scopeApplying) return;
+      // الإعدادات العامة: لحد ما المستخدم يقرر النطاق، الخطة ما تتلمسش
+      if (GLOBAL_FIELDS.includes(target.id)) {
+        const oldValue = globalCommitted[target.id] === undefined ? "" : globalCommitted[target.id];
+        if (String(target.value) !== String(oldValue)) {
+          if (e.type === "change") commitGlobalFields([target.id]);
+          else {
+            scheduleDraftSave();
+            UI.updateMaterialSettingPlaceholders();
+          }
+          return;
+        }
+      }
+      if (target.classList && target.classList.contains("mat")) {
+        // اسم الخامة اتغير؟ أي قرار قديم على الاسم القديم أو الجديد يتشال
+        const prevMat = target.dataset.prevMat;
+        if (prevMat !== undefined && prevMat !== target.value) clearDecisionsForName(prevMat);
+        if (prevMat !== target.value) clearDecisionsForName(target.value);
+        target.dataset.prevMat = target.value;
+        pruneMaterialDecisions();
+      }
       scheduleDraftSave();
       updateSampleBanner();
       UI.captureMaterialSettings();
-      if (["sheetL", "sheetW", "price"].includes(target.id)) UI.updateMaterialSettingPlaceholders();
+      if (GLOBAL_FIELDS.includes(target.id)) UI.updateMaterialSettingPlaceholders();
       const issues = collectInputIssues();
       updateInputIssueBanner(issues);
       if (issues.length) { setResultDimmed(!!PLAN); return; }
@@ -922,6 +1069,25 @@
     const app = $("app");
     app.addEventListener("input", handler);
     app.addEventListener("change", handler);
+  }
+
+  // قرارات الخامات المتشابهة بتتشال لما الاسم يتغير (زوج مش موجود بالاسم ده تاني)
+  function pruneMaterialDecisions() {
+    if (!materialDecisions.size) return;
+    const { rows } = UI.readRows();
+    const names = new Set(rows.map(r => U.normalizeMaterialName(r.mat || "")).filter(Boolean));
+    Array.from(materialDecisions).forEach(key => {
+      const sides = key.split("\u0001");
+      if (!sides.every(side => names.has(side))) materialDecisions.delete(key);
+    });
+  }
+
+  async function restoreDraft() {
+    const draft = readDraft();
+    if (!draft) { renderDraftBanner(); return; }
+    const { project, error } = V.validateProject(draft.project);
+    if (error) { showToast("المسودة مش صالحة للفتح: " + error); return; }
+    if (await applyProject(project)) { clearDraft(); showToast("اترجعت المسودة ✅"); }
   }
 
   function openPrintOptions() {
@@ -978,26 +1144,11 @@
 
     document.addEventListener("click", e => {
       document.querySelectorAll(".proj-menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
-      const scopeBtn = e.target.closest("[data-scope-action]");
-      if (scopeBtn) {
-        const act = scopeBtn.dataset.scopeAction;
-        if (act === "all") hideGlobalScopeNotice();
-        else if (act === "one") {
-          const pick = document.querySelector("#globalScopeNotice .scope-pick");
-          if (pick) pick.hidden = false;
-        } else if (act === "apply-one") applyScopeToOneMaterial();
-        else if (act === "cancel") hideGlobalScopeNotice();
-        return;
-      }
       const preset = e.target.closest("[data-preset]");
       if (preset) {
         const [l, w] = preset.dataset.preset.split(",");
-        const oldL = $("sheetL").value, oldW = $("sheetW").value;
         setSheetSize(l, w);
-        maybeShowGlobalScopeNotice([
-          { id: "sheetL", oldValue: oldL, newValue: l },
-          { id: "sheetW", oldValue: oldW, newValue: w }
-        ]);
+        commitGlobalFields(["sheetL", "sheetW"]);
         return;
       }
       const actionEl = e.target.closest("[data-action]");
@@ -1007,14 +1158,9 @@
       const action = actionEl.dataset.action;
       switch (action) {
         case "save-local": saveProject(); break;
-        case "restore-draft": {
-          const draft = readDraft();
-          if (!draft) { renderDraftBanner(); break; }
-          const { project, error } = V.validateProject(draft.project);
-          if (error) showToast("المسودة مش صالحة للفتح: " + error);
-          else if (applyProject(project)) { clearDraft(); showToast("اترجعت المسودة ✅"); }
+        case "restore-draft":
+          restoreDraft();
           break;
-        }
         case "discard-draft":
           clearDraft();
           calc({ scroll: false });
@@ -1112,7 +1258,7 @@
   // ---------------------------------------------------------------------------
   // التهيئة
   // ---------------------------------------------------------------------------
-  function init() {
+  async function init() {
     initTheme();
     if (Dialog) Dialog.init();
     UI.init();
@@ -1180,7 +1326,7 @@
       }
     });
     bindInputWatch();
-    bindGlobalScopeNotice();
+    snapshotCommittedGlobals();
     bindActions();
     watchCalcBarHeight();
     renderDraftBanner();
@@ -1193,7 +1339,7 @@
     let restoredCut = false;
     if (savedCut) {
       const { project, error } = V.validateProject(savedCut.project);
-      if (!error && applyProject(project, { enterCut: false })) {
+      if (!error && await applyProject(project, { enterCut: false })) {
         clearDraft();
         restoredCut = R.startMobileCut({
           g: savedCut.g, s: savedCut.s, step: savedCut.step,

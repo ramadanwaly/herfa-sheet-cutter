@@ -359,6 +359,9 @@
       }
     }
 
+    const materialDecisions = Array.isArray(p.materialDecisions)
+      ? p.materialDecisions.filter(x => typeof x === "string" && x.length > 0 && x.length <= 500).slice(0, 200)
+      : [];
     const project = {
       name: (typeof p.name === "string" && p.name.trim()) ? p.name : "شغلانة",
       sheetL: String(raw.sheetL), sheetW: String(raw.sheetW),
@@ -366,6 +369,7 @@
       price: String(raw.price), direction: String(raw.direction),
       grooveDist: String(raw.grooveDist), grooveThick: String(raw.grooveThick),
       materialSettings, rows, manual: !!p.manual,
+      materialDecisions,
       workshop, units, showAccessories: !!p.showAccessories
     };
     if (p.manualPlan !== undefined && p.manualPlan !== null) {

@@ -496,14 +496,14 @@
     });
     const required = plan.rows.reduce((s, r) => s + r.n, 0);
     const unplaced = plan.groups.reduce((s, g) => s + (g.tooBig ? g.tooBig.length : 0), 0);
-    const wastePct = totalFullArea > 0 ? Math.max(0, 100 - totalArea / totalFullArea * 100) : 0;
+    const waste = U.wasteMetrics(totalArea, totalFullArea, usefulOffcut, actualWaste);
     const priced = plan.groups.filter(g => g.price !== null);
     const ownPriced = priced.filter(g => g.priceIsOverride);
     const cost = priced.reduce((s, g) => s + g.sheets.length * g.price, 0);
     const emByType = U.edgeMetersByType ? U.edgeMetersByType(plan.rows) : { total: U.edgeMeters(plan.rows), body: 0, door: 0, other: 0 };
     const em = emByType.total;
     const grooveCount = plan.rows.filter(r => r.groove).reduce((s, r) => s + r.n, 0);
-    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, wastePct, priced, ownPriced, cost, em, emByType, grooveCount, usefulOffcut, actualWaste, minOffcut: minOff };
+    return { totalSheets, placed, required, unplaced, totalArea, totalFullArea, waste, priced, ownPriced, cost, em, emByType, grooveCount, usefulOffcut, actualWaste, minOffcut: minOff };
   }
 
   function edgeBreakdownText(t, plan) {
@@ -591,13 +591,33 @@
       else if (t.ownPriced.length === plan.groups.length) costSub = "بأسعار خاصة لكل خامة";
       else costSub = "بسعر عام + أسعار خاصة لـ " + t.ownPriced.length + " خامة";
     }
+    const priceFmt = n => n.toLocaleString("ar-EG-u-nu-latn");
+    const change = plan.materialChange;
+    const isChangedGroup = g => !!change && (change.scope === "one"
+      ? change.material === g.name
+      : (change.materials || []).includes(g.name));
+    const materialCostList = t.priced.length
+      ? '<ul class="mc-list" aria-label="سعر كل خامة">'
+        + t.priced.map(g => '<li class="mc-item' + (isChangedGroup(g) ? " mc-item-changed" : "") + '">'
+          + '<span class="mc-name">' + U.esc(g.name) + "</span>"
+          + '<span class="mc-price">' + priceFmt(g.price) + " جنيه/لوح</span>"
+          + '<span class="mc-src ' + (g.priceIsOverride ? "is-own" : "is-global") + '">'
+          + (g.priceIsOverride ? "سعر خاص بالخامة" : "السعر العام") + "</span>"
+          + (isChangedGroup(g) ? '<span class="mc-now">اتغير دلوقتي</span>' : "")
+          + "</li>").join("")
+        + "</ul>"
+      : "";
+    const changeNote = change
+      ? '<span class="kpi-sub kpi-change-note">آخر تغيير: ' + U.esc(change.fields.join(" + ")) + " ← "
+        + U.esc(change.values.join(" / ")) + " · " + (change.scope === "one" ? "على «" + U.esc(change.material) + "» بس" : "على كل الخامات") + "</span>"
+      : "";
     const costHtml = t.priced.length
       ? '<div class="kpi kpi-cost' + (costKnown ? "" : " kpi-amber") + '"><span class="kpi-label">تكلفة الألواح</span>'
         + '<span class="kpi-value">' + t.cost.toLocaleString("ar-EG-u-nu-latn") + ' <small>جنيه</small></span>'
-        + '<span class="kpi-sub">' + costSub + "</span></div>"
+        + '<span class="kpi-sub">' + costSub + "</span>" + materialCostList + changeNote + "</div>"
       : '<div class="kpi kpi-cost"><span class="kpi-label">تكلفة الألواح</span><span class="kpi-value">—</span>'
         + '<span class="kpi-sub">حدد سعر اللوح في الإعدادات (اختياري)</span></div>';
-    const usePct = 100 - t.wastePct;
+    const wm = t.waste;
     const unplacedKpi = t.unplaced
       ? '<div class="kpi kpi-alert"><span class="kpi-label">قطع لم تتوزع</span><span class="kpi-value">' + t.unplaced
         + ' <small>' + piecesWord(t.unplaced) + '</small></span><span class="kpi-sub">أكبر من اللوح أو اتجاه العرق مانعها — التفاصيل تحت</span></div>'
@@ -618,14 +638,15 @@
     const edgeKpi = '<div class="kpi"><span class="kpi-label">شريط الحرف المطلوب</span><span class="kpi-value">' + t.em.toFixed(2)
       + ' <small>متر</small></span><span class="kpi-sub">'
       + (t.em > 0 ? U.esc(edgeBreakdownText(t, plan)) : "مفيش شريط حرف مطلوب") + "</span></div>";
-    const useKpi = '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + usePct.toFixed(1)
+    const useKpi = '<div class="kpi kpi-good"><span class="kpi-label">استغلال مساحة الألواح</span><span class="kpi-value">' + wm.utilizationPct.toFixed(1)
       + '%</span><span class="kpi-sub">مساحة القطع ' + m2(t.totalArea) + " م² من " + m2(t.totalFullArea) + " م²</span></div>";
-    const wasteKpi = '<div class="kpi"><span class="kpi-label">الباقي: فضلة تنفع / هالك مساحي</span><span class="kpi-value">' + m2(t.usefulOffcut)
-      + ' <small>م² فضلة تنفع</small></span>'
+    const wasteKpi = '<div class="kpi"><span class="kpi-label">الهالك الفعلي</span><span class="kpi-value">' + m2(t.actualWaste)
+      + ' <small>م² هالك فعلي</small></span>'
       + '<div class="kpi-meter" aria-hidden="true"><i class="meter-useful" style="width:' + Math.min(100, t.usefulOffcut / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i>'
       + '<i class="meter-waste" style="width:' + Math.min(100, t.actualWaste / Math.max(1, t.totalFullArea) * 100).toFixed(1) + '%"></i></div>'
-      + '<span class="kpi-sub">الهالك المساحي = الباقي اللي مش ينفع فضلة. هالك فعلي ' + m2(t.actualWaste) + ' م² (' + t.wastePct.toFixed(1)
-      + '% من الألواح) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>";
+      + '<span class="kpi-sub">' + wm.actualWastePctDisplay.toFixed(1) + '% من مساحة الألواح (الهالك ÷ المساحة) · فضلة تنفع ' + m2(t.usefulOffcut)
+      + ' م² · باقي كلي ' + wm.displayRemainingM2.toFixed(2) + ' م² (' + wm.remainingPct.toFixed(1)
+      + '%) · الفضلة تنفع لو أصغر ضلع فيها ' + len(t.minOffcut) + " " + lenUnit() + " أو أكتر</span></div>";
     const grooveKpi = t.grooveCount > 0
       ? '<div class="kpi"><span class="kpi-label">مفحار الظهر</span><span class="kpi-value">' + t.grooveCount
         + ' <small>قطعة</small></span><span class="kpi-sub">بعد ' + len(plan.grooveDist) + " " + lenUnit() + " من الحرف · تخانة "

@@ -23,7 +23,7 @@
 .pieces-table { display: flex; flex-direction: column; min-width: 0; }
 .pieces-head, .piece-row {
   display: grid;
-  grid-template-columns: minmax(130px, 1.5fr) 86px 86px 74px minmax(100px, 1fr) 108px minmax(170px, 1.35fr) 96px;
+  grid-template-columns: minmax(130px, 1.5fr) 86px 86px 74px minmax(100px, 1fr) 108px minmax(170px, 1.35fr) 146px;
   gap: 8px;
   align-items: start;
 }
@@ -52,29 +52,48 @@
 .pcell-name input { text-align: right; font-weight: 700; }
 .pcell-len input, .pcell-wid input, .pcell-qty input { text-align: center; padding-inline: 4px; }
 .pcell-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.pcell-actions .btn { min-width: 42px; min-height: 42px; }
-.pcell-actions .btn .icon { width: 19px; height: 19px; }
-.pcell-actions .btn { color: var(--ink-3); }
-.pcell-actions .btn:hover { color: var(--wood-deep); background: var(--amber-soft); }
-.pcell-actions .btn.danger:hover { color: var(--red); background: var(--red-soft); }
+/* أهداف لمس واسعة (44px) مع نص واضح + مسافة أمان بين النسخ والحذف */
+.pcell-actions .btn-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 66px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.pcell-actions .btn-row-action .icon { width: 18px; height: 18px; flex: none; }
+.pcell-actions .btn-row-action .btn-label { line-height: 1; }
+.pcell-actions .btn-row-action:hover { color: var(--wood-deep); background: var(--amber-soft); }
+.pcell-actions .btn-row-action.danger:hover { color: var(--red); background: var(--red-soft); }
 
 /* شريط تراجع مؤقت بعد الحذف (صف أو وحدة) */
 .undo-bar {
+  position: sticky;
+  bottom: calc(var(--calc-bar-h) + 14px);
+  z-index: 30;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
   margin: 6px 0 2px;
   padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
   border-radius: var(--radius-sm);
   background: var(--ink);
   color: #FFF6E8;
   font-size: 13.5px;
   font-weight: 600;
+  box-shadow: 0 10px 26px -14px rgba(42, 32, 24, .7);
   animation: undoIn .18s ease;
 }
 .undo-bar .undo-text { min-width: 0; overflow-wrap: anywhere; }
 .undo-bar .btn {
+  min-height: 42px;
+  min-width: 74px;
   color: #FFE9C6;
   background: rgba(255, 255, 255, .12);
   border-color: rgba(255, 255, 255, .22);
@@ -137,22 +156,6 @@
 .mat-assist .btn-xs { padding: 3px 8px; font-size: 12px; }
 
 /* الإعدادات العامة: هتتطبق على مين */
-.global-scope-notice {
-  margin-top: 12px;
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--amber-soft);
-  border: 1px solid var(--amber-line);
-  color: #6E480C;
-  font-size: 13px;
-  line-height: 1.7;
-}
-.scope-line { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.scope-text b { font-weight: 800; }
-.scope-actions { display: flex; gap: 6px; margin-inline-start: auto; }
-.scope-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.scope-pick label { font-weight: 700; }
-.scope-pick select { width: auto; min-width: 150px; max-width: 100%; min-height: 36px; }
 .pill-xs { font-size: 10.5px; padding: 1px 6px; }
 
 /* تغييرات الوحدات: مستنية الدمج / اتدمجت */
@@ -546,6 +549,18 @@
 .kpi-meter i { display: block; height: 100%; border-radius: 0; background: linear-gradient(90deg, var(--amber), var(--wood)); }
 .kpi-meter .meter-useful { background: linear-gradient(90deg, #6FAF8B, var(--green)); }
 .kpi-meter .meter-waste { background: linear-gradient(90deg, var(--amber), var(--wood)); }
+
+/* تفصيل سعر كل خامة جوه بطاقة التكلفة */
+.mc-list { list-style: none; margin: 7px 0 0; padding: 7px 0 0; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 5px; }
+.mc-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: 11.5px; line-height: 1.5; }
+.mc-name { font-weight: 700; color: var(--ink-2); overflow-wrap: anywhere; }
+.mc-price { font-weight: 700; color: var(--wood-deep); font-variant-numeric: tabular-nums; }
+.mc-src { padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; border: 1px solid transparent; }
+.mc-src.is-global { background: var(--surface-2); color: var(--ink-3); border-color: var(--line); }
+.mc-src.is-own { background: var(--amber-soft); color: var(--wood-deep); border-color: var(--amber-line); }
+.mc-now { padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: var(--green-soft); color: var(--green); }
+.mc-item-changed .mc-price { color: var(--green); }
+.kpi-change-note { color: var(--wood-deep); font-weight: 600; }
 
 .summary-meta {
   display: flex;
@@ -1189,7 +1204,12 @@
 .app-dialog-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
 .app-dialog-body h3 { color: var(--wood-deep); font-size: 18px; }
 .app-dialog-text { color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+.app-dialog-select { width: 100%; min-height: 42px; }
+.app-dialog-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.app-dialog-choices .btn { width: 100%; min-height: 44px; padding: 9px 14px; white-space: normal; line-height: 1.5; }
+.app-dialog-choices[hidden] { display: none; }
 .app-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 6px; }
+.app-dialog-actions .btn { min-height: 42px; }
 .btn-danger-solid { background: var(--red); color: #fff; }
 .btn-danger-solid:hover { background: #8A2F20; }
 :root[data-theme="dark"] .btn-danger-solid { color: #22110D; }
@@ -1449,7 +1469,7 @@ body.has-mobile-cut { overflow: hidden; }
 /* ============================ استجابة المكونات ============================ */
 @media (max-width: 1140px) {
   .pieces-head, .piece-row {
-    grid-template-columns: minmax(104px, 1.4fr) 74px 74px 64px minmax(86px, 1fr) 98px minmax(140px, 1.25fr) 92px;
+    grid-template-columns: minmax(104px, 1.4fr) 74px 74px 64px minmax(86px, 1fr) 98px minmax(140px, 1.25fr) 136px;
     gap: 6px;
   }
   .step-card { grid-template-columns: 26px 92px minmax(0, 1fr); }
@@ -1487,8 +1507,9 @@ body.has-mobile-cut { overflow: hidden; }
     line-height: 1.4;
   }
   .pcell-edges::before, .pcell-actions::before { display: none; }
-  .pcell-name { grid-column: 1 / 5; grid-row: 1; }
-  .pcell-actions { grid-column: 5 / 7; grid-row: 1; align-self: end; justify-content: flex-end; padding-bottom: 1px; }
+  .pcell-name { grid-column: 1 / 4; grid-row: 1; }
+  .pcell-actions { grid-column: 4 / 7; grid-row: 1; align-self: end; justify-content: flex-end; gap: 6px; padding-bottom: 1px; }
+  .pcell-actions .btn-row-action { min-width: 60px; padding: 6px 8px; }
   .pcell-len { grid-column: 1 / 3; grid-row: 2; }
   .pcell-wid { grid-column: 3 / 5; grid-row: 2; }
   .pcell-qty { grid-column: 5 / 7; grid-row: 2; }

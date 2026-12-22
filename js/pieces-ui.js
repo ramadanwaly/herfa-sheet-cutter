@@ -157,8 +157,8 @@
       + '<div class="pcell pcell-grain" data-label="العرق" role="cell"><select class="grain" aria-label="اتجاه العرق"><option value="auto">تلقائي</option><option value="length">بالطول</option><option value="width">بالعرض</option></select></div>'
       + '<div class="pcell pcell-edges" data-label="الحواف" role="cell"><button type="button" class="edge-summary" data-row-action="toggle-edges" aria-expanded="false" title="تعديل شريط الحرف ومفحار الظهر"></button></div>'
       + '<div class="pcell pcell-actions" role="cell">'
-      + '<button type="button" class="btn btn-icon btn-sm btn-quiet" data-row-action="duplicate" title="تكرار الصف" aria-label="تكرار الصف">' + icon("copy") + '</button>'
-      + '<button type="button" class="btn btn-icon btn-sm btn-quiet danger" data-row-action="delete" title="حذف الصف" aria-label="حذف الصف">' + icon("trash") + '</button>'
+      + '<button type="button" class="btn btn-quiet btn-row-action" data-row-action="duplicate" title="نسخ الصف (تكرار)" aria-label="نسخ الصف">' + icon("copy") + '<span class="btn-label">نسخ</span></button>'
+      + '<button type="button" class="btn btn-quiet danger btn-row-action" data-row-action="delete" title="حذف الصف" aria-label="حذف الصف">' + icon("trash") + '<span class="btn-label">حذف</span></button>'
       + '</div>'
       + '<div class="piece-edges-panel" hidden>'
       + '<div class="edge-meta-row">'
@@ -243,6 +243,8 @@
     // شريط تراجع مؤقت (10 ثواني) بيرجّع الصف في مكانه بالظبط
     const bar = document.createElement("div");
     bar.className = "undo-bar";
+    bar.setAttribute("role", "status");
+    bar.setAttribute("aria-live", "polite");
     bar.innerHTML = '<span class="undo-text">اتحذف «' + U.esc(label) + '»</span>'
       + '<button type="button" class="btn btn-soft btn-sm">تراجع</button>'
       + '<span class="undo-count">10 ث</span>';
@@ -465,6 +467,11 @@
       if (!names.includes(key)) names.push(key);
     });
     return names;
+  }
+
+  // أسماء الخامات المسمّاة فقط (بدون مجموعة «بدون خامة»)
+  function materialNamedNames() {
+    return materialGroupNames().filter(name => name && name !== "بدون خامة");
   }
 
   function getMaterialOverride(name, field) {
@@ -822,7 +829,7 @@
     updateMaterialSettingPlaceholders, readSettingsRaw, updateEdgeSummary,
     syncUnitRows, isDefaultSampleTable,
     materialNamesInUse, refreshMaterialSuggestions, checkMaterialSimilarity, mergeMaterialName,
-    materialGroupNames, getMaterialOverride, setMaterialOverride,
+    materialGroupNames, materialNamedNames, getMaterialOverride, setMaterialOverride,
     setLengthUnit, updateLengthUnitUi, checkMmHint
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
