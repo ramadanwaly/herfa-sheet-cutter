@@ -3563,14 +3563,14 @@ body.has-mobile-cut { overflow: hidden; }
                       <input id="uf_frontRailInset" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
                     </div>
                     <div class="field" id="uf_doorShortenModeField">
-                      <label for="uf_doorShortenMode">قصر الضلف للمقبض البلتي</label>
+                      <label for="uf_doorShortenMode" id="uf_doorShortenModeLabel">قصر الضلف للمقبض البلتي</label>
                       <select id="uf_doorShortenMode">
                         <option value="none">بدون قصر</option>
-                        <option value="handle">قصر الضلف (مقبض بلت إن)</option>
+                        <option value="handle" id="uf_doorShortenHandleOpt">قصر الضلف (مقبض بلت إن)</option>
                       </select>
                     </div>
                     <div class="field" id="uf_doorShortenCmField">
-                      <label for="uf_doorShortenCm">مقدار قصر الضلف <small>سم</small></label>
+                      <label for="uf_doorShortenCm" id="uf_doorShortenCmLabel">مقدار قصر الضلف <small>سم</small></label>
                       <input id="uf_doorShortenCm" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
                     </div>
                     <div class="field">
@@ -3808,7 +3808,7 @@ body.has-mobile-cut { overflow: hidden; }
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.3.0</span>
+      <span class="app-version">v3.4.0</span>
     </footer>
   </div>
 
@@ -3891,6 +3891,9 @@ body.has-mobile-cut { overflow: hidden; }
           <div class="field" id="ws_runnerDedWrap" hidden><label for="ws_drawerRunnerDeductionMm">إجمالي خصم المجرى <small>مم</small></label><input id="ws_drawerRunnerDeductionMm" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_drawerBoxBackGap">ارتداد عمق صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxBackGap" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_drawerBoxHeightClearance">خلوص ارتفاع صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxHeightClearance" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerHandleProfileCm">ارتفاع قطاع الألومنيوم للمقبض البلتي <small>سم</small></label><input id="ws_drawerHandleProfileCm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerRunnerHeightCm">ارتفاع مجرى الدرج للمقبض البلتي <small>سم</small></label><input id="ws_drawerRunnerHeightCm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerHandleGapCm">خلوص صندوق الدرج للمقبض البلتي <small>سم لكل درج</small></label><input id="ws_drawerHandleGapCm" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_minOffcutCm">أصغر ضلع للفضلة المفيدة <small>سم</small></label><input id="ws_minOffcutCm" type="text" inputmode="decimal" autocomplete="off"></div>
         </div>
         <label class="ws-check"><input type="checkbox" id="ws_includeToeKick"><span>إضافة لوح وزرة أمامي تلقائياً عند اختيار ارتفاع شامل الأرجل</span></label>
@@ -4522,6 +4525,9 @@ body.has-mobile-cut { overflow: hidden; }
     drawerRunnerDeductionMm: 26,
     drawerBoxBackGap: 2,
     drawerBoxHeightClearance: 4,
+    drawerHandleProfileCm: 7,
+    drawerRunnerHeightCm: 2.5,
+    drawerHandleGapCm: 0.4,
     matBody: "بدن 18مم",
     matDoor: "ضلف 18مم",
     matBack: "ضهر 5مم",
@@ -4673,6 +4679,9 @@ body.has-mobile-cut { overflow: hidden; }
       drawerRunnerDeductionMm: runnerDed,
       drawerBoxBackGap: nonNegNum(raw.drawerBoxBackGap, d.drawerBoxBackGap),
       drawerBoxHeightClearance: nonNegNum(raw.drawerBoxHeightClearance, d.drawerBoxHeightClearance),
+      drawerHandleProfileCm: nonNegNum(raw.drawerHandleProfileCm, d.drawerHandleProfileCm),
+      drawerRunnerHeightCm: nonNegNum(raw.drawerRunnerHeightCm, d.drawerRunnerHeightCm),
+      drawerHandleGapCm: nonNegNum(raw.drawerHandleGapCm, d.drawerHandleGapCm),
       matBody: str("matBody", d.matBody),
       matDoor: str("matDoor", d.matDoor),
       matBack: str("matBack", d.matBack),
@@ -4875,6 +4884,23 @@ body.has-mobile-cut { overflow: hidden; }
     if (dim.doorShorten > 0 && (unit.doors || 0) > 0 && dim.doorShorten >= dim.netH - 4) {
       errors.push("مقدار قصر الضلف أكبر من ارتفاع الوحدة.");
     }
+    if (dim.doorShorten > 0) {
+      const plan = resolveDrawerFrontPlan(unit, dim);
+      if (plan && plan.heights.length) {
+        const frontOk = plan.heights.every(h => r2(h - 2 * dim.doorGap - dim.doorShorten) > 0);
+        if (!frontOk) {
+          errors.push("مقدار قصر وشوش الأدراج أكبر من ارتفاع وش الدرج.");
+        } else if (unit.drawerBoxHMode !== "custom") {
+          const boxHs = plan.heights.map(h => resolveDrawerBoxH(unit, dim, ws, h, plan.heights.length, dim.doorShorten));
+          const minBoxH = Math.min.apply(null, boxHs);
+          if (!(minBoxH > 0)) {
+            errors.push("ارتفاع صندوق الدرج التلقائي للمقبض البلتي صغير جداً (" + fmt1(minBoxH) + " سم).");
+          } else if (minBoxH < 8) {
+            warnings.push("ارتفاع صندوق الدرج التلقائي للمقبض البلتي أقل من 8 سم (" + fmt1(minBoxH) + " سم).");
+          }
+        }
+      }
+    }
 
     return { ok: errors.length === 0, errors, warnings, unit, dim };
   }
@@ -4895,6 +4921,48 @@ body.has-mobile-cut { overflow: hidden; }
     const heights = [];
     for (let i = 0; i < count; i++) heights.push(parts[i] !== undefined ? parts[i] : parts[parts.length - 1]);
     return heights;
+  }
+
+  function resolveDrawerFrontPlan(unit, dim) {
+    if (unit.type === "drawer_unit") {
+      const heights = unit.drawerMode === "custom"
+        ? parseCustomHeights(unit.customHeights, unit.drawerCount, dim.netH)
+        : Array.from({ length: unit.drawerCount }, () => r2(dim.netH / unit.drawerCount));
+      return { heights, areaH: dim.netH, count: unit.drawerCount };
+    }
+    if (unit.type === "chest_komod") {
+      let areaH = dim.netH;
+      if ((unit.openShelfH || 0) > 0 && unit.openShelfH < dim.netH - 12) {
+        areaH = r2(dim.netH - unit.openShelfH - dim.tBody);
+      }
+      const heights = unit.drawerMode === "custom"
+        ? parseCustomHeights(unit.customHeights, unit.drawerCount, areaH)
+        : Array.from({ length: unit.drawerCount }, () => r2(areaH / unit.drawerCount));
+      return { heights, areaH, count: unit.drawerCount };
+    }
+    if (unit.type === "oven_unit") {
+      const remH = r2(dim.netH - 2 * dim.tBody - unit.ovenOpeningH);
+      return {
+        heights: remH >= 8 ? [remH] : [],
+        areaH: remH,
+        count: remH >= 8 ? 1 : 0
+      };
+    }
+    if (unit.type === "bookcase_tv" && (unit.bottomDrawers || 0) > 0) {
+      const count = unit.bottomDrawers;
+      const h = r2(dim.netH / count);
+      return { heights: Array.from({ length: count }, () => h), areaH: dim.netH, count };
+    }
+    return null;
+  }
+
+  function resolveDrawerBoxH(unit, dim, ws, fh, count, shorten) {
+    if (unit.drawerBoxHMode === "custom" && unit.drawerBoxH > 0) return r2(unit.drawerBoxH);
+    if (shorten > 0 && count > 0) {
+      // وضع المقبض البلتي: ((ارتفاع مساحة الدرج − تخانة القاعدة) ÷ العدد) − القطاع − المجرى − الخلوص
+      return r2(fh - dim.tBody / count - ws.drawerHandleProfileCm - ws.drawerRunnerHeightCm - ws.drawerHandleGapCm);
+    }
+    return Math.max(8, r2(fh - ws.drawerBoxHeightClearance));
   }
 
   function resolveDrawerDepth(unit, dim, ws) {
@@ -4924,7 +4992,7 @@ body.has-mobile-cut { overflow: hidden; }
   function addDrawerPieces(pieces, acc, opts) {
     const {
       unit, dim, ws, openW, frontHeights, frontW, boxDepth,
-      addFronts = true, prefix = "", sideSpacerCm = 0, bottomMode = "groove"
+      addFronts = true, prefix = "", sideSpacerCm = 0, bottomMode = "groove", shorten = 0
     } = opts;
     const runnerDed = resolveRunnerDed(unit, ws);
     const boxOuterW = r2(openW - sideSpacerCm * 2 - runnerDed);
@@ -4932,6 +5000,7 @@ body.has-mobile-cut { overflow: hidden; }
     const gSide = dim.grooveDepth;
     const backClear = dim.backClearance;
     const resolvedFrontW = frontW !== undefined ? r2(frontW) : r2(unit.w - 2 * dim.doorGap);
+    const shortenNote = shorten > 0 ? "مقصور " + fmt1(shorten) + " سم للمقبض البلتي" : "";
 
     frontHeights.forEach((fh, idx) => {
       const tag = frontHeights.length > 1 ? " #" + (idx + 1) : "";
@@ -4939,21 +5008,20 @@ body.has-mobile-cut { overflow: hidden; }
         pieces.push({
           name: prefix + "وش درج" + tag,
           l: resolvedFrontW,
-          w: r2(fh - 2 * dim.doorGap),
+          w: r2(fh - 2 * dim.doorGap - shorten),
           n: 1,
           mat: dim.matDoor,
           grain: grainOf(ws, "horizontal"),
           edge: "tbrl",
           groove: "",
           edgeType: "door",
-          note: ""
+          note: shortenNote
         });
-        acc.handles += 1;
+        if (shorten > 0) acc.builtInHandleCm += resolvedFrontW;
+        else acc.handles += 1;
       }
 
-      const boxH = unit.drawerBoxHMode === "custom" && unit.drawerBoxH > 0
-        ? r2(unit.drawerBoxH)
-        : Math.max(8, r2(fh - ws.drawerBoxHeightClearance));
+      const boxH = resolveDrawerBoxH(unit, dim, ws, fh, frontHeights.length, shorten);
 
       if (boxOuterW > dim.tBody * 2 + 2) {
         pieces.push({
@@ -5331,13 +5399,11 @@ body.has-mobile-cut { overflow: hidden; }
 
       case "drawer_unit": {
         addStandardCarcass(pieces, unit, dim, ws);
-        const heights = unit.drawerMode === "custom"
-          ? parseCustomHeights(unit.customHeights, unit.drawerCount, dim.netH)
-          : Array.from({ length: unit.drawerCount }, () => r2(dim.netH / unit.drawerCount));
+        const plan = resolveDrawerFrontPlan(unit, dim);
         const boxDepth = resolveDrawerDepth(unit, dim, ws);
         addDrawerPieces(pieces, acc, {
-          unit, dim, ws, openW: dim.innerW, frontHeights: heights,
-          boxDepth, bottomMode: unit.drawerBottomMode
+          unit, dim, ws, openW: dim.innerW, frontHeights: plan.heights,
+          boxDepth, bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
         });
         break;
       }
@@ -5358,12 +5424,12 @@ body.has-mobile-cut { overflow: hidden; }
           edgeType: "body",
           note: "تحت الفرن البلت إن"
         });
-        const remH = r2(dim.netH - dim.tBody - unit.ovenOpeningH - dim.tBody);
-        if (remH >= 8) {
+        const plan = resolveDrawerFrontPlan(unit, dim);
+        if (plan && plan.count > 0) {
           const boxDepth = resolveDrawerDepth(unit, dim, ws);
           addDrawerPieces(pieces, acc, {
-            unit, dim, ws, openW: dim.innerW, frontHeights: [remH],
-            boxDepth, prefix: "أسفل الفرن — ", bottomMode: unit.drawerBottomMode
+            unit, dim, ws, openW: dim.innerW, frontHeights: plan.heights,
+            boxDepth, prefix: "أسفل الفرن — ", bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
           });
         }
         break;
@@ -5709,7 +5775,6 @@ body.has-mobile-cut { overflow: hidden; }
 
       case "chest_komod": {
         addStandardCarcass(pieces, unit, dim, ws);
-        let drawAreaH = dim.netH;
         if ((unit.openShelfH || 0) > 0 && unit.openShelfH < dim.netH - 12) {
           // رف فاصل تحت الفتحة المفتوحة
           pieces.push({
@@ -5724,15 +5789,12 @@ body.has-mobile-cut { overflow: hidden; }
             edgeType: "body",
             note: "أسفل الفتحة المفتوحة (" + fmt1(unit.openShelfH) + " سم)"
           });
-          drawAreaH = r2(dim.netH - unit.openShelfH - dim.tBody);
         }
-        const heights = unit.drawerMode === "custom"
-          ? parseCustomHeights(unit.customHeights, unit.drawerCount, drawAreaH)
-          : Array.from({ length: unit.drawerCount }, () => r2(drawAreaH / unit.drawerCount));
+        const plan = resolveDrawerFrontPlan(unit, dim);
         const boxDepth = resolveDrawerDepth(unit, dim, ws);
         addDrawerPieces(pieces, acc, {
-          unit, dim, ws, openW: dim.innerW, frontHeights: heights,
-          boxDepth, bottomMode: unit.drawerBottomMode
+          unit, dim, ws, openW: dim.innerW, frontHeights: plan.heights,
+          boxDepth, bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
         });
         break;
       }
@@ -5762,14 +5824,13 @@ body.has-mobile-cut { overflow: hidden; }
           addStandardDoors(pieces, acc, unit.bottomDoors, doorsTotalW, dim.netH, dim, ws);
         }
         if ((unit.bottomDrawers || 0) > 0) {
+          const plan = resolveDrawerFrontPlan(unit, dim);
           const drwZoneW = unit.bottomDoors > 0 ? r2(bayW) : dim.innerW;
           const drwFrontW = unit.bottomDoors > 0 ? r2(bayW - 2 * dim.doorGap) : r2(unit.w - 2 * dim.doorGap);
-          const drwH = r2(dim.netH / unit.bottomDrawers);
-          const heights = Array.from({ length: unit.bottomDrawers }, () => drwH);
           const boxDepth = resolveDrawerDepth(unit, dim, ws);
           addDrawerPieces(pieces, acc, {
-            unit, dim, ws, openW: drwZoneW, frontW: drwFrontW, frontHeights: heights,
-            boxDepth, bottomMode: unit.drawerBottomMode
+            unit, dim, ws, openW: drwZoneW, frontW: drwFrontW, frontHeights: plan.heights,
+            boxDepth, bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
           });
         }
         break;
@@ -5935,11 +5996,21 @@ body.has-mobile-cut { overflow: hidden; }
         ? parseCustomHeights(unit.customHeights, unit.drawerCount, dTotH / scaleY)
         : Array.from({ length: unit.drawerCount }, () => (dTotH / scaleY) / unit.drawerCount);
       const sumH = heights.reduce((a, b) => a + b, 0) || 1;
+      const shortPx = (dim.doorShorten || 0) * scaleY;
       let curY = dTop;
       heights.forEach(dh => {
         const pxH = dTotH * (dh / sumH);
-        svg += '<rect x="' + (ox + 2) + '" y="' + (curY + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(6, pxH - 4) + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
-        svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (curY + pxH / 2) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (curY + pxH / 2) + '" stroke="#4C2D17" stroke-width="2.4" stroke-linecap="round"/>';
+        if (shortPx > 0.05) {
+          // الوش مقصوص من فوق، وشريط الألومنيوم للمقبض البلتي في الفراغ أعلاه
+          const stripH = Math.max(2, shortPx - 2.5);
+          const frontY = curY + stripH + 3;
+          const frontH = Math.max(3, pxH - stripH - 5);
+          svg += '<rect x="' + (ox + 3) + '" y="' + (curY + 1.5) + '" width="' + (boxW - 6) + '" height="' + stripH + '" rx="1" fill="#BFC2C6" stroke="#5D5853" stroke-width="0.9"/>';
+          svg += '<rect x="' + (ox + 2) + '" y="' + frontY + '" width="' + (boxW - 4) + '" height="' + frontH + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
+        } else {
+          svg += '<rect x="' + (ox + 2) + '" y="' + (curY + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(6, pxH - 4) + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (curY + pxH / 2) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (curY + pxH / 2) + '" stroke="#4C2D17" stroke-width="2.4" stroke-linecap="round"/>';
+        }
         curY += pxH;
       });
     }
@@ -6552,11 +6623,23 @@ body.has-mobile-cut { overflow: hidden; }
 
   function addDrawerFront(scene, o) {
     const gap = o.gap === undefined ? 0.2 : o.gap;
+    const builtInHandle = !!o.builtInHandle;
+    const shorten = builtInHandle ? (o.shorten || 0) : 0;
     const x0 = o.x0 + gap, x1 = o.x1 - gap;
-    const y0 = o.y0 + gap, y1 = o.y1 - gap;
+    const y0 = o.y0 + gap, y1 = o.y1 - shorten - gap;
     if (x1 <= x0 || y1 <= y0) return;
     const z0 = o.zFront, z1 = o.zFront + o.tDoor;
     addBox(scene, x0, x1, y0, y1, z0, z1, o.mat || "door");
+    if (builtInHandle) {
+      // شريط الألومنيوم للمقبض البلتي في الفراغ أعلى الوش المقصوص
+      const stripTop = o.y1;
+      const stripY0 = stripTop - shorten + 0.15;
+      const stripY1 = stripTop - 0.15;
+      if (stripY1 > stripY0) {
+        addBox(scene, o.x0 + 0.05, o.x1 - 0.05, stripY0, stripY1, o.zFront, o.zFront + o.tDoor * 0.72, "handle", { stroke: "#3A2110" });
+      }
+      return;
+    }
     const mid = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const hw = Math.min(14, Math.max(4, (x1 - x0) * 0.22));
     addBox(scene, mid - hw / 2, mid + hw / 2, cy - 0.7, cy + 0.7, z1, z1 + 1.1, "handle", { stroke: "#3A2110" });
@@ -6619,7 +6702,7 @@ body.has-mobile-cut { overflow: hidden; }
         let yTop = c.y1;
         heights.forEach(h => {
           const yBot = yTop - h;
-          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
           yTop = yBot;
         });
         break;
@@ -6638,7 +6721,7 @@ body.has-mobile-cut { overflow: hidden; }
         let yTop = drawTop;
         heights.forEach(h => {
           const yBot = yTop - h;
-          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
           yTop = yBot;
         });
         break;
@@ -6651,7 +6734,7 @@ body.has-mobile-cut { overflow: hidden; }
         const yOvenBottom = Math.max(c.y0, yOvenTop - ovenH);
         const remH = yOvenBottom - tB - c.y0;
         if (remH >= 8) {
-          addDrawerFront(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y0 + remH, zFront, tDoor: tD, gap });
+          addDrawerFront(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y0 + remH, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
         }
         addBox(scene, tB, W - tB, yOvenBottom - tB, yOvenBottom, c.shelfZ0, Math.max(c.shelfZ1, netD - 2), "shelf");
         const ox0 = tB + 0.4, ox1 = W - tB - 0.4;
@@ -6970,7 +7053,7 @@ body.has-mobile-cut { overflow: hidden; }
             let yTop = c.y1;
             for (let i = 0; i < bottomDrawers; i++) {
               const yBot = yTop - dh;
-              addDrawerFront(scene, { x0: drawersX0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+              addDrawerFront(scene, { x0: drawersX0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
               yTop = yBot;
             }
           }
@@ -9536,8 +9619,11 @@ body.has-mobile-cut { overflow: hidden; }
       html += fieldNumber("drawerBoxD", "عمق صندوق الدرج <small>سم</small>", u.drawerBoxD || 45);
     }
     if (u.drawerBoxHMode !== undefined) {
+      const autoBoxLabel = u.doorShortenMode === "handle"
+        ? "تلقائي (بلت إن: خصم قطاع " + WORKSHOP.drawerHandleProfileCm + " + مجرى " + WORKSHOP.drawerRunnerHeightCm + " + خلوص " + WORKSHOP.drawerHandleGapCm + " سم)"
+        : "تلقائي (وش الدرج − " + WORKSHOP.drawerBoxHeightClearance + " سم)";
       html += fieldSelect("drawerBoxHMode", "ارتفاع صندوق الدرج", u.drawerBoxHMode, [
-        ["auto", "تلقائي (وش الدرج − " + WORKSHOP.drawerBoxHeightClearance + " سم)"],
+        ["auto", autoBoxLabel],
         ["custom", "ارتفاع مخصص (سم)"]
       ]);
       if (isHCustom) {
@@ -9580,7 +9666,31 @@ body.has-mobile-cut { overflow: hidden; }
     $("uf_frontRailMode").value = u.frontRailMode;
     $("uf_frontRailInset").value = u.frontRailInset === "" ? "" : u.frontRailInset;
     $("uf_frontRailInset").placeholder = "3.5";
-    const hasDoorSetting = u.doors !== undefined || u.bottomDoors !== undefined;
+    const hasDoors = u.doors !== undefined || u.bottomDoors !== undefined;
+    const hasDrawers = u.drawerCount !== undefined || u.type === "oven_unit" || u.bottomDrawers !== undefined;
+    const hasDoorSetting = hasDoors || hasDrawers;
+    const activeDoors = (u.doors || 0) + (u.bottomDoors || 0);
+    const activeDrawers = (u.drawerCount || 0) > 0 || (u.bottomDrawers || 0) > 0 || u.type === "oven_unit";
+    const drawerOnly = activeDrawers && activeDoors === 0;
+    const mixedFronts = activeDrawers && activeDoors > 0;
+    const modeLabel = drawerOnly
+      ? (u.type === "oven_unit" ? "قصر وش الدرج للمقبض البلتي" : "قصر وشوش الأدراج للمقبض البلتي")
+      : mixedFronts
+        ? "قصر الضلف والأدراج للمقبض البلتي"
+        : "قصر الضلف للمقبض البلتي";
+    const handleOptionLabel = drawerOnly
+      ? (u.type === "oven_unit" ? "قصر وش الدرج (مقبض بلت إن)" : "قصر وشوش الأدراج (مقبض بلت إن)")
+      : mixedFronts
+        ? "قصر الضلف والأدراج (مقبض بلت إن)"
+        : "قصر الضلف (مقبض بلت إن)";
+    const cmLabel = drawerOnly
+      ? (u.type === "oven_unit" ? "مقدار قصر وش الدرج <small>سم</small>" : "مقدار قصر وشوش الأدراج <small>سم</small>")
+      : mixedFronts
+        ? "مقدار قصر الضلف والأدراج <small>سم</small>"
+        : "مقدار قصر الضلف <small>سم</small>";
+    if ($("uf_doorShortenModeLabel")) $("uf_doorShortenModeLabel").textContent = modeLabel;
+    if ($("uf_doorShortenHandleOpt")) $("uf_doorShortenHandleOpt").textContent = handleOptionLabel;
+    if ($("uf_doorShortenCmLabel")) $("uf_doorShortenCmLabel").innerHTML = cmLabel;
     $("uf_doorShortenModeField").hidden = !hasDoorSetting;
     $("uf_doorShortenCmField").hidden = !hasDoorSetting || u.doorShortenMode !== "handle";
     $("uf_doorShortenMode").value = u.doorShortenMode;
@@ -10127,6 +10237,9 @@ body.has-mobile-cut { overflow: hidden; }
     if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = ws.drawerRunnerPreset !== "custom";
     set("ws_drawerBoxBackGap", ws.drawerBoxBackGap);
     set("ws_drawerBoxHeightClearance", ws.drawerBoxHeightClearance);
+    set("ws_drawerHandleProfileCm", ws.drawerHandleProfileCm);
+    set("ws_drawerRunnerHeightCm", ws.drawerRunnerHeightCm);
+    set("ws_drawerHandleGapCm", ws.drawerHandleGapCm);
     set("ws_minOffcutCm", ws.minOffcutCm);
     set("ws_matBody", ws.matBody);
     set("ws_matDoor", ws.matDoor);
@@ -10158,6 +10271,9 @@ body.has-mobile-cut { overflow: hidden; }
       drawerRunnerDeductionMm: val("ws_drawerRunnerDeductionMm"),
       drawerBoxBackGap: val("ws_drawerBoxBackGap"),
       drawerBoxHeightClearance: val("ws_drawerBoxHeightClearance"),
+      drawerHandleProfileCm: val("ws_drawerHandleProfileCm"),
+      drawerRunnerHeightCm: val("ws_drawerRunnerHeightCm"),
+      drawerHandleGapCm: val("ws_drawerHandleGapCm"),
       minOffcutCm: val("ws_minOffcutCm"),
       matBody: val("ws_matBody"),
       matDoor: val("ws_matDoor"),
@@ -10307,7 +10423,8 @@ body.has-mobile-cut { overflow: hidden; }
         draft = readDraftFromDom();
         if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
           "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout",
-          "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode"].includes(e.target.id)) {
+          "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode",
+          "uf_doors", "uf_bottomDoors", "uf_bottomDrawers"].includes(e.target.id)) {
           renderUnitForm();
         } else {
           renderUnitPreview();

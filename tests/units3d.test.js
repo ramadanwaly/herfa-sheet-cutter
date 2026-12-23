@@ -123,3 +123,22 @@ test("الرسم 3D: خيارات العوارض وقصر الضلف تغيّر 
   assertCleanSvg(U3.buildUnit3dSvg(corner, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false }));
   assertCleanSvg(U3.buildUnit3dSvg(corner, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: true }));
 });
+
+test("الرسم 3D: قصر وشوش الأدراج للمقبض البلتي في كل وحدات الأدراج", () => {
+  const cases = [
+    { id: "bd", type: "drawer_unit", name: "أدراج 78", w: 60, h: 78, d: 56, drawerCount: 3 },
+    { id: "bk", type: "chest_komod", name: "كومود", w: 55, h: 60, d: 45, openShelfH: 10, drawerCount: 2 },
+    { id: "bo", type: "oven_unit", name: "فرن", w: 60, h: 90, d: 56 },
+    { id: "btv", type: "bookcase_tv", name: "مكتبة", w: 140, h: 55, d: 40, baysCount: 3, bottomDoors: 0, bottomDrawers: 2 }
+  ];
+  cases.forEach(unit => {
+    const normal = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+    const builtIn = U3.buildUnit3dSvg({ ...unit, doorShortenMode: "handle" }, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+    const customShorten = U3.buildUnit3dSvg({ ...unit, doorShortenMode: "handle", doorShortenCm: 5 }, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+    assertCleanSvg(normal);
+    assertCleanSvg(builtIn);
+    assertCleanSvg(customShorten);
+    assert.notEqual(builtIn, normal, "المفروض شكل الأدراج يتغير في وضع البلتي: " + unit.type);
+    assert.notEqual(customShorten, builtIn, "المفروض مقدار القصر المخصص يغيّر الشكل: " + unit.type);
+  });
+});

@@ -44,6 +44,9 @@
     drawerRunnerDeductionMm: 26,
     drawerBoxBackGap: 2,
     drawerBoxHeightClearance: 4,
+    drawerHandleProfileCm: 7,
+    drawerRunnerHeightCm: 2.5,
+    drawerHandleGapCm: 0.4,
     matBody: "بدن 18مم",
     matDoor: "ضلف 18مم",
     matBack: "ضهر 5مم",
@@ -195,6 +198,9 @@
       drawerRunnerDeductionMm: runnerDed,
       drawerBoxBackGap: nonNegNum(raw.drawerBoxBackGap, d.drawerBoxBackGap),
       drawerBoxHeightClearance: nonNegNum(raw.drawerBoxHeightClearance, d.drawerBoxHeightClearance),
+      drawerHandleProfileCm: nonNegNum(raw.drawerHandleProfileCm, d.drawerHandleProfileCm),
+      drawerRunnerHeightCm: nonNegNum(raw.drawerRunnerHeightCm, d.drawerRunnerHeightCm),
+      drawerHandleGapCm: nonNegNum(raw.drawerHandleGapCm, d.drawerHandleGapCm),
       matBody: str("matBody", d.matBody),
       matDoor: str("matDoor", d.matDoor),
       matBack: str("matBack", d.matBack),
@@ -397,6 +403,23 @@
     if (dim.doorShorten > 0 && (unit.doors || 0) > 0 && dim.doorShorten >= dim.netH - 4) {
       errors.push("مقدار قصر الضلف أكبر من ارتفاع الوحدة.");
     }
+    if (dim.doorShorten > 0) {
+      const plan = resolveDrawerFrontPlan(unit, dim);
+      if (plan && plan.heights.length) {
+        const frontOk = plan.heights.every(h => r2(h - 2 * dim.doorGap - dim.doorShorten) > 0);
+        if (!frontOk) {
+          errors.push("مقدار قصر وشوش الأدراج أكبر من ارتفاع وش الدرج.");
+        } else if (unit.drawerBoxHMode !== "custom") {
+          const boxHs = plan.heights.map(h => resolveDrawerBoxH(unit, dim, ws, h, plan.heights.length, dim.doorShorten));
+          const minBoxH = Math.min.apply(null, boxHs);
+          if (!(minBoxH > 0)) {
+            errors.push("ارتفاع صندوق الدرج التلقائي للمقبض البلتي صغير جداً (" + fmt1(minBoxH) + " سم).");
+          } else if (minBoxH < 8) {
+            warnings.push("ارتفاع صندوق الدرج التلقائي للمقبض البلتي أقل من 8 سم (" + fmt1(minBoxH) + " سم).");
+          }
+        }
+      }
+    }
 
     return { ok: errors.length === 0, errors, warnings, unit, dim };
   }
@@ -417,6 +440,48 @@
     const heights = [];
     for (let i = 0; i < count; i++) heights.push(parts[i] !== undefined ? parts[i] : parts[parts.length - 1]);
     return heights;
+  }
+
+  function resolveDrawerFrontPlan(unit, dim) {
+    if (unit.type === "drawer_unit") {
+      const heights = unit.drawerMode === "custom"
+        ? parseCustomHeights(unit.customHeights, unit.drawerCount, dim.netH)
+        : Array.from({ length: unit.drawerCount }, () => r2(dim.netH / unit.drawerCount));
+      return { heights, areaH: dim.netH, count: unit.drawerCount };
+    }
+    if (unit.type === "chest_komod") {
+      let areaH = dim.netH;
+      if ((unit.openShelfH || 0) > 0 && unit.openShelfH < dim.netH - 12) {
+        areaH = r2(dim.netH - unit.openShelfH - dim.tBody);
+      }
+      const heights = unit.drawerMode === "custom"
+        ? parseCustomHeights(unit.customHeights, unit.drawerCount, areaH)
+        : Array.from({ length: unit.drawerCount }, () => r2(areaH / unit.drawerCount));
+      return { heights, areaH, count: unit.drawerCount };
+    }
+    if (unit.type === "oven_unit") {
+      const remH = r2(dim.netH - 2 * dim.tBody - unit.ovenOpeningH);
+      return {
+        heights: remH >= 8 ? [remH] : [],
+        areaH: remH,
+        count: remH >= 8 ? 1 : 0
+      };
+    }
+    if (unit.type === "bookcase_tv" && (unit.bottomDrawers || 0) > 0) {
+      const count = unit.bottomDrawers;
+      const h = r2(dim.netH / count);
+      return { heights: Array.from({ length: count }, () => h), areaH: dim.netH, count };
+    }
+    return null;
+  }
+
+  function resolveDrawerBoxH(unit, dim, ws, fh, count, shorten) {
+    if (unit.drawerBoxHMode === "custom" && unit.drawerBoxH > 0) return r2(unit.drawerBoxH);
+    if (shorten > 0 && count > 0) {
+      // وضع المقبض البلتي: ((ارتفاع مساحة الدرج − تخانة القاعدة) ÷ العدد) − القطاع − المجرى − الخلوص
+      return r2(fh - dim.tBody / count - ws.drawerHandleProfileCm - ws.drawerRunnerHeightCm - ws.drawerHandleGapCm);
+    }
+    return Math.max(8, r2(fh - ws.drawerBoxHeightClearance));
   }
 
   function resolveDrawerDepth(unit, dim, ws) {
@@ -446,7 +511,7 @@
   function addDrawerPieces(pieces, acc, opts) {
     const {
       unit, dim, ws, openW, frontHeights, frontW, boxDepth,
-      addFronts = true, prefix = "", sideSpacerCm = 0, bottomMode = "groove"
+      addFronts = true, prefix = "", sideSpacerCm = 0, bottomMode = "groove", shorten = 0
     } = opts;
     const runnerDed = resolveRunnerDed(unit, ws);
     const boxOuterW = r2(openW - sideSpacerCm * 2 - runnerDed);
@@ -454,6 +519,7 @@
     const gSide = dim.grooveDepth;
     const backClear = dim.backClearance;
     const resolvedFrontW = frontW !== undefined ? r2(frontW) : r2(unit.w - 2 * dim.doorGap);
+    const shortenNote = shorten > 0 ? "مقصور " + fmt1(shorten) + " سم للمقبض البلتي" : "";
 
     frontHeights.forEach((fh, idx) => {
       const tag = frontHeights.length > 1 ? " #" + (idx + 1) : "";
@@ -461,21 +527,20 @@
         pieces.push({
           name: prefix + "وش درج" + tag,
           l: resolvedFrontW,
-          w: r2(fh - 2 * dim.doorGap),
+          w: r2(fh - 2 * dim.doorGap - shorten),
           n: 1,
           mat: dim.matDoor,
           grain: grainOf(ws, "horizontal"),
           edge: "tbrl",
           groove: "",
           edgeType: "door",
-          note: ""
+          note: shortenNote
         });
-        acc.handles += 1;
+        if (shorten > 0) acc.builtInHandleCm += resolvedFrontW;
+        else acc.handles += 1;
       }
 
-      const boxH = unit.drawerBoxHMode === "custom" && unit.drawerBoxH > 0
-        ? r2(unit.drawerBoxH)
-        : Math.max(8, r2(fh - ws.drawerBoxHeightClearance));
+      const boxH = resolveDrawerBoxH(unit, dim, ws, fh, frontHeights.length, shorten);
 
       if (boxOuterW > dim.tBody * 2 + 2) {
         pieces.push({
@@ -853,13 +918,11 @@
 
       case "drawer_unit": {
         addStandardCarcass(pieces, unit, dim, ws);
-        const heights = unit.drawerMode === "custom"
-          ? parseCustomHeights(unit.customHeights, unit.drawerCount, dim.netH)
-          : Array.from({ length: unit.drawerCount }, () => r2(dim.netH / unit.drawerCount));
+        const plan = resolveDrawerFrontPlan(unit, dim);
         const boxDepth = resolveDrawerDepth(unit, dim, ws);
         addDrawerPieces(pieces, acc, {
-          unit, dim, ws, openW: dim.innerW, frontHeights: heights,
-          boxDepth, bottomMode: unit.drawerBottomMode
+          unit, dim, ws, openW: dim.innerW, frontHeights: plan.heights,
+          boxDepth, bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
         });
         break;
       }
@@ -880,12 +943,12 @@
           edgeType: "body",
           note: "تحت الفرن البلت إن"
         });
-        const remH = r2(dim.netH - dim.tBody - unit.ovenOpeningH - dim.tBody);
-        if (remH >= 8) {
+        const plan = resolveDrawerFrontPlan(unit, dim);
+        if (plan && plan.count > 0) {
           const boxDepth = resolveDrawerDepth(unit, dim, ws);
           addDrawerPieces(pieces, acc, {
-            unit, dim, ws, openW: dim.innerW, frontHeights: [remH],
-            boxDepth, prefix: "أسفل الفرن — ", bottomMode: unit.drawerBottomMode
+            unit, dim, ws, openW: dim.innerW, frontHeights: plan.heights,
+            boxDepth, prefix: "أسفل الفرن — ", bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
           });
         }
         break;
@@ -1231,7 +1294,6 @@
 
       case "chest_komod": {
         addStandardCarcass(pieces, unit, dim, ws);
-        let drawAreaH = dim.netH;
         if ((unit.openShelfH || 0) > 0 && unit.openShelfH < dim.netH - 12) {
           // رف فاصل تحت الفتحة المفتوحة
           pieces.push({
@@ -1246,15 +1308,12 @@
             edgeType: "body",
             note: "أسفل الفتحة المفتوحة (" + fmt1(unit.openShelfH) + " سم)"
           });
-          drawAreaH = r2(dim.netH - unit.openShelfH - dim.tBody);
         }
-        const heights = unit.drawerMode === "custom"
-          ? parseCustomHeights(unit.customHeights, unit.drawerCount, drawAreaH)
-          : Array.from({ length: unit.drawerCount }, () => r2(drawAreaH / unit.drawerCount));
+        const plan = resolveDrawerFrontPlan(unit, dim);
         const boxDepth = resolveDrawerDepth(unit, dim, ws);
         addDrawerPieces(pieces, acc, {
-          unit, dim, ws, openW: dim.innerW, frontHeights: heights,
-          boxDepth, bottomMode: unit.drawerBottomMode
+          unit, dim, ws, openW: dim.innerW, frontHeights: plan.heights,
+          boxDepth, bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
         });
         break;
       }
@@ -1284,14 +1343,13 @@
           addStandardDoors(pieces, acc, unit.bottomDoors, doorsTotalW, dim.netH, dim, ws);
         }
         if ((unit.bottomDrawers || 0) > 0) {
+          const plan = resolveDrawerFrontPlan(unit, dim);
           const drwZoneW = unit.bottomDoors > 0 ? r2(bayW) : dim.innerW;
           const drwFrontW = unit.bottomDoors > 0 ? r2(bayW - 2 * dim.doorGap) : r2(unit.w - 2 * dim.doorGap);
-          const drwH = r2(dim.netH / unit.bottomDrawers);
-          const heights = Array.from({ length: unit.bottomDrawers }, () => drwH);
           const boxDepth = resolveDrawerDepth(unit, dim, ws);
           addDrawerPieces(pieces, acc, {
-            unit, dim, ws, openW: drwZoneW, frontW: drwFrontW, frontHeights: heights,
-            boxDepth, bottomMode: unit.drawerBottomMode
+            unit, dim, ws, openW: drwZoneW, frontW: drwFrontW, frontHeights: plan.heights,
+            boxDepth, bottomMode: unit.drawerBottomMode, shorten: dim.doorShorten
           });
         }
         break;
@@ -1457,11 +1515,21 @@
         ? parseCustomHeights(unit.customHeights, unit.drawerCount, dTotH / scaleY)
         : Array.from({ length: unit.drawerCount }, () => (dTotH / scaleY) / unit.drawerCount);
       const sumH = heights.reduce((a, b) => a + b, 0) || 1;
+      const shortPx = (dim.doorShorten || 0) * scaleY;
       let curY = dTop;
       heights.forEach(dh => {
         const pxH = dTotH * (dh / sumH);
-        svg += '<rect x="' + (ox + 2) + '" y="' + (curY + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(6, pxH - 4) + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
-        svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (curY + pxH / 2) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (curY + pxH / 2) + '" stroke="#4C2D17" stroke-width="2.4" stroke-linecap="round"/>';
+        if (shortPx > 0.05) {
+          // الوش مقصوص من فوق، وشريط الألومنيوم للمقبض البلتي في الفراغ أعلاه
+          const stripH = Math.max(2, shortPx - 2.5);
+          const frontY = curY + stripH + 3;
+          const frontH = Math.max(3, pxH - stripH - 5);
+          svg += '<rect x="' + (ox + 3) + '" y="' + (curY + 1.5) + '" width="' + (boxW - 6) + '" height="' + stripH + '" rx="1" fill="#BFC2C6" stroke="#5D5853" stroke-width="0.9"/>';
+          svg += '<rect x="' + (ox + 2) + '" y="' + frontY + '" width="' + (boxW - 4) + '" height="' + frontH + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
+        } else {
+          svg += '<rect x="' + (ox + 2) + '" y="' + (curY + 2) + '" width="' + (boxW - 4) + '" height="' + Math.max(6, pxH - 4) + '" rx="2" fill="#EBD7B8" stroke="#6E4323" stroke-width="1.2"/>';
+          svg += '<line x1="' + (ox + boxW / 2 - 14) + '" y1="' + (curY + pxH / 2) + '" x2="' + (ox + boxW / 2 + 14) + '" y2="' + (curY + pxH / 2) + '" stroke="#4C2D17" stroke-width="2.4" stroke-linecap="round"/>';
+        }
         curY += pxH;
       });
     }

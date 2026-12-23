@@ -343,3 +343,201 @@ test("قصر الضلف للمقبض البلتي: 3.5 سم افتراضيًا �
   assert.equal(bad.ok, false);
   assert.ok(bad.errors.some(e => e.includes("قصر الضلف")));
 });
+
+test("قصر وشوش الأدراج للمقبض البلتي: 3.5 سم، معادلة الصندوق، والقيم القابلة للتعديل", () => {
+  const base = {
+    id: "du", type: "drawer_unit", name: "أدراج 78", qty: 1,
+    w: 60, h: 78, d: 56, drawerCount: 3
+  };
+  const res = UE.generateUnitPieces({ ...base, doorShortenMode: "handle" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.warnings.length, 0);
+  assert.equal(res.dim.doorShorten, 3.5);
+
+  // وش الدرج: 26 - 3.5 - 0.4 = 22.1 سم
+  const fronts = res.pieces.filter(p => p.name.startsWith("وش درج"));
+  assert.equal(fronts.length, 3);
+  fronts.forEach(f => {
+    assert.equal(f.l, 59.6);
+    assert.equal(f.w, 22.1);
+    assert.match(f.note, /مقصور 3.5 سم للمقبض البلتي/);
+  });
+
+  // صندوق الدرج التلقائي: ((78 - 1.8) ÷ 3) - 7 - 2.5 - 0.4 = 15.5 سم
+  const boxSides = res.pieces.filter(p => p.name.startsWith("جنب صندوق درج"));
+  const boxFrontBack = res.pieces.filter(p => p.name.startsWith("أمام وخلف صندوق درج"));
+  assert.equal(boxSides.length, 3);
+  boxSides.forEach(p => assert.equal(p.w, 15.5));
+  boxFrontBack.forEach(p => assert.equal(p.w, 15.5));
+
+  // الإكسسوارات: مفيش مقابض عادية، ومقبض بلت إن بطول مجموع عرض الأوشحة
+  assert.equal(res.accessories.handles, 0);
+  assert.equal(res.accessories.builtInHandleCm, 178.8);
+  assert.equal(res.accessories.runners.length, 3);
+
+  // مقدار قصر مخصص يغيّر الوش فقط، والصندوق يفضل على معادلة البلتي
+  const customShorten = UE.generateUnitPieces({
+    ...base, doorShortenMode: "handle", doorShortenCm: 5
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(customShorten.errors.length, 0);
+  const customFronts = customShorten.pieces.filter(p => p.name.startsWith("وش درج"));
+  customFronts.forEach(f => {
+    assert.equal(f.w, 20.6);
+    assert.match(f.note, /مقصور 5 سم للمقبض البلتي/);
+  });
+  customShorten.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => assert.equal(p.w, 15.5));
+
+  // ارتفاع صندوق مخصص لا يتأثر بالقصر/المعادلة
+  const customBox = UE.generateUnitPieces({
+    ...base, doorShortenMode: "handle", drawerBoxHMode: "custom", drawerBoxH: 12
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(customBox.errors.length, 0);
+  customBox.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => assert.equal(p.w, 12));
+  customBox.pieces.filter(p => p.name.startsWith("وش درج")).forEach(p => assert.equal(p.w, 22.1));
+
+  // قيم القطاع والمجرى والخلوص الافتراضية وقابليتها للتعديل من إعدادات الورشة
+  assert.equal(UE.DEFAULT_WORKSHOP.drawerHandleProfileCm, 7);
+  assert.equal(UE.DEFAULT_WORKSHOP.drawerRunnerHeightCm, 2.5);
+  assert.equal(UE.DEFAULT_WORKSHOP.drawerHandleGapCm, 0.4);
+  const ws = UE.normalizeWorkshop({
+    ...UE.DEFAULT_WORKSHOP, drawerHandleProfileCm: 6, drawerRunnerHeightCm: 2, drawerHandleGapCm: 0.5
+  });
+  assert.equal(ws.drawerHandleProfileCm, 6);
+  assert.equal(ws.drawerRunnerHeightCm, 2);
+  assert.equal(ws.drawerHandleGapCm, 0.5);
+  const wsRes = UE.generateUnitPieces({ ...base, doorShortenMode: "handle" }, ws, GS);
+  assert.equal(wsRes.errors.length, 0);
+  // 26 - 0.6 - 6 - 2 - 0.5 = 16.9 سم
+  wsRes.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => assert.equal(p.w, 16.9));
+});
+
+test("قصر الأوشحة يطبق على الكومود ودرج الفرن وأدراج المكتبة ولا يمس الأدراج الداخلية للدولاب", () => {
+  // كومود: مساحة الأدراج = 60 - 10 - 1.8 = 48.2؛ كل درج 24.1
+  const chest = UE.generateUnitPieces({
+    id: "k", type: "chest_komod", name: "كومود", qty: 1,
+    w: 55, h: 60, d: 45, openShelfH: 10, drawerCount: 2, doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(chest.errors.length, 0);
+  const chestFronts = chest.pieces.filter(p => p.name.startsWith("وش درج"));
+  assert.equal(chestFronts.length, 2);
+  chestFronts.forEach(f => {
+    assert.equal(f.l, 54.6);
+    assert.equal(f.w, 20.2); // 24.1 - 3.5 - 0.4
+    assert.match(f.note, /مقصور 3.5 سم/);
+  });
+  // 24.1 - 0.9 - 7 - 2.5 - 0.4 = 13.3
+  chest.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => {
+    assert.equal(p.w, 13.3);
+    assert.equal(p.n, 2);
+  });
+  assert.equal(chest.accessories.handles, 0);
+  assert.equal(chest.accessories.builtInHandleCm, 109.2);
+
+  // درج أسفل الفرن: 90 - 3.6 - 59 = 27.4
+  const oven = UE.generateUnitPieces({
+    id: "o", type: "oven_unit", name: "فرن", qty: 1,
+    w: 60, h: 90, d: 56, doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(oven.errors.length, 0);
+  const ovenFront = oven.pieces.find(p => p.name === "أسفل الفرن — وش درج");
+  assert.ok(ovenFront);
+  assert.equal(ovenFront.l, 59.6);
+  assert.equal(ovenFront.w, 23.5); // 27.4 - 3.5 - 0.4
+  assert.match(ovenFront.note, /مقصور 3.5 سم للمقبض البلتي/);
+  // 27.4 - 1.8 - 7 - 2.5 - 0.4 = 15.7
+  assert.equal(oven.pieces.find(p => p.name === "أسفل الفرن — جنب صندوق درج").w, 15.7);
+  assert.equal(oven.accessories.handles, 0);
+  assert.equal(oven.accessories.builtInHandleCm, 59.6);
+
+  // أدراج مكتبة TV السفلية (بدون ضلف سفلية): 55 ÷ 2 = 27.5
+  const tv = UE.generateUnitPieces({
+    id: "tv", type: "bookcase_tv", name: "مكتبة", qty: 1,
+    w: 140, h: 55, d: 40, baysCount: 3, bottomDoors: 0, bottomDrawers: 2, doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(tv.errors.length, 0);
+  const tvFronts = tv.pieces.filter(p => p.name.startsWith("وش درج"));
+  assert.equal(tvFronts.length, 2);
+  tvFronts.forEach(f => {
+    assert.equal(f.l, 139.6);
+    assert.equal(f.w, 23.6); // 27.5 - 3.5 - 0.4
+    assert.match(f.note, /مقصور 3.5 سم/);
+  });
+  // 27.5 - 0.9 - 7 - 2.5 - 0.4 = 16.7
+  tv.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => assert.equal(p.w, 16.7));
+  assert.equal(tv.accessories.handles, 0);
+  assert.equal(tv.accessories.builtInHandleCm, 279.2);
+
+  // الأدراج الداخلية في الدولاب ورا الضلف لا تتأثر بالقصر ولا تدخل في مقبض البلت إن
+  const wardrobe = UE.generateUnitPieces({
+    id: "w", type: "wardrobe", name: "دولاب", qty: 1,
+    w: 160, h: 210, d: 60, baysCount: 2, doorType: "hinged", doors: 2, internalDrawers: 2,
+    doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(wardrobe.errors.length, 0);
+  const internalFronts = wardrobe.pieces.filter(p => p.name.startsWith("داخلي — وش درج"));
+  assert.equal(internalFronts.length, 2);
+  internalFronts.forEach(f => {
+    assert.equal(f.w, 17.6); // 18 - 0.4 زي ما هو
+    assert.equal(f.note, "");
+  });
+  wardrobe.pieces.filter(p => p.name.startsWith("داخلي — جنب صندوق درج")).forEach(p => {
+    assert.equal(p.w, 14); // 18 - 4 زي ما هو
+  });
+  assert.equal(wardrobe.accessories.handles, 2); // مقابض الأدراج الداخلية فقط
+  assert.equal(wardrobe.accessories.builtInHandleCm, 159.2); // الضلف فقط
+});
+
+test("تحقق قصر الأوشحة: رفض وش أو صندوق تلقائي غير صالح وتحذير أقل من 8 سم", () => {
+  // وش درج يختفي بعد القصر
+  const badFront = UE.validateUnit({
+    id: "d1", type: "drawer_unit", w: 60, h: 78, d: 56, drawerCount: 3,
+    doorShortenMode: "handle", doorShortenCm: 30
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(badFront.ok, false);
+  assert.ok(badFront.errors.some(e => e.includes("قصر وشوش الأدراج")));
+
+  // صندوق تلقائي بالسالب: 42 ÷ 6 = 7؛ 7 - 0.3 - 7 - 2.5 - 0.4 = -3.2
+  const tooSmallBoxUnit = {
+    id: "d2", type: "drawer_unit", w: 60, h: 42, d: 56, drawerCount: 6, doorShortenMode: "handle"
+  };
+  const tooSmallBox = UE.validateUnit(tooSmallBoxUnit, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(tooSmallBox.ok, false);
+  assert.ok(tooSmallBox.errors.some(e => e.includes("صندوق الدرج")));
+
+  // نفس الوحدة مع صندوق مخصص تفضل صالحة
+  const customBox = UE.validateUnit({
+    ...tooSmallBoxUnit, drawerBoxHMode: "custom", drawerBoxH: 10
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(customBox.ok, true);
+  assert.ok(!customBox.warnings.some(w => w.includes("صندوق الدرج")));
+
+  // تحذير أقل من 8 سم بدون منع: 72 ÷ 4 = 18؛ 18 - 0.45 - 7 - 2.5 - 0.4 = 7.65
+  const low = UE.validateUnit({
+    id: "d3", type: "drawer_unit", w: 60, h: 72, d: 56, drawerCount: 4, doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(low.ok, true);
+  assert.ok(low.warnings.some(w => w.includes("صندوق الدرج") && w.includes("8")));
+});
+
+test("معاينة 2D: وش الدرج يظهر مقصوصًا وفوقه شريط ألومنيوم بدل المقبض العادي", () => {
+  const base = {
+    id: "d2d", type: "drawer_unit", w: 60, h: 78, d: 56, drawerCount: 3
+  };
+  const normal = UE.buildUnitSvg(base, UE.DEFAULT_WORKSHOP, GS);
+  const builtIn = UE.buildUnitSvg({ ...base, doorShortenMode: "handle" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.match(normal, /^<svg /);
+  assert.match(builtIn, /^<svg /);
+  assert.notEqual(normal, builtIn);
+  assert.equal((normal.match(/stroke="#4C2D17" stroke-width="2\.4"/g) || []).length, 3);
+  assert.doesNotMatch(builtIn, /stroke="#4C2D17" stroke-width="2\.4"/);
+  assert.equal((builtIn.match(/fill="#BFC2C6"/g) || []).length, 3);
+  assert.doesNotMatch(normal, /fill="#BFC2C6"/);
+  assert.doesNotMatch(builtIn, /NaN|undefined|Infinity/);
+
+  const chest = UE.buildUnitSvg({
+    id: "k2d", type: "chest_komod", w: 55, h: 60, d: 45, openShelfH: 10,
+    drawerCount: 2, doorShortenMode: "handle"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal((chest.match(/fill="#BFC2C6"/g) || []).length, 2);
+  assert.doesNotMatch(chest, /NaN|undefined|Infinity/);
+});

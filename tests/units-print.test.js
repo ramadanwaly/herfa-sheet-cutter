@@ -114,3 +114,16 @@ test("بطاقة الوحدة: تعكس خيار العارضة الأمامية
   assert.doesNotMatch(html, /<span class="pp-chip">مقابض /);
   assert.doesNotMatch(html, /NaN|undefined|Infinity/);
 });
+
+test("بطاقة الوحدة: أدراج المقبض البلتي تعرض ملاحظة القصر ومقبض بلت إن ألومنيوم بدون مقابض عادية", () => {
+  const unit = {
+    id: "dh", type: "drawer_unit", name: "أدراج بلت إن", w: 60, h: 78, d: 56,
+    drawerCount: 3, doorShortenMode: "handle"
+  };
+  const html = Print.buildUnitPageHtml(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+  assert.match(html, /مقصور 3.5 سم للمقبض البلتي/);
+  assert.match(html, /مقبض بلت إن ألومنيوم/);
+  assert.doesNotMatch(html, /<span class="pp-chip">مقابض /);
+  assert.match(html, /<svg class="unit-3d-svg"/);
+  assert.doesNotMatch(html, /NaN|undefined|Infinity/);
+});

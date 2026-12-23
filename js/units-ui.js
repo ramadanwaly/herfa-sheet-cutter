@@ -147,8 +147,11 @@
       html += fieldNumber("drawerBoxD", "عمق صندوق الدرج <small>سم</small>", u.drawerBoxD || 45);
     }
     if (u.drawerBoxHMode !== undefined) {
+      const autoBoxLabel = u.doorShortenMode === "handle"
+        ? "تلقائي (بلت إن: خصم قطاع " + WORKSHOP.drawerHandleProfileCm + " + مجرى " + WORKSHOP.drawerRunnerHeightCm + " + خلوص " + WORKSHOP.drawerHandleGapCm + " سم)"
+        : "تلقائي (وش الدرج − " + WORKSHOP.drawerBoxHeightClearance + " سم)";
       html += fieldSelect("drawerBoxHMode", "ارتفاع صندوق الدرج", u.drawerBoxHMode, [
-        ["auto", "تلقائي (وش الدرج − " + WORKSHOP.drawerBoxHeightClearance + " سم)"],
+        ["auto", autoBoxLabel],
         ["custom", "ارتفاع مخصص (سم)"]
       ]);
       if (isHCustom) {
@@ -191,7 +194,31 @@
     $("uf_frontRailMode").value = u.frontRailMode;
     $("uf_frontRailInset").value = u.frontRailInset === "" ? "" : u.frontRailInset;
     $("uf_frontRailInset").placeholder = "3.5";
-    const hasDoorSetting = u.doors !== undefined || u.bottomDoors !== undefined;
+    const hasDoors = u.doors !== undefined || u.bottomDoors !== undefined;
+    const hasDrawers = u.drawerCount !== undefined || u.type === "oven_unit" || u.bottomDrawers !== undefined;
+    const hasDoorSetting = hasDoors || hasDrawers;
+    const activeDoors = (u.doors || 0) + (u.bottomDoors || 0);
+    const activeDrawers = (u.drawerCount || 0) > 0 || (u.bottomDrawers || 0) > 0 || u.type === "oven_unit";
+    const drawerOnly = activeDrawers && activeDoors === 0;
+    const mixedFronts = activeDrawers && activeDoors > 0;
+    const modeLabel = drawerOnly
+      ? (u.type === "oven_unit" ? "قصر وش الدرج للمقبض البلتي" : "قصر وشوش الأدراج للمقبض البلتي")
+      : mixedFronts
+        ? "قصر الضلف والأدراج للمقبض البلتي"
+        : "قصر الضلف للمقبض البلتي";
+    const handleOptionLabel = drawerOnly
+      ? (u.type === "oven_unit" ? "قصر وش الدرج (مقبض بلت إن)" : "قصر وشوش الأدراج (مقبض بلت إن)")
+      : mixedFronts
+        ? "قصر الضلف والأدراج (مقبض بلت إن)"
+        : "قصر الضلف (مقبض بلت إن)";
+    const cmLabel = drawerOnly
+      ? (u.type === "oven_unit" ? "مقدار قصر وش الدرج <small>سم</small>" : "مقدار قصر وشوش الأدراج <small>سم</small>")
+      : mixedFronts
+        ? "مقدار قصر الضلف والأدراج <small>سم</small>"
+        : "مقدار قصر الضلف <small>سم</small>";
+    if ($("uf_doorShortenModeLabel")) $("uf_doorShortenModeLabel").textContent = modeLabel;
+    if ($("uf_doorShortenHandleOpt")) $("uf_doorShortenHandleOpt").textContent = handleOptionLabel;
+    if ($("uf_doorShortenCmLabel")) $("uf_doorShortenCmLabel").innerHTML = cmLabel;
     $("uf_doorShortenModeField").hidden = !hasDoorSetting;
     $("uf_doorShortenCmField").hidden = !hasDoorSetting || u.doorShortenMode !== "handle";
     $("uf_doorShortenMode").value = u.doorShortenMode;
@@ -738,6 +765,9 @@
     if ($("ws_runnerDedWrap")) $("ws_runnerDedWrap").hidden = ws.drawerRunnerPreset !== "custom";
     set("ws_drawerBoxBackGap", ws.drawerBoxBackGap);
     set("ws_drawerBoxHeightClearance", ws.drawerBoxHeightClearance);
+    set("ws_drawerHandleProfileCm", ws.drawerHandleProfileCm);
+    set("ws_drawerRunnerHeightCm", ws.drawerRunnerHeightCm);
+    set("ws_drawerHandleGapCm", ws.drawerHandleGapCm);
     set("ws_minOffcutCm", ws.minOffcutCm);
     set("ws_matBody", ws.matBody);
     set("ws_matDoor", ws.matDoor);
@@ -769,6 +799,9 @@
       drawerRunnerDeductionMm: val("ws_drawerRunnerDeductionMm"),
       drawerBoxBackGap: val("ws_drawerBoxBackGap"),
       drawerBoxHeightClearance: val("ws_drawerBoxHeightClearance"),
+      drawerHandleProfileCm: val("ws_drawerHandleProfileCm"),
+      drawerRunnerHeightCm: val("ws_drawerRunnerHeightCm"),
+      drawerHandleGapCm: val("ws_drawerHandleGapCm"),
       minOffcutCm: val("ws_minOffcutCm"),
       matBody: val("ws_matBody"),
       matDoor: val("ws_matDoor"),
@@ -918,7 +951,8 @@
         draft = readDraftFromDom();
         if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
           "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout",
-          "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode"].includes(e.target.id)) {
+          "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode",
+          "uf_doors", "uf_bottomDoors", "uf_bottomDrawers"].includes(e.target.id)) {
           renderUnitForm();
         } else {
           renderUnitPreview();

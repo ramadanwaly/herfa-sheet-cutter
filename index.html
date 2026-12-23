@@ -269,14 +269,14 @@
                       <input id="uf_frontRailInset" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
                     </div>
                     <div class="field" id="uf_doorShortenModeField">
-                      <label for="uf_doorShortenMode">قصر الضلف للمقبض البلتي</label>
+                      <label for="uf_doorShortenMode" id="uf_doorShortenModeLabel">قصر الضلف للمقبض البلتي</label>
                       <select id="uf_doorShortenMode">
                         <option value="none">بدون قصر</option>
-                        <option value="handle">قصر الضلف (مقبض بلت إن)</option>
+                        <option value="handle" id="uf_doorShortenHandleOpt">قصر الضلف (مقبض بلت إن)</option>
                       </select>
                     </div>
                     <div class="field" id="uf_doorShortenCmField">
-                      <label for="uf_doorShortenCm">مقدار قصر الضلف <small>سم</small></label>
+                      <label for="uf_doorShortenCm" id="uf_doorShortenCmLabel">مقدار قصر الضلف <small>سم</small></label>
                       <input id="uf_doorShortenCm" type="text" inputmode="decimal" placeholder="3.5" autocomplete="off">
                     </div>
                     <div class="field">
@@ -514,7 +514,7 @@
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.3.0</span>
+      <span class="app-version">v3.4.0</span>
     </footer>
   </div>
 
@@ -597,6 +597,9 @@
           <div class="field" id="ws_runnerDedWrap" hidden><label for="ws_drawerRunnerDeductionMm">إجمالي خصم المجرى <small>مم</small></label><input id="ws_drawerRunnerDeductionMm" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_drawerBoxBackGap">ارتداد عمق صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxBackGap" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_drawerBoxHeightClearance">خلوص ارتفاع صندوق الدرج <small>سم</small></label><input id="ws_drawerBoxHeightClearance" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerHandleProfileCm">ارتفاع قطاع الألومنيوم للمقبض البلتي <small>سم</small></label><input id="ws_drawerHandleProfileCm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerRunnerHeightCm">ارتفاع مجرى الدرج للمقبض البلتي <small>سم</small></label><input id="ws_drawerRunnerHeightCm" type="text" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="ws_drawerHandleGapCm">خلوص صندوق الدرج للمقبض البلتي <small>سم لكل درج</small></label><input id="ws_drawerHandleGapCm" type="text" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="ws_minOffcutCm">أصغر ضلع للفضلة المفيدة <small>سم</small></label><input id="ws_minOffcutCm" type="text" inputmode="decimal" autocomplete="off"></div>
         </div>
         <label class="ws-check"><input type="checkbox" id="ws_includeToeKick"><span>إضافة لوح وزرة أمامي تلقائياً عند اختيار ارتفاع شامل الأرجل</span></label>

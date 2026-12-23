@@ -534,11 +534,23 @@
 
   function addDrawerFront(scene, o) {
     const gap = o.gap === undefined ? 0.2 : o.gap;
+    const builtInHandle = !!o.builtInHandle;
+    const shorten = builtInHandle ? (o.shorten || 0) : 0;
     const x0 = o.x0 + gap, x1 = o.x1 - gap;
-    const y0 = o.y0 + gap, y1 = o.y1 - gap;
+    const y0 = o.y0 + gap, y1 = o.y1 - shorten - gap;
     if (x1 <= x0 || y1 <= y0) return;
     const z0 = o.zFront, z1 = o.zFront + o.tDoor;
     addBox(scene, x0, x1, y0, y1, z0, z1, o.mat || "door");
+    if (builtInHandle) {
+      // شريط الألومنيوم للمقبض البلتي في الفراغ أعلى الوش المقصوص
+      const stripTop = o.y1;
+      const stripY0 = stripTop - shorten + 0.15;
+      const stripY1 = stripTop - 0.15;
+      if (stripY1 > stripY0) {
+        addBox(scene, o.x0 + 0.05, o.x1 - 0.05, stripY0, stripY1, o.zFront, o.zFront + o.tDoor * 0.72, "handle", { stroke: "#3A2110" });
+      }
+      return;
+    }
     const mid = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const hw = Math.min(14, Math.max(4, (x1 - x0) * 0.22));
     addBox(scene, mid - hw / 2, mid + hw / 2, cy - 0.7, cy + 0.7, z1, z1 + 1.1, "handle", { stroke: "#3A2110" });
@@ -601,7 +613,7 @@
         let yTop = c.y1;
         heights.forEach(h => {
           const yBot = yTop - h;
-          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
           yTop = yBot;
         });
         break;
@@ -620,7 +632,7 @@
         let yTop = drawTop;
         heights.forEach(h => {
           const yBot = yTop - h;
-          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+          addDrawerFront(scene, { x0: 0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
           yTop = yBot;
         });
         break;
@@ -633,7 +645,7 @@
         const yOvenBottom = Math.max(c.y0, yOvenTop - ovenH);
         const remH = yOvenBottom - tB - c.y0;
         if (remH >= 8) {
-          addDrawerFront(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y0 + remH, zFront, tDoor: tD, gap });
+          addDrawerFront(scene, { x0: 0, x1: W, y0: c.y0, y1: c.y0 + remH, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
         }
         addBox(scene, tB, W - tB, yOvenBottom - tB, yOvenBottom, c.shelfZ0, Math.max(c.shelfZ1, netD - 2), "shelf");
         const ox0 = tB + 0.4, ox1 = W - tB - 0.4;
@@ -952,7 +964,7 @@
             let yTop = c.y1;
             for (let i = 0; i < bottomDrawers; i++) {
               const yBot = yTop - dh;
-              addDrawerFront(scene, { x0: drawersX0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap });
+              addDrawerFront(scene, { x0: drawersX0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
               yTop = yBot;
             }
           }
