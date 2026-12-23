@@ -1761,6 +1761,28 @@ body.has-mobile-cut { overflow: hidden; }
   border-top: 1px dashed var(--line);
 }
 .unit-specific-grid:empty { display: none; }
+.top-edge-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.top-edge-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.top-edge-opt input { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--wood); }
 
 .unit-advanced {
   border: 1px solid var(--line);

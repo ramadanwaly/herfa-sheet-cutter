@@ -111,6 +111,34 @@
     }
   }
 
+  function renderTopFields(u) {
+    const outside = u.topMode === "outside";
+    let html = fieldSelect("topMode", "وضع القرصة", u.topMode, [
+      ["inside", "داخلية (سقف عادي داخل العلبة)"],
+      ["outside", "خارجية (قرصة فوق الأجناب)"]
+    ]);
+    if (!outside) return html;
+    html += fieldNumber("frontOverhangCm", "البروز من قدام <small>سم</small>", u.frontOverhangCm);
+    html += fieldNumber("sideOverhangCm", "البروز من كل جنب <small>سم</small>", u.sideOverhangCm);
+    html += fieldNumber("backOverhangCm", "البروز من ورا <small>سم</small>", u.backOverhangCm);
+    html += fieldSelect("frontOverhangFrom", "البروز الأمامي يتحسب من", u.frontOverhangFrom, [
+      ["face", "وش الدرج / الضلفة"],
+      ["carcass", "حرف العلبة"]
+    ]);
+    html += fieldNumber("topThicknessMm", "تخانة القرصة <small>مم (فارغ = تخانة البدن)</small>", u.topThicknessMm,
+      'placeholder="' + WORKSHOP.tBodyMm + '"');
+    const edge = u.topEdge === undefined ? "trl" : String(u.topEdge);
+    const edgeOpts = [["t", "قدام"], ["b", "ورا"], ["r", "جنب يمين"], ["l", "جنب شمال"]];
+    html += '<div class="field field-span-2"><label>شريط حرف القرصة</label>'
+      + '<div class="top-edge-group" role="group" aria-label="شريط حرف القرصة">'
+      + edgeOpts.map(([letter, label]) =>
+        '<label class="top-edge-opt"><input id="uf_topEdge_' + letter + '" data-uf="topEdge" type="checkbox" value="' + letter + '"'
+        + (edge.includes(letter) ? " checked" : "") + '><span>' + label + "</span></label>"
+      ).join("")
+      + "</div></div>";
+    return html;
+  }
+
   function renderDrawerFields(u) {
     const isCustom = u.drawerMode === "custom";
     const isRunnerCustom = u.runnerPreset === "custom";
@@ -197,8 +225,8 @@
     const hasDoors = u.doors !== undefined || u.bottomDoors !== undefined;
     const hasDrawers = u.drawerCount !== undefined || u.type === "oven_unit" || u.bottomDrawers !== undefined;
     const hasDoorSetting = hasDoors || hasDrawers;
-    const activeDoors = (u.doors || 0) + (u.bottomDoors || 0);
-    const activeDrawers = (u.drawerCount || 0) > 0 || (u.bottomDrawers || 0) > 0 || u.type === "oven_unit";
+    const activeDoors = (Number(u.doors) || 0) + (Number(u.bottomDoors) || 0);
+    const activeDrawers = (Number(u.drawerCount) || 0) > 0 || (Number(u.bottomDrawers) || 0) > 0 || u.type === "oven_unit";
     const drawerOnly = activeDrawers && activeDoors === 0;
     const mixedFronts = activeDrawers && activeDoors > 0;
     const modeLabel = drawerOnly
@@ -256,7 +284,10 @@
         }
         break;
       case "drawer_unit":
+        spec += renderDrawerFields(u);
+        break;
       case "chest_komod":
+        spec += renderTopFields(u);
         spec += renderDrawerFields(u);
         break;
       case "oven_unit":
@@ -331,6 +362,7 @@
         }
         break;
       case "bookcase_tv":
+        spec += renderTopFields(u);
         spec += fieldNumber("baysCount", "عدد الأقسام الرأسية", u.baysCount);
         spec += fieldNumber("shelvesPerBay", "أرفف لكل قسم", u.shelvesPerBay);
         spec += fieldNumber("bottomDoors", "عدد الضلف", u.bottomDoors);
@@ -381,9 +413,14 @@
     raw.matDoor = $("uf_matDoor").value;
     raw.matBack = $("uf_matBack").value;
     document.querySelectorAll("#unitSpecificFields [data-uf]").forEach(el => {
+      if (el.type === "checkbox") return;
       raw[el.dataset.uf] = el.value;
     });
-    return UE.normalizeUnit(raw, WORKSHOP);
+    const topEdgeBoxes = document.querySelectorAll('#unitSpecificFields input[type="checkbox"][data-uf="topEdge"]');
+    if (topEdgeBoxes.length) {
+      raw.topEdge = Array.from(topEdgeBoxes).filter(el => el.checked).map(el => el.value).join("");
+    }
+    return raw; // القيم الخام زي ما اتكتبت عشان التحقق يشوف المدخلات قبل التطبيع
   }
 
   // ---------------------------------------------------------------------------
@@ -417,7 +454,7 @@
       return;
     }
     if (root.Herfa.print && root.Herfa.print.printUnit) {
-      root.Herfa.print.printUnit({ unit: draft, workshop: WORKSHOP, globalSettings: gs, doorsOpen });
+      root.Herfa.print.printUnit({ unit: v.unit, workshop: WORKSHOP, globalSettings: gs, doorsOpen });
     }
   }
 
@@ -949,7 +986,7 @@
           return;
         }
         draft = readDraftFromDom();
-        if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_backMode", "uf_drawerMode",
+        if (["uf_heightMode", "uf_assembly", "uf_topType", "uf_topMode", "uf_backMode", "uf_drawerMode",
           "uf_runnerPreset", "uf_drawerBoxDMode", "uf_drawerBoxHMode", "uf_tallLayout",
           "uf_railOrient", "uf_frontRailMode", "uf_doorShortenMode",
           "uf_doors", "uf_bottomDoors", "uf_bottomDrawers"].includes(e.target.id)) {

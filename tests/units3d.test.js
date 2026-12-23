@@ -142,3 +142,55 @@ test("الرسم 3D: قصر وشوش الأدراج للمقبض البلتي ف
     assert.notEqual(customShorten, builtIn, "المفروض مقدار القصر المخصص يغيّر الشكل: " + unit.type);
   });
 });
+
+test("الرسم 3D: القرصة الخارجية للكومود والمكتبة في التجميعين", () => {
+  const cases = [
+    {
+      id: "ko", type: "chest_komod", name: "كومود قرصة", w: 100, h: 85, d: 45,
+      topMode: "outside", frontOverhangCm: 3, sideOverhangCm: 2.5, backOverhangCm: 1.5,
+      frontOverhangFrom: "face", topThicknessMm: 25, topEdge: "tl", backMode: "groove",
+      openShelfH: 18, drawerCount: 3
+    },
+    {
+      id: "ko-base", type: "chest_komod", name: "كومود قرصة سفلي", w: 90, h: 80, d: 50,
+      assembly: "base", topType: "stretchers",
+      topMode: "outside", frontOverhangCm: 2, sideOverhangCm: 1, backOverhangCm: 0.5,
+      frontOverhangFrom: "face", topThicknessMm: 20, topEdge: "t", backMode: "groove",
+      openShelfH: 0, drawerCount: 2
+    },
+    {
+      id: "tvo", type: "bookcase_tv", name: "مكتبة قرصة", w: 140, h: 55, d: 40,
+      topMode: "outside", frontOverhangCm: 2, sideOverhangCm: 1, backOverhangCm: 1,
+      frontOverhangFrom: "face", topThicknessMm: 25, topEdge: "tr", backMode: "groove",
+      baysCount: 3, shelvesPerBay: 1, bottomDoors: 2, bottomDrawers: 2
+    },
+    {
+      id: "tvo-base", type: "bookcase_tv", name: "مكتبة قرصة سفلي", w: 120, h: 55, d: 40,
+      assembly: "base", topType: "stretchers",
+      topMode: "outside", frontOverhangCm: 1, sideOverhangCm: 0.5, backOverhangCm: 0.5,
+      frontOverhangFrom: "carcass", topThicknessMm: 20, topEdge: "trl", backMode: "flush",
+      baysCount: 2, shelvesPerBay: 0, bottomDoors: 0, bottomDrawers: 0
+    }
+  ];
+  cases.forEach(unit => {
+    const inside = U3.buildUnit3dSvg({ ...unit, topMode: "inside" }, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+    const closed = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+    const open = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: true });
+    assertCleanSvg(inside);
+    assertCleanSvg(closed);
+    assertCleanSvg(open);
+    assert.notEqual(closed, inside, "القرصة الخارجية لازم تغيّر الرسم: " + unit.id);
+    if (unit.type === "chest_komod" || !(unit.bottomDoors > 0)) {
+      assert.equal(closed, open, "من غير ضلف الرسم ما يتغيرش: " + unit.id);
+    } else {
+      assert.notEqual(closed, open, "ضلف المكتبة تتفتح: " + unit.id);
+    }
+  });
+
+  const bad = U3.buildUnit3dSvg({
+    id: "bad", type: "chest_komod", w: 100, h: 10, d: 45,
+    topMode: "outside", topThicknessMm: 120
+  }, UE.DEFAULT_WORKSHOP, GS, {});
+  assert.match(bad, /unit-3d-empty/);
+  assert.doesNotMatch(bad, /<svg/);
+});

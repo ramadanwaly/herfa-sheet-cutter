@@ -127,3 +127,20 @@ test("بطاقة الوحدة: أدراج المقبض البلتي تعرض م�
   assert.match(html, /<svg class="unit-3d-svg"/);
   assert.doesNotMatch(html, /NaN|undefined|Infinity/);
 });
+
+test("بطاقة وحدة: القرصة الخارجية تعرض اسمها ومقاسها وملاحظة بُعد المفحار", () => {
+  const unit = {
+    id: "kp", type: "chest_komod", name: "كومود قرصة", w: 100, h: 85, d: 45,
+    topMode: "outside", frontOverhangCm: 3, sideOverhangCm: 2.5, backOverhangCm: 1.5,
+    frontOverhangFrom: "face", topThicknessMm: 25, topEdge: "tl", backMode: "groove",
+    openShelfH: 18, drawerCount: 3
+  };
+  const html = Print.buildUnitPageHtml(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+  assert.match(html, /<svg class="unit-3d-svg"/);
+  assert.match(html, /قرصة/);
+  assert.ok(html.includes("المفحار على بُعد 2.5 سم من الحرف الخلفي"));
+  assert.ok(html.includes("105"));
+  assert.ok(html.includes("51.5"));
+  assert.ok(html.includes("مفحار: تحت"));
+  assert.doesNotMatch(html, /NaN|undefined|Infinity/);
+});

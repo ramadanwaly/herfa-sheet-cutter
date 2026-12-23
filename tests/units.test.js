@@ -541,3 +541,322 @@ test("معاينة 2D: وش الدرج يظهر مقصوصًا وفوقه شري
   assert.equal((chest.match(/fill="#BFC2C6"/g) || []).length, 2);
   assert.doesNotMatch(chest, /NaN|undefined|Infinity/);
 });
+
+test("القرصة: الوضع الداخلي والشغلانات القديمة بدون الحقول الجديدة زي الأصل", () => {
+  const oldChest = {
+    id: "k0", type: "chest_komod", w: 100, h: 85, d: 45,
+    openShelfH: 18, drawerCount: 3, backMode: "groove"
+  };
+  const norm = UE.normalizeUnit(oldChest, UE.DEFAULT_WORKSHOP);
+  assert.equal(norm.topMode, "inside");
+  assert.equal(norm.frontOverhangCm, 0);
+  assert.equal(norm.sideOverhangCm, 0);
+  assert.equal(norm.backOverhangCm, 0);
+  assert.equal(norm.frontOverhangFrom, "face");
+  assert.equal(norm.topThicknessMm, "");
+  assert.equal(norm.topEdge, "trl");
+
+  const oldRes = UE.generateUnitPieces(oldChest, UE.DEFAULT_WORKSHOP, GS);
+  const insideRes = UE.generateUnitPieces({
+    ...oldChest, topMode: "inside", frontOverhangCm: 5, sideOverhangCm: 4,
+    backOverhangCm: 3, topThicknessMm: 25, topEdge: "b"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(oldRes.errors.length, 0);
+  assert.deepEqual(oldRes.pieces, insideRes.pieces);
+  assert.equal(oldRes.dim.sideH, 85);
+  assert.equal(oldRes.dim.innerH, 81.4);
+  assert.equal(oldRes.pieces.find(p => p.name === "جنب").l, 85);
+  const top = oldRes.pieces.find(p => p.name === "سقف");
+  assert.ok(top);
+  assert.equal(top.l, 96.4);
+  assert.equal(top.w, 45);
+  assert.equal(top.edge, "t");
+  assert.equal(top.groove, "b");
+  assert.equal(top.note, "");
+  assert.equal(oldRes.pieces.find(p => p.name === "ضهر").l, 83.1);
+  const front = oldRes.pieces.find(p => p.name.startsWith("وش درج"));
+  assert.equal(front.l, 99.6);
+  assert.equal(front.w, 21.33); // (85 - 18 - 1.8) ÷ 3 = 21.73 - 0.4
+
+  const oldTv = {
+    id: "tv0", type: "bookcase_tv", w: 140, h: 55, d: 40,
+    baysCount: 3, shelvesPerBay: 1, bottomDoors: 2, bottomDrawers: 2
+  };
+  const tvOld = UE.generateUnitPieces(oldTv, UE.DEFAULT_WORKSHOP, GS);
+  const tvInside = UE.generateUnitPieces({
+    ...oldTv, topMode: "inside", sideOverhangCm: 5, frontOverhangCm: 4, topThicknessMm: 30
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(tvOld.errors.length, 0);
+  assert.deepEqual(tvOld.pieces, tvInside.pieces);
+  const tvTop = tvOld.pieces.find(p => p.name === "سقف");
+  assert.equal(tvTop.l, 136.4);
+  assert.equal(tvTop.w, 40);
+  assert.equal(tvOld.pieces.find(p => p.name === "ضلفة").l, 54.6);
+});
+
+test("القرصة الخارجية: كومود بحساب من الوش وتخانة مختلفة ومفحار ورف مفتوح", () => {
+  const res = UE.generateUnitPieces({
+    id: "ko", type: "chest_komod", w: 100, h: 85, d: 45,
+    topMode: "outside", frontOverhangCm: 3, sideOverhangCm: 2.5, backOverhangCm: 1.5,
+    frontOverhangFrom: "face", topThicknessMm: 25, topEdge: "tl", backMode: "groove",
+    openShelfH: 18, drawerCount: 3, drawerMode: "equal"
+  }, UE.DEFAULT_WORKSHOP, GS);
+
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.warnings.length, 0);
+  assert.equal(res.dim.tTop, 2.5);
+  assert.equal(res.dim.sideH, 82.5); // 85 - 2.5
+  assert.equal(res.dim.innerH, 80.7); // 85 - 2.5 - 1.8
+  assert.equal(res.dim.topL, 105); // 100 + 2 × 2.5
+  assert.equal(res.dim.topW, 51.5); // 45 + 1.5 + 3 + 1.8 + 0.2
+  assert.equal(res.dim.topGrooveDist, 2.5); // 1 + 1.5
+
+  const side = res.pieces.find(p => p.name === "جنب");
+  assert.equal(side.l, 82.5);
+  assert.equal(side.w, 45);
+  assert.equal(side.n, 2);
+  assert.equal(side.edge, "tl");
+  assert.equal(side.groove, "b");
+
+  const base = res.pieces.find(p => p.name === "قاعدة");
+  assert.equal(base.l, 96.4);
+  assert.equal(base.w, 45);
+  assert.equal(base.edge, "t");
+  assert.equal(base.groove, "b");
+
+  assert.equal(res.pieces.some(p => p.name === "سقف"), false);
+  assert.equal(res.pieces.some(p => p.name.includes("عارضة")), false);
+  const top = res.pieces.find(p => p.name === "قرصة");
+  assert.ok(top);
+  assert.equal(top.l, 105);
+  assert.equal(top.w, 51.5);
+  assert.equal(top.n, 1);
+  assert.equal(top.edge, "tl");
+  assert.equal(top.groove, "b");
+  assert.equal(top.note, "المفحار على بُعد 2.5 سم من الحرف الخلفي");
+
+  const back = res.pieces.find(p => p.name === "ضهر");
+  assert.equal(back.l, 82.4); // 80.7 + 2×0.9 - 0.1
+  assert.equal(back.w, 98.1); // 96.4 + 1.8 - 0.1
+
+  const shelf = res.pieces.find(p => p.name === "رف فاصل علوي");
+  assert.equal(shelf.l, 96.4);
+  assert.equal(shelf.w, 45);
+
+  const fronts = res.pieces.filter(p => p.name.startsWith("وش درج"));
+  assert.equal(fronts.length, 3);
+  fronts.forEach(f => {
+    assert.equal(f.l, 99.6);
+    assert.equal(f.w, 21.1); // (85 - 2.5 - 18) ÷ 3 = 21.5 - 0.4
+  });
+  res.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => assert.equal(p.w, 17.5));
+  assert.equal(res.accessories.handles, 3);
+});
+
+test("القرصة الخارجية: البروز من حرف العلبة والتخانة الافتراضية وتحذير عدم ظهور البروز", () => {
+  const base = {
+    id: "kc", type: "chest_komod", w: 100, h: 85, d: 45,
+    topMode: "outside", frontOverhangCm: 1.5, sideOverhangCm: 0, backOverhangCm: 0,
+    frontOverhangFrom: "carcass", topThicknessMm: "", topEdge: "trl", backMode: "groove",
+    openShelfH: 18, drawerCount: 3
+  };
+  const res = UE.generateUnitPieces(base, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.dim.tTop, 1.8);
+  assert.equal(res.dim.topW, 46.5); // 45 + 1.5 بدون تخانة وش
+  assert.equal(res.dim.sideH, 83.2);
+  assert.equal(res.dim.innerH, 81.4);
+  assert.equal(res.dim.topGrooveDist, 1);
+  const top = res.pieces.find(p => p.name === "قرصة");
+  assert.equal(top.l, 100);
+  assert.equal(top.w, 46.5);
+  assert.equal(top.edge, "trl");
+  assert.equal(top.note, "المفحار على بُعد 1 سم من الحرف الخلفي");
+  assert.equal(res.pieces.find(p => p.name === "ضهر").l, 83.1);
+  assert.ok(res.warnings.some(w => w.includes("البروز مش هيبان قدام الوش")
+    && w.includes("البروز الأمامي (1.5 سم)") && w.includes("2 سم")));
+
+  // أقل من أو يساوي تخانة الوش + الخلوص (2 سم) يحذر
+  const equal = UE.validateUnit({ ...base, frontOverhangCm: 2 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.ok(equal.warnings.some(w => w.includes("البروز مش هيبان قدام الوش")));
+
+  // أكبر من 2 سم: البروز يظهر قدام الوش ومفيش تحذير
+  const larger = UE.generateUnitPieces({ ...base, frontOverhangCm: 2.1 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(larger.errors.length, 0);
+  assert.equal(larger.warnings.length, 0);
+  assert.equal(larger.dim.topW, 47.1); // 45 + 2.1
+  assert.equal(larger.pieces.find(p => p.name === "قرصة").w, 47.1);
+
+  // من الوش: مفيش تحذير حتى لو البروز الرقمي صغير
+  const fromFace = UE.validateUnit({ ...base, frontOverhangFrom: "face" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(fromFace.warnings.length, 0);
+  // مكتبة TV بدون ضلف/أدراج أمامية: مفيش تحذير
+  const tvNoFronts = UE.validateUnit({
+    id: "tvnf", type: "bookcase_tv", w: 140, h: 55, d: 40,
+    topMode: "outside", frontOverhangCm: 1, frontOverhangFrom: "carcass", bottomDoors: 0, bottomDrawers: 0
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(tvNoFronts.ok, true);
+  assert.equal(tvNoFronts.warnings.length, 0);
+});
+
+test("القرصة الخارجية: تعديلات التجميع السفلي والعوارض وشريط الأجناب التلقائي واليدوي", () => {
+  const baseUnit = {
+    id: "kb", type: "chest_komod", w: 90, h: 80, d: 50,
+    assembly: "base", topType: "stretchers", stretcherW: 100, railOrient: "flat",
+    topMode: "outside", frontOverhangCm: 2, sideOverhangCm: 1, backOverhangCm: 0.5,
+    frontOverhangFrom: "face", topThicknessMm: 20, topEdge: "t", sideEdgeMode: "auto",
+    backMode: "groove", drawerCount: 2
+  };
+  const res = UE.generateUnitPieces(baseUnit, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(res.errors.length, 0); // تحقق العوارض يتجاهل في الوضع الخارجي
+  assert.equal(res.dim.sideH, 76.2); // التجميع السفلي: 80 - 2 - 1.8
+  assert.equal(res.dim.innerH, 76.2);
+  assert.equal(res.dim.tTop, 2);
+  const side = res.pieces.find(p => p.name === "جنب");
+  assert.equal(side.l, 76.2);
+  assert.equal(side.edge, "t"); // تلقائي للتجميع السفلي
+  assert.equal(side.groove, "b");
+  assert.equal(res.pieces.find(p => p.name === "قاعدة").l, 90);
+  assert.equal(res.pieces.find(p => p.name === "قاعدة").edge, "trl");
+  const top = res.pieces.find(p => p.name === "قرصة");
+  assert.equal(top.l, 92);
+  assert.equal(top.w, 54.5); // 50 + 0.5 + 2 + 1.8 + 0.2
+  assert.equal(top.edge, "t");
+  assert.equal(top.note, "المفحار على بُعد 1.5 سم من الحرف الخلفي");
+  assert.equal(res.pieces.find(p => p.name === "ضهر").l, 77.9);
+  assert.equal(res.pieces.some(p => p.name.includes("عارضة")), false);
+  assert.equal(res.pieces.some(p => p.name === "سقف"), false);
+
+  // نفس الوحدة داخليًا: العارضة الأعرض من العمق تترفض
+  const insideBad = UE.validateUnit({ ...baseUnit, topMode: "inside" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(insideBad.ok, false);
+  assert.ok(insideBad.errors.some(e => e.includes("عرض العارضة")));
+
+  // التجميع العلوي: الجنب 80 - 2 = 78، والقاعدة بين الجنبين
+  const upper = UE.generateUnitPieces({ ...baseUnit, id: "ku", assembly: "upper" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(upper.errors.length, 0);
+  assert.equal(upper.dim.sideH, 78);
+  assert.equal(upper.dim.innerH, 76.2);
+  const upperSide = upper.pieces.find(p => p.name === "جنب");
+  assert.equal(upperSide.l, 78);
+  assert.equal(upperSide.edge, "tl"); // تلقائي للتجميع العلوي
+  assert.equal(upper.pieces.find(p => p.name === "قاعدة").l, 86.4);
+
+  // الاختيار اليدوي لشريط الأجناب ما يتغيرش في الوضع الخارجي
+  const manualTop = UE.generateUnitPieces({ ...upper, sideEdgeMode: "front_top" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(manualTop.pieces.find(p => p.name === "جنب").edge, "tr");
+  const manualBoth = UE.generateUnitPieces({ ...upper, sideEdgeMode: "front_top_bottom" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(manualBoth.pieces.find(p => p.name === "جنب").edge, "trl");
+  const manualFront = UE.generateUnitPieces({ ...upper, sideEdgeMode: "front" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(manualFront.pieces.find(p => p.name === "جنب").edge, "t");
+});
+
+test("القرصة الخارجية: مكتبة TV بضلف وأدراج سفلية", () => {
+  const res = UE.generateUnitPieces({
+    id: "tvo", type: "bookcase_tv", w: 140, h: 55, d: 40,
+    topMode: "outside", frontOverhangCm: 2, sideOverhangCm: 1, backOverhangCm: 1,
+    frontOverhangFrom: "face", topThicknessMm: 25, topEdge: "tr", backMode: "groove",
+    baysCount: 3, shelvesPerBay: 1, bottomDoors: 2, bottomDrawers: 2
+  }, UE.DEFAULT_WORKSHOP, GS);
+
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.warnings.length, 0);
+  assert.equal(res.dim.tTop, 2.5);
+  assert.equal(res.dim.sideH, 52.5); // 55 - 2.5
+  assert.equal(res.dim.innerH, 50.7); // 55 - 2.5 - 1.8
+  assert.equal(res.dim.topL, 142); // 140 + 2 × 1
+  assert.equal(res.dim.topW, 45); // 40 + 1 + 2 + 1.8 + 0.2
+  assert.equal(res.dim.topGrooveDist, 2); // 1 + 1
+
+  assert.equal(res.pieces.some(p => p.name === "سقف"), false);
+  const top = res.pieces.find(p => p.name === "قرصة");
+  assert.ok(top);
+  assert.equal(top.l, 142);
+  assert.equal(top.w, 45);
+  assert.equal(top.edge, "tr");
+  assert.equal(top.groove, "b");
+  assert.equal(top.note, "المفحار على بُعد 2 سم من الحرف الخلفي");
+
+  const side = res.pieces.find(p => p.name === "جنب");
+  assert.equal(side.l, 52.5);
+  assert.equal(side.w, 40);
+  assert.equal(side.edge, "tl"); // تلقائي علوي خارجي
+  const divider = res.pieces.find(p => p.name === "قاطوع رأسي");
+  assert.equal(divider.l, 50.7);
+  assert.equal(divider.n, 2);
+  const back = res.pieces.find(p => p.name === "ضهر");
+  assert.equal(back.l, 52.4); // 50.7 + 1.8 - 0.1
+  assert.equal(back.w, 138.1);
+  const shelf = res.pieces.find(p => p.name === "رف");
+  assert.equal(shelf.l, 44.07);
+  assert.equal(shelf.w, 36.5);
+  assert.equal(shelf.n, 3);
+
+  // الضلف السفلية على ارتفاع netH - tTop = 52.5
+  const doors = res.pieces.find(p => p.name === "ضلفة");
+  assert.ok(doors);
+  assert.equal(doors.l, 52.1); // 52.5 - 0.4
+  assert.equal(doors.n, 2);
+  // الأدراج السفلية: مساحة 52.5 ÷ 2 = 26.25؛ عرض الوش 44.27 - 0.4 = 43.87
+  const fronts = res.pieces.filter(p => p.name.startsWith("وش درج"));
+  assert.equal(fronts.length, 2);
+  fronts.forEach(f => {
+    assert.equal(f.l, 43.87);
+    assert.equal(f.w, 25.85);
+  });
+  res.pieces.filter(p => p.name.startsWith("جنب صندوق درج")).forEach(p => assert.equal(p.w, 22.25));
+});
+
+test("تحقق القرصة الخارجية: رفض البروز السالب والتخانة غير الصالحة والهندسة الصغيرة", () => {
+  const base = { id: "v", type: "chest_komod", w: 100, h: 85, d: 45, topMode: "outside" };
+
+  [
+    ["frontOverhangCm", "البروز الأمامي"],
+    ["sideOverhangCm", "البروز الجانبي"],
+    ["backOverhangCm", "البروز الخلفي"]
+  ].forEach(([key, label]) => {
+    const bad = UE.validateUnit({ ...base, [key]: "-1" }, UE.DEFAULT_WORKSHOP, GS);
+    assert.equal(bad.ok, false);
+    assert.ok(bad.errors.some(e => e.includes(label) && e.includes("0")));
+  });
+
+  ["0", "-5", "abc"].forEach(v => {
+    const bad = UE.validateUnit({ ...base, topThicknessMm: v }, UE.DEFAULT_WORKSHOP, GS);
+    assert.equal(bad.ok, false);
+    assert.ok(bad.errors.some(e => e.includes("تخانة القرصة")), "لازم يرفض التخانة: " + v);
+  });
+
+  const emptyThickness = UE.validateUnit({ ...base, topThicknessMm: "" }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(emptyThickness.ok, true);
+
+  const thick = UE.validateUnit({ ...base, h: 10, topThicknessMm: 120 }, UE.DEFAULT_WORKSHOP, GS);
+  assert.equal(thick.ok, false);
+  assert.ok(thick.errors.some(e => e.includes("ارتفاع الجنب")));
+  assert.ok(thick.errors.some(e => e.includes("الارتفاع الداخلي")));
+});
+
+test("معاينة 2D: القرصة الخارجية تظهر فوق الأجناب وتختلف عن الداخلية", () => {
+  const base = {
+    id: "k2de", type: "chest_komod", w: 100, h: 85, d: 45,
+    openShelfH: 18, drawerCount: 3, backMode: "groove"
+  };
+  const inside = UE.buildUnitSvg(base, UE.DEFAULT_WORKSHOP, GS);
+  const outside = UE.buildUnitSvg({
+    ...base, topMode: "outside", frontOverhangCm: 3, sideOverhangCm: 2,
+    frontOverhangFrom: "face", topThicknessMm: 25, topEdge: "tl"
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.match(outside, /^<svg /);
+  assert.doesNotMatch(outside, /NaN|undefined|Infinity/);
+  assert.notEqual(outside, inside);
+  assert.match(outside, /rx="1\.5" fill="#EBD7B8"/); // لوح القرصة الخارجية
+  assert.doesNotMatch(inside, /rx="1\.5" fill="#EBD7B8"/);
+
+  const baseBase = { ...base, assembly: "base", topType: "stretchers" };
+  const insideBase = UE.buildUnitSvg(baseBase, UE.DEFAULT_WORKSHOP, GS);
+  const outsideBase = UE.buildUnitSvg({
+    ...baseBase, topMode: "outside", sideOverhangCm: 1, topThicknessMm: 20
+  }, UE.DEFAULT_WORKSHOP, GS);
+  assert.match(insideBase, /fill="#D9B88C"/);
+  assert.doesNotMatch(outsideBase, /fill="#D9B88C"/);
+  assert.doesNotMatch(outsideBase, /NaN|undefined|Infinity/);
+});

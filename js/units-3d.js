@@ -358,8 +358,11 @@
     const legH = dim.legH, netH = dim.netH;
     const y0 = legH, y1 = H;
     const isBase = unit.assembly === "base";
-    const topStretchers = isBase && unit.topType === "stretchers";
+    const topOutside = !!dim.topOutside;
+    const tTop = topOutside ? dim.tTop : tB;
+    const topStretchers = isBase && unit.topType === "stretchers" && !topOutside;
     const isFloor = unit.type !== "upper_cabinet";
+    const carcassTop = topOutside ? y1 - tTop : y1;
 
     if (legH > 0.05 && opts.legs !== false && isFloor) addLegsRect(scene, W, netD, legH, W > 95 ? 6 : 4);
     if (legH > 0.05 && isFloor && unit.heightMode === "total" && ws.includeToeKick) {
@@ -368,8 +371,8 @@
 
     if (isBase) {
       addBox(scene, 0, W, y0, y0 + tB, 0, netD, "body");
-      addBox(scene, 0, tB, y0 + tB, y1, 0, netD, "body");
-      addBox(scene, W - tB, W, y0 + tB, y1, 0, netD, "body");
+      addBox(scene, 0, tB, y0 + tB, carcassTop, 0, netD, "body");
+      addBox(scene, W - tB, W, y0 + tB, carcassTop, 0, netD, "body");
       if (topStretchers) {
         const sw = Math.min(dim.stretcherW, Math.max(1, netH - tB));
         const flat = !!dim.railFlat;
@@ -384,29 +387,39 @@
           addBox(scene, tB, W - tB, y1 - sw, y1, frontZ0, frontZ1, "body");
           addBox(scene, tB, W - tB, y1 - sw, y1, 0, railD, "body");
         }
-      } else {
+      } else if (!topOutside) {
         addBox(scene, tB, W - tB, y1 - tB, y1, 0, netD, "body");
       }
     } else {
-      addBox(scene, 0, tB, y0, y1, 0, netD, "body");
-      addBox(scene, W - tB, W, y0, y1, 0, netD, "body");
+      addBox(scene, 0, tB, y0, carcassTop, 0, netD, "body");
+      addBox(scene, W - tB, W, y0, carcassTop, 0, netD, "body");
       addBox(scene, tB, W - tB, y0, y0 + tB, 0, netD, "body");
-      addBox(scene, tB, W - tB, y1 - tB, y1, 0, netD, "body");
+      if (!topOutside) addBox(scene, tB, W - tB, y1 - tB, y1, 0, netD, "body");
+    }
+
+    // القرصة الخارجية: لوح فوق الأجناب ببروز من الجوانب والقدام والخلف
+    if (topOutside) {
+      const sideOv = Math.max(0, dim.topSideOverhang || 0);
+      const backOv = Math.max(0, dim.topBackOverhang || 0);
+      const frontExtra = unit.frontOverhangFrom === "face" ? tD + 0.2 : 0;
+      const frontOv = Math.max(0, dim.topFrontOverhang || 0) + frontExtra;
+      addBox(scene, -sideOv, W + sideOv, y1 - tTop, y1, -backOv, netD + frontOv, "body");
     }
 
     // الضهر
     if (unit.backMode !== "none") {
       const bz1 = Math.max(0.5, tBack);
+      const innerTopY = topOutside ? y1 - tTop : y1 - tB;
       if (unit.backMode === "flush") {
-        addBox(scene, 0, W, y0, y1, 0, bz1, "back");
+        addBox(scene, 0, W, y0, topOutside ? y1 - tTop : y1, 0, bz1, "back");
       } else if (unit.backMode === "partial") {
         const bh = Math.min(unit.partialBackH || 28, netH - tB);
         addBox(scene, tB, W - tB, y0 + tB, y0 + tB + bh, 0.2, 0.2 + bz1, "back");
       } else if (unit.backMode === "inset") {
-        addBox(scene, tB, W - tB, y0 + tB, y1 - tB, 0.2, 0.2 + bz1, "back");
+        addBox(scene, tB, W - tB, y0 + tB, innerTopY, 0.2, 0.2 + bz1, "back");
       } else {
         const by0 = y0 + tB;
-        const by1 = topStretchers ? y1 : y1 - tB;
+        const by1 = topOutside ? y1 - tTop : (topStretchers ? y1 : y1 - tB);
         addBox(scene, tB, W - tB, by0, by1, 0.2, 0.2 + bz1, "back");
       }
     }
@@ -414,8 +427,10 @@
     return {
       W, H, legH, netH, netD, tB, tD, tBack,
       y0, y1,
+      topOutside, tTop,
+      frontTop: topOutside ? y1 - tTop : y1,
       innerBottom: y0 + tB,
-      innerTop: y1 - tB,
+      innerTop: topOutside ? y1 - tTop : y1 - tB,
       innerW: W - 2 * tB,
       shelfZ0: 0.2 + tBack + Math.max(0, dim.grooveDist),
       shelfZ1: Math.max(1, netD - dim.shelfDepthSetback),
@@ -623,9 +638,16 @@
         const c = addStandardCarcass(scene, unit, dim, ws);
         const openShelfH = unit.openShelfH || 0;
         const hasOpen = openShelfH > 0 && openShelfH < c.netH - 12;
-        const drawTop = hasOpen ? H - openShelfH - tB : H;
+        const topOutside = !!dim.topOutside;
+        const drawTop = topOutside
+          ? (hasOpen ? r2(H - dim.tTop - openShelfH) : H - dim.tTop)
+          : (hasOpen ? H - openShelfH - tB : H);
         if (hasOpen) {
-          addBox(scene, tB, W - tB, H - openShelfH - tB, H - openShelfH, c.shelfZ0, c.shelfZ1, "shelf");
+          if (topOutside) {
+            addBox(scene, tB, W - tB, drawTop, drawTop + tB, c.shelfZ0, c.shelfZ1, "shelf");
+          } else {
+            addBox(scene, tB, W - tB, H - openShelfH - tB, H - openShelfH, c.shelfZ0, c.shelfZ1, "shelf");
+          }
         }
         const drawH = drawTop - c.y0;
         const heights = parseHeights(unit.drawerMode === "custom" ? unit.customHeights : "", unit.drawerCount || 1, drawH);
@@ -945,6 +967,8 @@
         }
         const bottomDoors = unit.bottomDoors || 0;
         const bottomDrawers = unit.bottomDrawers || 0;
+        const topOutside = !!dim.topOutside;
+        const bottomFrontTop = topOutside ? H - dim.tTop : c.y1;
         if (bottomDoors > 0 || bottomDrawers > 0) {
           let doorsW, drawersX0, drawersW;
           if (bottomDrawers > 0) {
@@ -957,11 +981,12 @@
             drawersW = 0;
           }
           if (bottomDoors > 0 && doorsW > 2) {
-            addHingedDoorGroup(scene, { x0: 0, x1: doorsW, y0: c.y0, y1: c.y1, zFront, tDoor: tD, count: bottomDoors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
+            addHingedDoorGroup(scene, { x0: 0, x1: doorsW, y0: c.y0, y1: bottomFrontTop, zFront, tDoor: tD, count: bottomDoors, gap, open: doorsOpen, shorten: doorShorten, builtInHandle });
           }
           if (bottomDrawers > 0 && drawersW > 2) {
-            const dh = c.netH / bottomDrawers;
-            let yTop = c.y1;
+            const areaH = topOutside ? r2(c.netH - dim.tTop) : c.netH;
+            const dh = areaH / bottomDrawers;
+            let yTop = bottomFrontTop;
             for (let i = 0; i < bottomDrawers; i++) {
               const yBot = yTop - dh;
               addDrawerFront(scene, { x0: drawersX0, x1: W, y0: yBot, y1: yTop, zFront, tDoor: tD, gap, shorten: doorShorten, builtInHandle });
