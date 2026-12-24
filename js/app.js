@@ -12,7 +12,7 @@
   const $ = id => document.getElementById(id);
   const DEFAULTS = {
     sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
-    grooveDist: "1", grooveThick: "6", direction: "auto"
+    grooveDist: "1", grooveThick: "6", direction: "auto", cutObjective: "sheets"
   };
 
   const DRAFT_KEY = "herfa-cutter-draft";
@@ -224,14 +224,15 @@
     const uState = UnitsUI ? UnitsUI.getState() : null;
     return JSON.stringify([
       $("sheetL").value, $("sheetW").value, $("kerf").value, $("trim").value,
-      $("price").value, $("direction").value, $("grooveDist").value, $("grooveThick").value,
+      $("price").value, $("direction").value, $("cutObjective").value,
+      $("grooveDist").value, $("grooveThick").value,
       UI.snapshotRows(), materials, uState
     ]);
   }
 
   function layoutSignature() {
     const { rows, errors } = UI.readRows();
-    const settings = ["sheetL", "sheetW", "kerf", "trim", "direction"].map(id => $(id).value);
+    const settings = ["sheetL", "sheetW", "kerf", "trim", "direction", "cutObjective"].map(id => $(id).value);
     const materialSizes = UI.materialSettingsSnapshot().map(([name, sheetL, sheetW]) => [name, sheetL, sheetW]);
     const pieces = errors.length
       ? UI.snapshotRows().map(r => r.slice(1, 6))
@@ -334,7 +335,7 @@
     ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
     ["تنظيف/قص حروف اللوح", "trim"], ["سعر اللوح", "price"],
     ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
-    ["اتجاه التقطيع", "direction"]
+    ["اتجاه التقطيع", "direction"], ["طريقة التوزيع", "cutObjective"]
   ];
 
   function settingTargetForError(message) {
@@ -629,7 +630,7 @@
     PLAN = {
       sheetL: s.sheetL, sheetW: s.sheetW, trim: s.trim, usableL: s.usableL, usableW: s.usableW,
       price: s.price, kerf: s.kerf, grooveDist: s.grooveDist, grooveThick: s.grooveThick,
-      direction: s.direction, rows, groups: [], manual: false,
+      direction: s.direction, cutObjective: s.cutObjective, rows, groups: [], manual: false,
       workshop: uState.workshop, units: uState.units, showAccessories: uState.showAccessories, accessories: unitAcc,
       signature: projectSignature(), layoutSignature: layoutSignature(), history: []
     };
@@ -649,7 +650,10 @@
         }
       });
       const profile = profiles[gname];
-      const res = P.pack(pieces, profile.usableL, profile.usableW, s.kerf, s.direction);
+      const res = P.pack(pieces, profile.usableL, profile.usableW, s.kerf, s.direction, {
+        objective: s.cutObjective,
+        minOffcutCm: uState.workshop ? uState.workshop.minOffcutCm : undefined
+      });
       PLAN.groups.push({
         name: gname,
         sheets: res.sheets.map(sh => ({ items: sh.items, tree: sh.tree })),
@@ -755,7 +759,8 @@
       app: "herfa-sheet-cutter", v: V.PROJECT_VERSION, name: name || "شغلانة",
       sheetL: $("sheetL").value, sheetW: $("sheetW").value,
       kerf: $("kerf").value, trim: $("trim").value, price: $("price").value,
-      direction: $("direction").value, grooveDist: $("grooveDist").value,
+      direction: $("direction").value, cutObjective: $("cutObjective").value,
+      grooveDist: $("grooveDist").value,
       grooveThick: $("grooveThick").value,
       materialSettings: UI.materialSettingsSnapshotObject(),
       workshop: uState.workshop || undefined,

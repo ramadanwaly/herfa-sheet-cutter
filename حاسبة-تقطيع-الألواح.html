@@ -3775,6 +3775,14 @@ body.has-mobile-cut { overflow: hidden; }
               </select>
             </div>
             <div class="field">
+              <label for="cutObjective">طريقة التوزيع</label>
+              <select id="cutObjective">
+                <option value="sheets">الحالي</option>
+                <option value="bestWaste">أفضل فضلة</option>
+              </select>
+              <p class="field-hint">«أفضل فضلة» بيفضّل نفس أقل عدد ألواح، ولو فيه أكتر من توزيع بنفس العدد بيختار الأكبر فضلة نافعة.</p>
+            </div>
+            <div class="field">
               <label for="grooveDist">بُعد مفحار الظهر عن الحرف <small>سم</small></label>
               <input id="grooveDist" type="text" inputmode="decimal" value="1" autocomplete="off">
               <p class="field-hint">المفحار: مجرى بيتعمل في اللوح عشان يخش فيه ضهر الوحدة.</p>
@@ -3847,7 +3855,7 @@ body.has-mobile-cut { overflow: hidden; }
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.6.0</span>
+      <span class="app-version">v3.7.0</span>
     </footer>
   </div>
 
@@ -7823,21 +7831,66 @@ body.has-mobile-cut { overflow: hidden; }
 
   // مقارنة نتيجة بأخرى. الترتيب الافتراضي:
   // ألواح أقل ← أكبر فضلة ← عدد فضلات أقل ← أقل شرائح رفيعة ← أقل تقليب ← قصات أقل ← طول قص أقل.
-  // objective بيغيّر الأولويات بعد عدد الألواح: "cuts" (أقل قصات) أو "waste" (أقل هالك).
+  // objective بيغيّر الأولويات بعد عدد الألواح: "cuts" (أقل قصات)، "waste" (أقل هالك)،
+  // أو "bestWaste" (أكبر مساحة فضلة نافعة ← أكبر قطعة فضلة ← أقل عدد قطع فضلة).
   const METRIC_ORDERS = {
     sheets: ["maxFree", "freeCount", "thinWaste", "axisFlips", "cutCount", "cutLength"],
     cuts: ["cutCount", "axisFlips", "maxFree", "freeCount", "thinWaste", "cutLength"],
-    waste: ["thinWaste", "maxFree", "freeCount", "cutCount", "axisFlips", "cutLength"]
+    waste: ["thinWaste", "maxFree", "freeCount", "cutCount", "axisFlips", "cutLength"],
+    bestWaste: ["usefulWasteArea", "largestWasteArea", "wastePieceCount"]
   };
+  // المقاييس اللي القيمة الأكبر فيها أفضل (الباقي الأقل فيه أفضل).
+  const HIGHER_IS_BETTER = { maxFree: true, usefulWasteArea: true, largestWasteArea: true };
+  const DEFAULT_MIN_OFFCUT_CM = 15;
 
   function compareMetrics(a, b, objective) {
     if (a.sheetCount !== b.sheetCount) return a.sheetCount - b.sheetCount;
     const order = METRIC_ORDERS[objective] || METRIC_ORDERS.sheets;
     for (const key of order) {
       const av = a[key] || 0, bv = b[key] || 0;
-      if (Math.abs(av - bv) > 1e-6) return key === "maxFree" ? bv - av : av - bv;
+      if (Math.abs(av - bv) > 1e-6) return HIGHER_IS_BETTER[key] ? bv - av : av - bv;
     }
     return 0;
+  }
+
+  // مستطيلات الفضلة من شجرة القص.
+  function wasteRectsOf(tree) {
+    const rects = [];
+    if (!tree) return rects;
+    const stack = [tree];
+    while (stack.length) {
+      const node = stack.pop();
+      if (node.type === "cut") stack.push(node.childA, node.childB);
+      else if (node.type === "waste") {
+        const b = node.block;
+        rects.push({ x: b.x, y: b.y, l: b.l, w: b.w, area: b.l * b.w });
+      }
+    }
+    return rects;
+  }
+
+  // جودة الفضلة لخيار «أفضل فضلة»:
+  // مساحة الفضلة النافعة (بحد الورشة) ← أكبر قطعة فضلة ← عدد قطع الفضلة.
+  function wasteQualityMetrics(sheets, minOffcutCm) {
+    const n = Number(minOffcutCm);
+    const min = isFinite(n) && n > 0 ? n : DEFAULT_MIN_OFFCUT_CM;
+    let usefulWasteArea = 0, largestWasteArea = 0, wastePieceCount = 0;
+    (sheets || []).forEach(sheet => {
+      const rects = wasteRectsOf(sheet && sheet.tree);
+      const cls = classifyWaste(rects, min);
+      usefulWasteArea += cls.usefulArea;
+      wastePieceCount += rects.length;
+      rects.forEach(r => {
+        if (r.area > largestWasteArea) largestWasteArea = r.area;
+      });
+    });
+    return { usefulWasteArea, largestWasteArea, wastePieceCount };
+  }
+
+  function metricsFor(sheets, objective, minOffcutCm) {
+    const metrics = resultMetrics(sheets);
+    if (objective === "bestWaste") Object.assign(metrics, wasteQualityMetrics(sheets, minOffcutCm));
+    return metrics;
   }
 
   // ---------------------------------------------------------------------------
@@ -7905,6 +7958,7 @@ body.has-mobile-cut { overflow: hidden; }
     const maxAttempts = options.maxAttempts || defaultMaxAttempts(pieces.length);
     const timeLimit = options.timeLimitMs === undefined ? 900 : options.timeLimitMs;
     const objective = options.objective || "sheets";
+    const minOffcutCm = options.minOffcutCm;
     const start = now();
     let best = null, runs = 0;
 
@@ -7914,15 +7968,14 @@ body.has-mobile-cut { overflow: hidden; }
       const sheets = packOnce(prepared, tooBig, sheetL, sheetW, kerf,
         getSort(cand.sortId), getScore(cand.scoreId), cand.splitId);
       runs++;
-      const metrics = resultMetrics(sheets);
+      const metrics = metricsFor(sheets, objective, minOffcutCm);
       if (!best || compareMetrics(metrics, best.metrics, objective) < 0) {
         best = { sheets, metrics, strategy: cand };
       }
     }
 
     if (!best) {
-      const metrics = { sheetCount: 0, maxFree: 0, freeCount: 0, thinWaste: 0, axisFlips: 0, cutCount: 0, cutLength: 0 };
-      best = { sheets: [], metrics, strategy: null };
+      best = { sheets: [], metrics: metricsFor([], objective, minOffcutCm), strategy: null };
     }
 
     const sheets = best.sheets.map(sh => ({
@@ -7933,7 +7986,7 @@ body.has-mobile-cut { overflow: hidden; }
       tooBig,
       runs,
       strategy: best.strategy,
-      metrics: resultMetrics(sheets)
+      metrics: best.metrics
     };
   }
 
@@ -8116,7 +8169,7 @@ body.has-mobile-cut { overflow: hidden; }
       return { sheets, tooBig: too, metrics: resultMetrics(sheets) };
     },
     treeStats, axisFlipCount, resultMetrics, compareMetrics,
-    sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
+    wasteQualityMetrics, sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
   };
 });
 </script>
@@ -8139,6 +8192,7 @@ body.has-mobile-cut { overflow: hidden; }
   const { num, isPosInt, fmt, isSides, normSides, parseSides } = U;
 
   const GRAINS = ["auto", "length", "width"];
+  const CUT_OBJECTIVES = ["sheets", "bestWaste"];
   const EDGE_TYPES = ["", "body", "door"];
   const PROJECT_VERSION = 4;
   const DEFAULT_PIECES = [
@@ -8148,7 +8202,7 @@ body.has-mobile-cut { overflow: hidden; }
     ["ضلفة", 78, 38, 2, "", "auto", "tbrl", ""],
     ["ضهر", 80, 80, 1, "", "auto", "", ""]
   ];
-  const SETTING_IDS = ["sheetL", "sheetW", "kerf", "trim", "price", "grooveDist", "grooveThick", "direction"];
+  const SETTING_IDS = ["sheetL", "sheetW", "kerf", "trim", "price", "grooveDist", "grooveThick", "direction", "cutObjective"];
 
   // ---------------------------------------------------------------------------
   // الإعدادات
@@ -8180,10 +8234,13 @@ body.has-mobile-cut { overflow: hidden; }
       price: parse("price", "سعر اللوح", { optional: true }),
       grooveDist: parse("grooveDist", "بعد مفحار الظهر عن الحرف"),
       grooveThickMm: parse("grooveThick", "تخانة المفحار (مم)"),
-      direction: raw.direction === undefined || raw.direction === null ? "auto" : String(raw.direction)
+      direction: raw.direction === undefined || raw.direction === null ? "auto" : String(raw.direction),
+      cutObjective: raw.cutObjective === undefined || raw.cutObjective === null ? "sheets" : String(raw.cutObjective)
     };
     if (!GRAINS.includes(s.direction))
       errors.push("اتجاه التقطيع: قيمة غير معروفة.");
+    if (!CUT_OBJECTIVES.includes(s.cutObjective))
+      errors.push("طريقة التوزيع: قيمة غير معروفة.");
     s.kerf = s.kerfMm / 10;           // mm -> cm
     s.grooveThick = s.grooveThickMm / 10;
     s.usableL = s.sheetL - 2 * s.trim;
@@ -8454,6 +8511,7 @@ body.has-mobile-cut { overflow: hidden; }
       trim: p.trim === undefined || p.trim === null ? "1" : p.trim,
       price: p.price === undefined || p.price === null ? "" : p.price,
       direction: p.direction === undefined || p.direction === null ? "auto" : p.direction,
+      cutObjective: p.cutObjective === undefined || p.cutObjective === null ? "sheets" : p.cutObjective,
       grooveDist: p.grooveDist === undefined || p.grooveDist === null ? "1" : p.grooveDist,
       grooveThick: p.grooveThick === undefined || p.grooveThick === null ? "6" : p.grooveThick
     };
@@ -8491,6 +8549,7 @@ body.has-mobile-cut { overflow: hidden; }
       sheetL: String(raw.sheetL), sheetW: String(raw.sheetW),
       kerf: String(raw.kerf), trim: String(raw.trim),
       price: String(raw.price), direction: String(raw.direction),
+      cutObjective: String(raw.cutObjective),
       grooveDist: String(raw.grooveDist), grooveThick: String(raw.grooveThick),
       materialSettings, rows, manual: !!p.manual,
       materialDecisions,
@@ -8507,7 +8566,7 @@ body.has-mobile-cut { overflow: hidden; }
   }
 
   return {
-    GRAINS, EDGE_TYPES, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
+    GRAINS, CUT_OBJECTIVES, EDGE_TYPES, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
     parseSettings, parseMaterialProfile, validateMaterialSettings, materialSettingText,
     rowIsEmpty, expandRows, sanitizeManualGroups, validateManualGroups, validateProject
   };
@@ -13569,7 +13628,7 @@ body.has-mobile-cut { overflow: hidden; }
   const $ = id => document.getElementById(id);
   const DEFAULTS = {
     sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
-    grooveDist: "1", grooveThick: "6", direction: "auto"
+    grooveDist: "1", grooveThick: "6", direction: "auto", cutObjective: "sheets"
   };
 
   const DRAFT_KEY = "herfa-cutter-draft";
@@ -13781,14 +13840,15 @@ body.has-mobile-cut { overflow: hidden; }
     const uState = UnitsUI ? UnitsUI.getState() : null;
     return JSON.stringify([
       $("sheetL").value, $("sheetW").value, $("kerf").value, $("trim").value,
-      $("price").value, $("direction").value, $("grooveDist").value, $("grooveThick").value,
+      $("price").value, $("direction").value, $("cutObjective").value,
+      $("grooveDist").value, $("grooveThick").value,
       UI.snapshotRows(), materials, uState
     ]);
   }
 
   function layoutSignature() {
     const { rows, errors } = UI.readRows();
-    const settings = ["sheetL", "sheetW", "kerf", "trim", "direction"].map(id => $(id).value);
+    const settings = ["sheetL", "sheetW", "kerf", "trim", "direction", "cutObjective"].map(id => $(id).value);
     const materialSizes = UI.materialSettingsSnapshot().map(([name, sheetL, sheetW]) => [name, sheetL, sheetW]);
     const pieces = errors.length
       ? UI.snapshotRows().map(r => r.slice(1, 6))
@@ -13891,7 +13951,7 @@ body.has-mobile-cut { overflow: hidden; }
     ["طول اللوح", "sheetL"], ["عرض اللوح", "sheetW"], ["سمك الشفرة", "kerf"],
     ["تنظيف/قص حروف اللوح", "trim"], ["سعر اللوح", "price"],
     ["بعد مفحار الظهر", "grooveDist"], ["تخانة المفحار", "grooveThick"],
-    ["اتجاه التقطيع", "direction"]
+    ["اتجاه التقطيع", "direction"], ["طريقة التوزيع", "cutObjective"]
   ];
 
   function settingTargetForError(message) {
@@ -14186,7 +14246,7 @@ body.has-mobile-cut { overflow: hidden; }
     PLAN = {
       sheetL: s.sheetL, sheetW: s.sheetW, trim: s.trim, usableL: s.usableL, usableW: s.usableW,
       price: s.price, kerf: s.kerf, grooveDist: s.grooveDist, grooveThick: s.grooveThick,
-      direction: s.direction, rows, groups: [], manual: false,
+      direction: s.direction, cutObjective: s.cutObjective, rows, groups: [], manual: false,
       workshop: uState.workshop, units: uState.units, showAccessories: uState.showAccessories, accessories: unitAcc,
       signature: projectSignature(), layoutSignature: layoutSignature(), history: []
     };
@@ -14206,7 +14266,10 @@ body.has-mobile-cut { overflow: hidden; }
         }
       });
       const profile = profiles[gname];
-      const res = P.pack(pieces, profile.usableL, profile.usableW, s.kerf, s.direction);
+      const res = P.pack(pieces, profile.usableL, profile.usableW, s.kerf, s.direction, {
+        objective: s.cutObjective,
+        minOffcutCm: uState.workshop ? uState.workshop.minOffcutCm : undefined
+      });
       PLAN.groups.push({
         name: gname,
         sheets: res.sheets.map(sh => ({ items: sh.items, tree: sh.tree })),
@@ -14312,7 +14375,8 @@ body.has-mobile-cut { overflow: hidden; }
       app: "herfa-sheet-cutter", v: V.PROJECT_VERSION, name: name || "شغلانة",
       sheetL: $("sheetL").value, sheetW: $("sheetW").value,
       kerf: $("kerf").value, trim: $("trim").value, price: $("price").value,
-      direction: $("direction").value, grooveDist: $("grooveDist").value,
+      direction: $("direction").value, cutObjective: $("cutObjective").value,
+      grooveDist: $("grooveDist").value,
       grooveThick: $("grooveThick").value,
       materialSettings: UI.materialSettingsSnapshotObject(),
       workshop: uState.workshop || undefined,

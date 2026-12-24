@@ -297,6 +297,41 @@ test("خيار الأولوية: أقل قصات / أقل هالك من غير �
   assert.ok(waste.metrics.thinWaste <= def.metrics.thinWaste, "شرائح رفيعة مش أكتر");
 });
 
+test("خيار الحالي: اختيار sheets مطابق للافتراضي", () => {
+  const pieces = samplePieces(18, 911, { minL: 20, maxL: 90, minW: 15, maxW: 60 });
+  const def = P.pack(pieces, 242, 120, 0.3, "auto");
+  const current = P.pack(pieces, 242, 120, 0.3, "auto", { objective: "sheets" });
+  assert.deepEqual(current.sheets, def.sheets);
+  assert.deepEqual(current.metrics, def.metrics);
+});
+
+test("خيار أفضل فضلة: ما بيزودش الألواح ولا بيقلل مساحة الفضلة النافعة", () => {
+  [4242, 2025, 77].forEach(seed => {
+    const pieces = samplePieces(24, seed, { minL: 20, maxL: 90, minW: 15, maxW: 60 });
+    const minOffcut = 15;
+    const current = P.pack(pieces, 242, 120, 0.3, "auto", { objective: "sheets", minOffcutCm: minOffcut });
+    const best = P.pack(pieces, 242, 120, 0.3, "auto", { objective: "bestWaste", minOffcutCm: minOffcut });
+    assert.ok(best.sheets.length <= current.sheets.length,
+      "أفضل فضلة زوّد الألواح: " + best.sheets.length + " > " + current.sheets.length + " (seed " + seed + ")");
+    const qCurrent = P.wasteQualityMetrics(current.sheets, minOffcut);
+    const qBest = P.wasteQualityMetrics(best.sheets, minOffcut);
+    assert.ok(qBest.usefulWasteArea + 1e-6 >= qCurrent.usefulWasteArea,
+      "أفضل فضلة قلّل مساحة الفضلة النافعة (seed " + seed + ")");
+    assert.ok(Math.abs(best.metrics.usefulWasteArea - qBest.usefulWasteArea) < 1e-6);
+    const placed = best.sheets.reduce((n, sh) => n + sh.items.length, 0);
+    assert.equal(placed, pieces.length, "كل القطع اتحطت");
+  });
+});
+
+test("ترتيب أفضل فضلة: مساحة نافعة ثم أكبر قطعة ثم أقل عدد قطع", () => {
+  const base = { sheetCount: 1, usefulWasteArea: 100, largestWasteArea: 40, wastePieceCount: 2 };
+  assert.ok(P.compareMetrics({ ...base, sheetCount: 2 }, base, "bestWaste") > 0, "عدد الألواح أولًا");
+  assert.ok(P.compareMetrics({ ...base, usefulWasteArea: 120 }, base, "bestWaste") < 0, "مساحة الفضلة النافعة أكبر");
+  assert.ok(P.compareMetrics({ ...base, largestWasteArea: 45 }, base, "bestWaste") < 0, "أكبر قطعة فضلة");
+  assert.ok(P.compareMetrics({ ...base, wastePieceCount: 1 }, base, "bestWaste") < 0, "عدد قطع الفضلة أقل");
+  assert.equal(P.compareMetrics({ ...base }, { ...base }, "bestWaste"), 0);
+});
+
 test("السيناريو المرجعي ثابت تحت كل أولويات التوزيع", () => {
   const pieces = [];
   [["جنب", 200, 60, 2], ["رف", 116, 55, 3], ["ضلفة", 198, 59, 2], ["سقف وقاعدة", 120, 60, 2]]

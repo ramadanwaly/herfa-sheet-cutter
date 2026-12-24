@@ -53,6 +53,49 @@ test("الإعدادات: القيم الصحيحة والرسائل الواض�
   assert.equal(emptyPrice.s.price, null);
 });
 
+test("طريقة التوزيع: خياران فقط والافتراضي الحالي مع إبقاء إصدار الملف 4", () => {
+  const raw = {
+    sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
+    grooveDist: "1", grooveThick: "6", direction: "auto"
+  };
+  const def = V.parseSettings(raw);
+  assert.deepEqual(def.errors, []);
+  assert.equal(def.s.cutObjective, "sheets", "الافتراضي هو الحالي");
+
+  const best = V.parseSettings({ ...raw, cutObjective: "bestWaste" });
+  assert.deepEqual(best.errors, []);
+  assert.equal(best.s.cutObjective, "bestWaste");
+
+  ["cuts", "waste", "unknown", ""].forEach(value => {
+    const bad = V.parseSettings({ ...raw, cutObjective: value });
+    assert.ok(bad.errors.some(e => e.includes("طريقة التوزيع")), "لازم يرفض: " + value);
+  });
+  assert.deepEqual(V.CUT_OBJECTIVES, ["sheets", "bestWaste"]);
+  assert.equal(V.PROJECT_VERSION, 4);
+});
+
+test("شغلانة قديمة من غير طريقة التوزيع تفتح بالحالي وتحفظ أفضل فضلة", () => {
+  const base = {
+    app: "herfa-sheet-cutter", v: 4, name: "قديمة",
+    sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "",
+    direction: "auto", grooveDist: "1", grooveThick: "6",
+    materialSettings: {}, rows: [["A", 50, 50, 1, "", "auto", "", ""]]
+  };
+  const old = V.validateProject(base);
+  assert.equal(old.error, undefined);
+  assert.equal(old.project.cutObjective, "sheets");
+
+  const best = V.validateProject({ ...base, cutObjective: "bestWaste" });
+  assert.equal(best.error, undefined);
+  assert.equal(best.project.cutObjective, "bestWaste");
+
+  const bad = V.validateProject({ ...base, cutObjective: "cuts" });
+  assert.match(bad.error, /طريقة التوزيع/);
+
+  const newer = V.validateProject({ ...base, v: 5 });
+  assert.match(newer.error, /إصدار أحدث/);
+});
+
 test("إعدادات الخامات: override أوضح والتحقق من القيم", () => {
   const { s } = V.parseSettings({ sheetL: "244", sheetW: "122", kerf: "3", trim: "1", price: "", grooveDist: "1", grooveThick: "6", direction: "auto" });
   const ok = V.validateMaterialSettings({ "أبيض": { sheetL: "280", sheetW: "210", price: "4000" } }, s);

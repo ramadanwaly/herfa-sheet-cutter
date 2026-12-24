@@ -445,6 +445,14 @@
               </select>
             </div>
             <div class="field">
+              <label for="cutObjective">طريقة التوزيع</label>
+              <select id="cutObjective">
+                <option value="sheets">الحالي</option>
+                <option value="bestWaste">أفضل فضلة</option>
+              </select>
+              <p class="field-hint">«أفضل فضلة» بيفضّل نفس أقل عدد ألواح، ولو فيه أكتر من توزيع بنفس العدد بيختار الأكبر فضلة نافعة.</p>
+            </div>
+            <div class="field">
               <label for="grooveDist">بُعد مفحار الظهر عن الحرف <small>سم</small></label>
               <input id="grooveDist" type="text" inputmode="decimal" value="1" autocomplete="off">
               <p class="field-hint">المفحار: مجرى بيتعمل في اللوح عشان يخش فيه ضهر الوحدة.</p>
@@ -517,7 +525,7 @@
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.6.0</span>
+      <span class="app-version">v3.7.0</span>
     </footer>
   </div>
 

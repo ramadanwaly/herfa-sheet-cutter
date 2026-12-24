@@ -15,6 +15,7 @@
   const { num, isPosInt, fmt, isSides, normSides, parseSides } = U;
 
   const GRAINS = ["auto", "length", "width"];
+  const CUT_OBJECTIVES = ["sheets", "bestWaste"];
   const EDGE_TYPES = ["", "body", "door"];
   const PROJECT_VERSION = 4;
   const DEFAULT_PIECES = [
@@ -24,7 +25,7 @@
     ["ضلفة", 78, 38, 2, "", "auto", "tbrl", ""],
     ["ضهر", 80, 80, 1, "", "auto", "", ""]
   ];
-  const SETTING_IDS = ["sheetL", "sheetW", "kerf", "trim", "price", "grooveDist", "grooveThick", "direction"];
+  const SETTING_IDS = ["sheetL", "sheetW", "kerf", "trim", "price", "grooveDist", "grooveThick", "direction", "cutObjective"];
 
   // ---------------------------------------------------------------------------
   // الإعدادات
@@ -56,10 +57,13 @@
       price: parse("price", "سعر اللوح", { optional: true }),
       grooveDist: parse("grooveDist", "بعد مفحار الظهر عن الحرف"),
       grooveThickMm: parse("grooveThick", "تخانة المفحار (مم)"),
-      direction: raw.direction === undefined || raw.direction === null ? "auto" : String(raw.direction)
+      direction: raw.direction === undefined || raw.direction === null ? "auto" : String(raw.direction),
+      cutObjective: raw.cutObjective === undefined || raw.cutObjective === null ? "sheets" : String(raw.cutObjective)
     };
     if (!GRAINS.includes(s.direction))
       errors.push("اتجاه التقطيع: قيمة غير معروفة.");
+    if (!CUT_OBJECTIVES.includes(s.cutObjective))
+      errors.push("طريقة التوزيع: قيمة غير معروفة.");
     s.kerf = s.kerfMm / 10;           // mm -> cm
     s.grooveThick = s.grooveThickMm / 10;
     s.usableL = s.sheetL - 2 * s.trim;
@@ -330,6 +334,7 @@
       trim: p.trim === undefined || p.trim === null ? "1" : p.trim,
       price: p.price === undefined || p.price === null ? "" : p.price,
       direction: p.direction === undefined || p.direction === null ? "auto" : p.direction,
+      cutObjective: p.cutObjective === undefined || p.cutObjective === null ? "sheets" : p.cutObjective,
       grooveDist: p.grooveDist === undefined || p.grooveDist === null ? "1" : p.grooveDist,
       grooveThick: p.grooveThick === undefined || p.grooveThick === null ? "6" : p.grooveThick
     };
@@ -367,6 +372,7 @@
       sheetL: String(raw.sheetL), sheetW: String(raw.sheetW),
       kerf: String(raw.kerf), trim: String(raw.trim),
       price: String(raw.price), direction: String(raw.direction),
+      cutObjective: String(raw.cutObjective),
       grooveDist: String(raw.grooveDist), grooveThick: String(raw.grooveThick),
       materialSettings, rows, manual: !!p.manual,
       materialDecisions,
@@ -383,7 +389,7 @@
   }
 
   return {
-    GRAINS, EDGE_TYPES, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
+    GRAINS, CUT_OBJECTIVES, EDGE_TYPES, PROJECT_VERSION, DEFAULT_PIECES, SETTING_IDS,
     parseSettings, parseMaterialProfile, validateMaterialSettings, materialSettingText,
     rowIsEmpty, expandRows, sanitizeManualGroups, validateManualGroups, validateProject
   };

@@ -292,21 +292,66 @@
 
   // مقارنة نتيجة بأخرى. الترتيب الافتراضي:
   // ألواح أقل ← أكبر فضلة ← عدد فضلات أقل ← أقل شرائح رفيعة ← أقل تقليب ← قصات أقل ← طول قص أقل.
-  // objective بيغيّر الأولويات بعد عدد الألواح: "cuts" (أقل قصات) أو "waste" (أقل هالك).
+  // objective بيغيّر الأولويات بعد عدد الألواح: "cuts" (أقل قصات)، "waste" (أقل هالك)،
+  // أو "bestWaste" (أكبر مساحة فضلة نافعة ← أكبر قطعة فضلة ← أقل عدد قطع فضلة).
   const METRIC_ORDERS = {
     sheets: ["maxFree", "freeCount", "thinWaste", "axisFlips", "cutCount", "cutLength"],
     cuts: ["cutCount", "axisFlips", "maxFree", "freeCount", "thinWaste", "cutLength"],
-    waste: ["thinWaste", "maxFree", "freeCount", "cutCount", "axisFlips", "cutLength"]
+    waste: ["thinWaste", "maxFree", "freeCount", "cutCount", "axisFlips", "cutLength"],
+    bestWaste: ["usefulWasteArea", "largestWasteArea", "wastePieceCount"]
   };
+  // المقاييس اللي القيمة الأكبر فيها أفضل (الباقي الأقل فيه أفضل).
+  const HIGHER_IS_BETTER = { maxFree: true, usefulWasteArea: true, largestWasteArea: true };
+  const DEFAULT_MIN_OFFCUT_CM = 15;
 
   function compareMetrics(a, b, objective) {
     if (a.sheetCount !== b.sheetCount) return a.sheetCount - b.sheetCount;
     const order = METRIC_ORDERS[objective] || METRIC_ORDERS.sheets;
     for (const key of order) {
       const av = a[key] || 0, bv = b[key] || 0;
-      if (Math.abs(av - bv) > 1e-6) return key === "maxFree" ? bv - av : av - bv;
+      if (Math.abs(av - bv) > 1e-6) return HIGHER_IS_BETTER[key] ? bv - av : av - bv;
     }
     return 0;
+  }
+
+  // مستطيلات الفضلة من شجرة القص.
+  function wasteRectsOf(tree) {
+    const rects = [];
+    if (!tree) return rects;
+    const stack = [tree];
+    while (stack.length) {
+      const node = stack.pop();
+      if (node.type === "cut") stack.push(node.childA, node.childB);
+      else if (node.type === "waste") {
+        const b = node.block;
+        rects.push({ x: b.x, y: b.y, l: b.l, w: b.w, area: b.l * b.w });
+      }
+    }
+    return rects;
+  }
+
+  // جودة الفضلة لخيار «أفضل فضلة»:
+  // مساحة الفضلة النافعة (بحد الورشة) ← أكبر قطعة فضلة ← عدد قطع الفضلة.
+  function wasteQualityMetrics(sheets, minOffcutCm) {
+    const n = Number(minOffcutCm);
+    const min = isFinite(n) && n > 0 ? n : DEFAULT_MIN_OFFCUT_CM;
+    let usefulWasteArea = 0, largestWasteArea = 0, wastePieceCount = 0;
+    (sheets || []).forEach(sheet => {
+      const rects = wasteRectsOf(sheet && sheet.tree);
+      const cls = classifyWaste(rects, min);
+      usefulWasteArea += cls.usefulArea;
+      wastePieceCount += rects.length;
+      rects.forEach(r => {
+        if (r.area > largestWasteArea) largestWasteArea = r.area;
+      });
+    });
+    return { usefulWasteArea, largestWasteArea, wastePieceCount };
+  }
+
+  function metricsFor(sheets, objective, minOffcutCm) {
+    const metrics = resultMetrics(sheets);
+    if (objective === "bestWaste") Object.assign(metrics, wasteQualityMetrics(sheets, minOffcutCm));
+    return metrics;
   }
 
   // ---------------------------------------------------------------------------
@@ -374,6 +419,7 @@
     const maxAttempts = options.maxAttempts || defaultMaxAttempts(pieces.length);
     const timeLimit = options.timeLimitMs === undefined ? 900 : options.timeLimitMs;
     const objective = options.objective || "sheets";
+    const minOffcutCm = options.minOffcutCm;
     const start = now();
     let best = null, runs = 0;
 
@@ -383,15 +429,14 @@
       const sheets = packOnce(prepared, tooBig, sheetL, sheetW, kerf,
         getSort(cand.sortId), getScore(cand.scoreId), cand.splitId);
       runs++;
-      const metrics = resultMetrics(sheets);
+      const metrics = metricsFor(sheets, objective, minOffcutCm);
       if (!best || compareMetrics(metrics, best.metrics, objective) < 0) {
         best = { sheets, metrics, strategy: cand };
       }
     }
 
     if (!best) {
-      const metrics = { sheetCount: 0, maxFree: 0, freeCount: 0, thinWaste: 0, axisFlips: 0, cutCount: 0, cutLength: 0 };
-      best = { sheets: [], metrics, strategy: null };
+      best = { sheets: [], metrics: metricsFor([], objective, minOffcutCm), strategy: null };
     }
 
     const sheets = best.sheets.map(sh => ({
@@ -402,7 +447,7 @@
       tooBig,
       runs,
       strategy: best.strategy,
-      metrics: resultMetrics(sheets)
+      metrics: best.metrics
     };
   }
 
@@ -585,6 +630,6 @@
       return { sheets, tooBig: too, metrics: resultMetrics(sheets) };
     },
     treeStats, axisFlipCount, resultMetrics, compareMetrics,
-    sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
+    wasteQualityMetrics, sequenceForSheet, analyzeSheet, classifyWaste, computeOffcuts
   };
 });
