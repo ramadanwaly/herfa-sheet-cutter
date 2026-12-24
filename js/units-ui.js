@@ -5,6 +5,7 @@
   "use strict";
   const U = root.Herfa.utils;
   const UE = root.Herfa.unitsEngine;
+  const U3 = root.Herfa.units3d;
   const UI = root.Herfa.piecesUI;
   const Store = root.Herfa.storage;
   const Dialog = root.Herfa.dialog;
@@ -20,6 +21,15 @@
   let showAccessories = true;
   let previewMode = "3d";
   let doorsOpen = false;
+  // زاوية معاينة 3D — حالة مؤقتة للعرض بس، مش بتتحفظ مع الشغلانة.
+  let previewView = U3 ? U3.normalizeView() : { yaw: -35, pitch: 28 };
+  function resetPreviewView() {
+    previewView = U3 ? U3.normalizeView() : { yaw: -35, pitch: 28 };
+  }
+  function isDefaultPreviewView() {
+    const def = U3 ? U3.DEFAULT_VIEW : { yaw: -35, pitch: 28 };
+    return Math.abs(previewView.yaw - def.yaw) < 0.05 && Math.abs(previewView.pitch - def.pitch) < 0.05;
+  }
   // تغييرات الوحدات اللي لسه محتاجة «دمج القطع وحساب» صريح
   let pendingMode = null;   // "pending" | "merged" | null
   let pendingUndo = null;   // حالة ما قبل الدمج
@@ -107,6 +117,7 @@
     if (entries.some(m => m.id === prev)) sel.value = prev;
     else if (entries.length) {
       draft = makeInitialDraft(entries[0].id);
+      resetPreviewView();
       sel.value = draft.type;
     }
   }
@@ -442,6 +453,28 @@
     }
     const wrap = $("unitPreviewSvg");
     if (wrap) wrap.classList.toggle("is-3d", previewMode === "3d");
+    const resetViewBtn = $("unitResetViewBtn");
+    if (resetViewBtn) {
+      resetViewBtn.hidden = previewMode !== "3d";
+      const atDefault = isDefaultPreviewView();
+      resetViewBtn.disabled = atDefault;
+      resetViewBtn.setAttribute("aria-disabled", atDefault ? "true" : "false");
+    }
+  }
+
+  function renderPreviewDrawing(gs) {
+    const svgEl = $("unitPreviewSvg");
+    if (!svgEl) return;
+    gs = gs || readGlobalSettingsSafe();
+    if (previewMode === "3d" && U3) {
+      svgEl.innerHTML = U3.buildUnit3dSvg(draft, WORKSHOP, gs, {
+        doorsOpen,
+        yaw: previewView.yaw,
+        pitch: previewView.pitch
+      });
+    } else {
+      svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+    }
   }
 
   function printDraftUnit() {
@@ -476,15 +509,7 @@
     }
     if (alertsEl) alertsEl.innerHTML = alertHtml;
 
-    const svgEl = $("unitPreviewSvg");
-    const U3 = root.Herfa.units3d;
-    if (svgEl) {
-      if (previewMode === "3d" && U3) {
-        svgEl.innerHTML = U3.buildUnit3dSvg(draft, WORKSHOP, gs, { doorsOpen });
-      } else {
-        svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
-      }
-    }
+    renderPreviewDrawing(gs);
 
     const kpisEl = $("unitPreviewKpis");
     const piecesEl = $("unitPreviewPieces");
@@ -694,6 +719,7 @@
     const accToggle = $("showAccessoriesToggle");
     if (accToggle) accToggle.checked = showAccessories;
     editingId = null;
+    resetPreviewView();
     // الصفوف الأول وبعدها إعدادات الخامات — عشان جدول الخامات القديم ما يتقراش بالغلط
     UI.restoreRows(snap.rows || []);
     UI.setMaterialSettings(snap.material || {});
@@ -771,6 +797,7 @@
     }
 
     draft = makeInitialDraft(v.unit.type);
+    resetPreviewView();
     renderUnitForm();
     stageUnitsChange(message);
     if (ctx.toast) ctx.toast(message + " — ادمج القطع لما تكون جاهز.");
@@ -901,6 +928,7 @@
     editingId = null;
     clearUnitsPending();
     draft = makeInitialDraft(draft.type);
+    resetPreviewView();
     renderUnitForm();
     renderUnitsList();
     // شغلانة محفوظة فيها وحدات من غير قطعها المدموجة؟ نوضّح ونستنى الدمج الصريح.
@@ -925,6 +953,7 @@
     const accToggle = $("showAccessoriesToggle");
     if (accToggle) accToggle.checked = true;
     draft = makeInitialDraft("base_cabinet");
+    resetPreviewView();
     renderUnitForm();
     renderUnitsList();
   }
@@ -982,6 +1011,7 @@
           const prevId = draft.id;
           draft = makeInitialDraft(e.target.value);
           if (editingId) draft.id = prevId;
+          resetPreviewView();
           renderUnitForm();
           return;
         }
@@ -1012,6 +1042,14 @@
           doorsOpen = !doorsOpen;
           draft = readDraftFromDom();
           renderUnitPreview();
+          return;
+        }
+        if (e.target.closest("#unitResetViewBtn")) {
+          if (previewMode === "3d") {
+            draft = readDraftFromDom();
+            resetPreviewView();
+            renderUnitPreview();
+          }
           return;
         }
         if (e.target.closest("#unitPiecesToggle")) {
@@ -1045,16 +1083,87 @@
       });
     }
 
+    // لف زاوية المعاينة ثلاثية الأبعاد بالسحب (ماوس أو إصبع) — Pointer Events
+    const previewWrap = $("unitPreviewSvg");
+    if (previewWrap && U3) {
+      let drag = null;
+      let raf = null;
+      let rafCancel = null;
+      const cancelDragRender = () => {
+        if (raf !== null && rafCancel) rafCancel(raf);
+        raf = null;
+        rafCancel = null;
+      };
+      const endDrag = e => {
+        if (!drag) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== drag.id) return;
+        const id = drag.id;
+        const moved = drag.moved;
+        drag = null;
+        cancelDragRender();
+        previewWrap.classList.remove("is-dragging");
+        try {
+          if (previewWrap.hasPointerCapture && previewWrap.hasPointerCapture(id)) previewWrap.releasePointerCapture(id);
+        } catch (_) { /* ignore */ }
+        if (moved) renderUnitPreview();
+        else updatePreviewTools();
+      };
+      previewWrap.addEventListener("pointerdown", e => {
+        if (previewMode !== "3d") return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (!previewWrap.querySelector("svg.unit-3d-svg")) return;
+        drag = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY, moved: false };
+        previewWrap.classList.add("is-dragging");
+        try { previewWrap.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        if (e.cancelable) e.preventDefault();
+      });
+      previewWrap.addEventListener("pointermove", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.lastX;
+        const dy = e.clientY - drag.lastY;
+        if (!dx && !dy) return;
+        drag.lastX = e.clientX;
+        drag.lastY = e.clientY;
+        drag.moved = true;
+        previewView = U3.rotateViewByDrag(previewView, dx, dy);
+        if (e.cancelable) e.preventDefault();
+        if (raf === null) {
+          const hasRaf = typeof requestAnimationFrame === "function";
+          rafCancel = hasRaf ? cancelAnimationFrame : clearTimeout;
+          raf = hasRaf
+            ? requestAnimationFrame(() => {
+              raf = null;
+              rafCancel = null;
+              if (!drag) return;
+              renderPreviewDrawing();
+              updatePreviewTools();
+            })
+            : setTimeout(() => {
+              raf = null;
+              rafCancel = null;
+              if (!drag) return;
+              renderPreviewDrawing();
+              updatePreviewTools();
+            }, 16);
+        }
+      });
+      previewWrap.addEventListener("pointerup", endDrag);
+      previewWrap.addEventListener("pointercancel", endDrag);
+      previewWrap.addEventListener("lostpointercapture", endDrag);
+    }
+
     if ($("saveUnitBtn")) $("saveUnitBtn").addEventListener("click", saveUnitFromForm);
     if ($("cancelUnitBtn")) $("cancelUnitBtn").addEventListener("click", () => {
       editingId = null;
       draft = makeInitialDraft(draft.type);
+      resetPreviewView();
       renderUnitForm();
       renderUnitsList();
     });
     if ($("resetUnitFormBtn")) $("resetUnitFormBtn").addEventListener("click", () => {
       editingId = null;
       draft = makeInitialDraft(draft.type);
+      resetPreviewView();
       renderUnitForm();
       renderUnitsList();
     });
@@ -1098,6 +1207,7 @@
         if (action === "edit") {
           editingId = uid;
           draft = UE.normalizeUnit({ ...UNITS[idx] }, WORKSHOP);
+          resetPreviewView();
           activeCategory = "all";
           document.querySelectorAll("[data-unit-cat]").forEach(b => b.classList.toggle("is-active", b.dataset.unitCat === "all"));
           renderUnitForm();
@@ -1128,6 +1238,7 @@
           if (editingId === uid) {
             editingId = null;
             draft = makeInitialDraft(draft.type);
+            resetPreviewView();
             renderUnitForm();
           }
           stageUnitsChange("اتمسحت الوحدة «" + name + "»");

@@ -21,6 +21,39 @@
   const OPEN_ANGLE = 65 * Math.PI / 180;
   const FLIP_ANGLE = 75 * Math.PI / 180;
 
+  // زاوية المعاينة الافتراضية — نفس زاوية الإسقاط المستخدمة قبل ميزة اللف.
+  const DEFAULT_VIEW = { yaw: -35, pitch: 28 };
+  const PITCH_MIN = 0;
+  const PITCH_MAX = 80;
+  const DRAG_SENSITIVITY = 0.5; // درجة لكل بكسل سحب
+
+  function wrapYaw(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return DEFAULT_VIEW.yaw;
+    return ((n + 180) % 360 + 360) % 360 - 180;
+  }
+  function clampPitch(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return DEFAULT_VIEW.pitch;
+    return Math.max(PITCH_MIN, Math.min(PITCH_MAX, n));
+  }
+  function normalizeView(view) {
+    view = view || {};
+    return {
+      yaw: view.yaw === undefined || view.yaw === null ? DEFAULT_VIEW.yaw : wrapYaw(view.yaw),
+      pitch: view.pitch === undefined || view.pitch === null ? DEFAULT_VIEW.pitch : clampPitch(view.pitch)
+    };
+  }
+  function rotateViewByDrag(view, dx, dy) {
+    const cur = normalizeView(view);
+    const ddx = isFinite(Number(dx)) ? Number(dx) : 0;
+    const ddy = isFinite(Number(dy)) ? Number(dy) : 0;
+    return {
+      yaw: wrapYaw(cur.yaw + ddx * DRAG_SENSITIVITY),
+      pitch: clampPitch(cur.pitch + ddy * DRAG_SENSITIVITY)
+    };
+  }
+
   const MAT_COLORS = {
     body: "#F1DFC1",
     door: "#E7CEA7",
@@ -1187,7 +1220,8 @@
     if (!v.ok) return '<div class="unit-3d-empty">عدّل المقاسات لعرض المعاينة</div>';
     const { unit, dim } = v;
 
-    const proj = makeProjector(opts.yaw === undefined ? -35 : opts.yaw, opts.pitch === undefined ? 28 : opts.pitch);
+    const proj = makeProjector(opts.yaw === undefined ? DEFAULT_VIEW.yaw : opts.yaw,
+      opts.pitch === undefined ? DEFAULT_VIEW.pitch : opts.pitch);
     const labelScale = Math.min(2.1, Math.max(1, Math.sqrt(Math.max(unit.h, 1) / 72)));
     const scene = buildScene(unit, dim, ws, { doorsOpen: !!opts.doorsOpen });
     const rawPolys = collectPolygons(scene, proj);
@@ -1246,6 +1280,9 @@
     buildUnit3dSvg,
     buildDimensionSpecs,
     getDimensionRows,
-    makeProjector
+    makeProjector,
+    DEFAULT_VIEW,
+    normalizeView,
+    rotateViewByDrag
   };
 });

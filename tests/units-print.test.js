@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const UE = require("../js/units-engine.js");
+const U3 = require("../js/units-3d.js");
 const Print = require("../js/print.js");
 
 const GS = { grooveDist: 1, grooveThick: 6 };
@@ -12,6 +13,17 @@ const SAMPLE_UNITS = [
   { id: "cl", type: "corner_l", name: "زاوية L", w: 90, wLeft: 90, h: 72, d: 56, dLeft: 56, doors: 2, shelves: 1 },
   { id: "w", type: "wardrobe", name: "دولاب ملابس", w: 160, h: 210, d: 60, baysCount: 2, doorType: "hinged", doors: 4, shelvesPerBay: 3, rodsCount: 1, internalDrawers: 2 }
 ];
+
+test("طباعة الوحدة: الرسم يفضل بزاوية المعاينة الافتراضية", () => {
+  const unit = SAMPLE_UNITS[0];
+  const expectedSvg = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+  const html = Print.buildUnitPageHtml(unit, UE.DEFAULT_WORKSHOP, GS, { doorsOpen: false });
+  assert.ok(html.includes(expectedSvg), "رسم الطباعة لازم يطابق زاوية المعاينة الافتراضية");
+  const withViewOpts = Print.buildUnitPageHtml(unit, UE.DEFAULT_WORKSHOP, GS, {
+    doorsOpen: false, yaw: 70, pitch: 55
+  });
+  assert.equal(withViewOpts, html, "زاوية المعاينة المؤقتة مش المفروض تأثر على الطباعة");
+});
 
 test("بطاقة الوحدة: صفحة A4 برسم ثلاثي الأبعاد ومقاسات وجدول مختصر", () => {
   const unit = SAMPLE_UNITS[0];

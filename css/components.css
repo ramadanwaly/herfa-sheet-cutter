@@ -1867,8 +1867,22 @@ body.has-mobile-cut { overflow: hidden; }
 }
 .unit-svg { width: 100%; max-width: 300px; height: auto; display: block; }
 .unit-svg-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
-.unit-svg-wrap.is-3d { padding: 4px; }
-.unit-3d-svg { display: block; width: 100%; max-width: 480px; height: clamp(250px, 42vh, 360px); margin: 0 auto; }
+.unit-svg-wrap.is-3d {
+  padding: 4px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.unit-svg-wrap.is-3d.is-dragging { cursor: grabbing; }
+.unit-3d-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: clamp(250px, 42vh, 360px);
+  margin: 0 auto;
+  touch-action: none;
+}
 .unit-3d-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
 .units-print-all { margin-inline-start: auto; }
 

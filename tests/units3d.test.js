@@ -143,6 +143,40 @@ test("الرسم 3D: قصر وشوش الأدراج للمقبض البلتي ف
   });
 });
 
+test("الرسم 3D: زاوية العرض الافتراضية ولف المعاينة بالسحب", () => {
+  const unit = SAMPLE_UNITS[0];
+  assert.deepEqual(U3.DEFAULT_VIEW, { yaw: -35, pitch: 28 });
+  const def = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, {});
+  const explicit = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, { yaw: -35, pitch: 28 });
+  assert.equal(def, explicit, "الزاوية الافتراضية لازم تطابق القيم الحالية -35 و28");
+
+  const rotated = U3.buildUnit3dSvg(unit, UE.DEFAULT_WORKSHOP, GS, { yaw: 20, pitch: 45 });
+  assertCleanSvg(rotated);
+  assert.notEqual(rotated, def, "تغيير الزاوية لازم يغيّر الرسم");
+
+  assert.deepEqual(U3.normalizeView(), { yaw: -35, pitch: 28 });
+  assert.deepEqual(U3.normalizeView({ yaw: 400, pitch: 200 }), { yaw: 40, pitch: 80 });
+
+  const h = U3.rotateViewByDrag(U3.DEFAULT_VIEW, 40, 0);
+  assert.ok(Math.abs(h.yaw - (U3.DEFAULT_VIEW.yaw + 20)) < 1e-9);
+  assert.equal(h.pitch, U3.DEFAULT_VIEW.pitch);
+
+  const v = U3.rotateViewByDrag(U3.DEFAULT_VIEW, 0, 40);
+  assert.equal(v.yaw, U3.DEFAULT_VIEW.yaw);
+  assert.ok(Math.abs(v.pitch - (U3.DEFAULT_VIEW.pitch + 20)) < 1e-9);
+
+  assert.equal(U3.rotateViewByDrag(U3.DEFAULT_VIEW, 0, 10000).pitch, 80);
+  assert.equal(U3.rotateViewByDrag(U3.DEFAULT_VIEW, 0, -10000).pitch, 0);
+
+  const wrapped = U3.rotateViewByDrag({ yaw: 175, pitch: 28 }, 40, 0);
+  assert.ok(wrapped.yaw >= -180 && wrapped.yaw < 180);
+  assert.ok(Math.abs(wrapped.yaw - (-165)) < 1e-9);
+
+  const src = { yaw: -35, pitch: 28 };
+  U3.rotateViewByDrag(src, 20, 20);
+  assert.deepEqual(src, { yaw: -35, pitch: 28 }, "الدالة ما تعدّلش كائن الزاوية الأصلي");
+});
+
 test("الرسم 3D: القرصة الخارجية للكومود والمكتبة في التجميعين", () => {
   const cases = [
     {

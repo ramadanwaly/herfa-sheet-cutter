@@ -2616,8 +2616,22 @@ body.has-mobile-cut { overflow: hidden; }
 }
 .unit-svg { width: 100%; max-width: 300px; height: auto; display: block; }
 .unit-svg-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
-.unit-svg-wrap.is-3d { padding: 4px; }
-.unit-3d-svg { display: block; width: 100%; max-width: 480px; height: clamp(250px, 42vh, 360px); margin: 0 auto; }
+.unit-svg-wrap.is-3d {
+  padding: 4px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.unit-svg-wrap.is-3d.is-dragging { cursor: grabbing; }
+.unit-3d-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: clamp(250px, 42vh, 360px);
+  margin: 0 auto;
+  touch-action: none;
+}
 .unit-3d-empty { color: var(--ink-3); font-size: 13px; padding: 24px 10px; text-align: center; }
 .units-print-all { margin-inline-start: auto; }
 
@@ -3651,6 +3665,9 @@ body.has-mobile-cut { overflow: hidden; }
                         <button type="button" class="btn btn-soft btn-xs" id="unitDoorsToggle" aria-pressed="false" hidden>
                           <svg class="icon"><use href="#i-cube"/></svg><span>فتح الضلف</span>
                         </button>
+                        <button type="button" class="btn btn-soft btn-xs" id="unitResetViewBtn" title="رجّع زاوية المعاينة للافتراضي" hidden>
+                          <svg class="icon"><use href="#i-refresh"/></svg><span>رجّع الزاوية</span>
+                        </button>
                         <button type="button" class="btn btn-soft btn-xs" id="unitPiecesToggle" aria-expanded="false" aria-controls="unitPreviewPieces">
                           <svg class="icon"><use href="#i-tag"/></svg><span>عرض القطع</span>
                         </button>
@@ -3830,7 +3847,7 @@ body.has-mobile-cut { overflow: hidden; }
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.5.0</span>
+      <span class="app-version">v3.6.0</span>
     </footer>
   </div>
 
@@ -6244,6 +6261,39 @@ body.has-mobile-cut { overflow: hidden; }
   const OPEN_ANGLE = 65 * Math.PI / 180;
   const FLIP_ANGLE = 75 * Math.PI / 180;
 
+  // زاوية المعاينة الافتراضية — نفس زاوية الإسقاط المستخدمة قبل ميزة اللف.
+  const DEFAULT_VIEW = { yaw: -35, pitch: 28 };
+  const PITCH_MIN = 0;
+  const PITCH_MAX = 80;
+  const DRAG_SENSITIVITY = 0.5; // درجة لكل بكسل سحب
+
+  function wrapYaw(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return DEFAULT_VIEW.yaw;
+    return ((n + 180) % 360 + 360) % 360 - 180;
+  }
+  function clampPitch(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return DEFAULT_VIEW.pitch;
+    return Math.max(PITCH_MIN, Math.min(PITCH_MAX, n));
+  }
+  function normalizeView(view) {
+    view = view || {};
+    return {
+      yaw: view.yaw === undefined || view.yaw === null ? DEFAULT_VIEW.yaw : wrapYaw(view.yaw),
+      pitch: view.pitch === undefined || view.pitch === null ? DEFAULT_VIEW.pitch : clampPitch(view.pitch)
+    };
+  }
+  function rotateViewByDrag(view, dx, dy) {
+    const cur = normalizeView(view);
+    const ddx = isFinite(Number(dx)) ? Number(dx) : 0;
+    const ddy = isFinite(Number(dy)) ? Number(dy) : 0;
+    return {
+      yaw: wrapYaw(cur.yaw + ddx * DRAG_SENSITIVITY),
+      pitch: clampPitch(cur.pitch + ddy * DRAG_SENSITIVITY)
+    };
+  }
+
   const MAT_COLORS = {
     body: "#F1DFC1",
     door: "#E7CEA7",
@@ -7410,7 +7460,8 @@ body.has-mobile-cut { overflow: hidden; }
     if (!v.ok) return '<div class="unit-3d-empty">عدّل المقاسات لعرض المعاينة</div>';
     const { unit, dim } = v;
 
-    const proj = makeProjector(opts.yaw === undefined ? -35 : opts.yaw, opts.pitch === undefined ? 28 : opts.pitch);
+    const proj = makeProjector(opts.yaw === undefined ? DEFAULT_VIEW.yaw : opts.yaw,
+      opts.pitch === undefined ? DEFAULT_VIEW.pitch : opts.pitch);
     const labelScale = Math.min(2.1, Math.max(1, Math.sqrt(Math.max(unit.h, 1) / 72)));
     const scene = buildScene(unit, dim, ws, { doorsOpen: !!opts.doorsOpen });
     const rawPolys = collectPolygons(scene, proj);
@@ -7469,7 +7520,10 @@ body.has-mobile-cut { overflow: hidden; }
     buildUnit3dSvg,
     buildDimensionSpecs,
     getDimensionRows,
-    makeProjector
+    makeProjector,
+    DEFAULT_VIEW,
+    normalizeView,
+    rotateViewByDrag
   };
 });
 </script>
@@ -9636,6 +9690,7 @@ body.has-mobile-cut { overflow: hidden; }
   "use strict";
   const U = root.Herfa.utils;
   const UE = root.Herfa.unitsEngine;
+  const U3 = root.Herfa.units3d;
   const UI = root.Herfa.piecesUI;
   const Store = root.Herfa.storage;
   const Dialog = root.Herfa.dialog;
@@ -9651,6 +9706,15 @@ body.has-mobile-cut { overflow: hidden; }
   let showAccessories = true;
   let previewMode = "3d";
   let doorsOpen = false;
+  // زاوية معاينة 3D — حالة مؤقتة للعرض بس، مش بتتحفظ مع الشغلانة.
+  let previewView = U3 ? U3.normalizeView() : { yaw: -35, pitch: 28 };
+  function resetPreviewView() {
+    previewView = U3 ? U3.normalizeView() : { yaw: -35, pitch: 28 };
+  }
+  function isDefaultPreviewView() {
+    const def = U3 ? U3.DEFAULT_VIEW : { yaw: -35, pitch: 28 };
+    return Math.abs(previewView.yaw - def.yaw) < 0.05 && Math.abs(previewView.pitch - def.pitch) < 0.05;
+  }
   // تغييرات الوحدات اللي لسه محتاجة «دمج القطع وحساب» صريح
   let pendingMode = null;   // "pending" | "merged" | null
   let pendingUndo = null;   // حالة ما قبل الدمج
@@ -9738,6 +9802,7 @@ body.has-mobile-cut { overflow: hidden; }
     if (entries.some(m => m.id === prev)) sel.value = prev;
     else if (entries.length) {
       draft = makeInitialDraft(entries[0].id);
+      resetPreviewView();
       sel.value = draft.type;
     }
   }
@@ -10073,6 +10138,28 @@ body.has-mobile-cut { overflow: hidden; }
     }
     const wrap = $("unitPreviewSvg");
     if (wrap) wrap.classList.toggle("is-3d", previewMode === "3d");
+    const resetViewBtn = $("unitResetViewBtn");
+    if (resetViewBtn) {
+      resetViewBtn.hidden = previewMode !== "3d";
+      const atDefault = isDefaultPreviewView();
+      resetViewBtn.disabled = atDefault;
+      resetViewBtn.setAttribute("aria-disabled", atDefault ? "true" : "false");
+    }
+  }
+
+  function renderPreviewDrawing(gs) {
+    const svgEl = $("unitPreviewSvg");
+    if (!svgEl) return;
+    gs = gs || readGlobalSettingsSafe();
+    if (previewMode === "3d" && U3) {
+      svgEl.innerHTML = U3.buildUnit3dSvg(draft, WORKSHOP, gs, {
+        doorsOpen,
+        yaw: previewView.yaw,
+        pitch: previewView.pitch
+      });
+    } else {
+      svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
+    }
   }
 
   function printDraftUnit() {
@@ -10107,15 +10194,7 @@ body.has-mobile-cut { overflow: hidden; }
     }
     if (alertsEl) alertsEl.innerHTML = alertHtml;
 
-    const svgEl = $("unitPreviewSvg");
-    const U3 = root.Herfa.units3d;
-    if (svgEl) {
-      if (previewMode === "3d" && U3) {
-        svgEl.innerHTML = U3.buildUnit3dSvg(draft, WORKSHOP, gs, { doorsOpen });
-      } else {
-        svgEl.innerHTML = UE.buildUnitSvg(draft, WORKSHOP, gs);
-      }
-    }
+    renderPreviewDrawing(gs);
 
     const kpisEl = $("unitPreviewKpis");
     const piecesEl = $("unitPreviewPieces");
@@ -10325,6 +10404,7 @@ body.has-mobile-cut { overflow: hidden; }
     const accToggle = $("showAccessoriesToggle");
     if (accToggle) accToggle.checked = showAccessories;
     editingId = null;
+    resetPreviewView();
     // الصفوف الأول وبعدها إعدادات الخامات — عشان جدول الخامات القديم ما يتقراش بالغلط
     UI.restoreRows(snap.rows || []);
     UI.setMaterialSettings(snap.material || {});
@@ -10402,6 +10482,7 @@ body.has-mobile-cut { overflow: hidden; }
     }
 
     draft = makeInitialDraft(v.unit.type);
+    resetPreviewView();
     renderUnitForm();
     stageUnitsChange(message);
     if (ctx.toast) ctx.toast(message + " — ادمج القطع لما تكون جاهز.");
@@ -10532,6 +10613,7 @@ body.has-mobile-cut { overflow: hidden; }
     editingId = null;
     clearUnitsPending();
     draft = makeInitialDraft(draft.type);
+    resetPreviewView();
     renderUnitForm();
     renderUnitsList();
     // شغلانة محفوظة فيها وحدات من غير قطعها المدموجة؟ نوضّح ونستنى الدمج الصريح.
@@ -10556,6 +10638,7 @@ body.has-mobile-cut { overflow: hidden; }
     const accToggle = $("showAccessoriesToggle");
     if (accToggle) accToggle.checked = true;
     draft = makeInitialDraft("base_cabinet");
+    resetPreviewView();
     renderUnitForm();
     renderUnitsList();
   }
@@ -10613,6 +10696,7 @@ body.has-mobile-cut { overflow: hidden; }
           const prevId = draft.id;
           draft = makeInitialDraft(e.target.value);
           if (editingId) draft.id = prevId;
+          resetPreviewView();
           renderUnitForm();
           return;
         }
@@ -10643,6 +10727,14 @@ body.has-mobile-cut { overflow: hidden; }
           doorsOpen = !doorsOpen;
           draft = readDraftFromDom();
           renderUnitPreview();
+          return;
+        }
+        if (e.target.closest("#unitResetViewBtn")) {
+          if (previewMode === "3d") {
+            draft = readDraftFromDom();
+            resetPreviewView();
+            renderUnitPreview();
+          }
           return;
         }
         if (e.target.closest("#unitPiecesToggle")) {
@@ -10676,16 +10768,87 @@ body.has-mobile-cut { overflow: hidden; }
       });
     }
 
+    // لف زاوية المعاينة ثلاثية الأبعاد بالسحب (ماوس أو إصبع) — Pointer Events
+    const previewWrap = $("unitPreviewSvg");
+    if (previewWrap && U3) {
+      let drag = null;
+      let raf = null;
+      let rafCancel = null;
+      const cancelDragRender = () => {
+        if (raf !== null && rafCancel) rafCancel(raf);
+        raf = null;
+        rafCancel = null;
+      };
+      const endDrag = e => {
+        if (!drag) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== drag.id) return;
+        const id = drag.id;
+        const moved = drag.moved;
+        drag = null;
+        cancelDragRender();
+        previewWrap.classList.remove("is-dragging");
+        try {
+          if (previewWrap.hasPointerCapture && previewWrap.hasPointerCapture(id)) previewWrap.releasePointerCapture(id);
+        } catch (_) { /* ignore */ }
+        if (moved) renderUnitPreview();
+        else updatePreviewTools();
+      };
+      previewWrap.addEventListener("pointerdown", e => {
+        if (previewMode !== "3d") return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (!previewWrap.querySelector("svg.unit-3d-svg")) return;
+        drag = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY, moved: false };
+        previewWrap.classList.add("is-dragging");
+        try { previewWrap.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        if (e.cancelable) e.preventDefault();
+      });
+      previewWrap.addEventListener("pointermove", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.lastX;
+        const dy = e.clientY - drag.lastY;
+        if (!dx && !dy) return;
+        drag.lastX = e.clientX;
+        drag.lastY = e.clientY;
+        drag.moved = true;
+        previewView = U3.rotateViewByDrag(previewView, dx, dy);
+        if (e.cancelable) e.preventDefault();
+        if (raf === null) {
+          const hasRaf = typeof requestAnimationFrame === "function";
+          rafCancel = hasRaf ? cancelAnimationFrame : clearTimeout;
+          raf = hasRaf
+            ? requestAnimationFrame(() => {
+              raf = null;
+              rafCancel = null;
+              if (!drag) return;
+              renderPreviewDrawing();
+              updatePreviewTools();
+            })
+            : setTimeout(() => {
+              raf = null;
+              rafCancel = null;
+              if (!drag) return;
+              renderPreviewDrawing();
+              updatePreviewTools();
+            }, 16);
+        }
+      });
+      previewWrap.addEventListener("pointerup", endDrag);
+      previewWrap.addEventListener("pointercancel", endDrag);
+      previewWrap.addEventListener("lostpointercapture", endDrag);
+    }
+
     if ($("saveUnitBtn")) $("saveUnitBtn").addEventListener("click", saveUnitFromForm);
     if ($("cancelUnitBtn")) $("cancelUnitBtn").addEventListener("click", () => {
       editingId = null;
       draft = makeInitialDraft(draft.type);
+      resetPreviewView();
       renderUnitForm();
       renderUnitsList();
     });
     if ($("resetUnitFormBtn")) $("resetUnitFormBtn").addEventListener("click", () => {
       editingId = null;
       draft = makeInitialDraft(draft.type);
+      resetPreviewView();
       renderUnitForm();
       renderUnitsList();
     });
@@ -10729,6 +10892,7 @@ body.has-mobile-cut { overflow: hidden; }
         if (action === "edit") {
           editingId = uid;
           draft = UE.normalizeUnit({ ...UNITS[idx] }, WORKSHOP);
+          resetPreviewView();
           activeCategory = "all";
           document.querySelectorAll("[data-unit-cat]").forEach(b => b.classList.toggle("is-active", b.dataset.unitCat === "all"));
           renderUnitForm();
@@ -10759,6 +10923,7 @@ body.has-mobile-cut { overflow: hidden; }
           if (editingId === uid) {
             editingId = null;
             draft = makeInitialDraft(draft.type);
+            resetPreviewView();
             renderUnitForm();
           }
           stageUnitsChange("اتمسحت الوحدة «" + name + "»");
