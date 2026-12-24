@@ -3190,13 +3190,21 @@ body.has-mobile-cut { overflow: hidden; }
   .pp-steps { display: flex; flex-direction: column; }
   .pp-step {
     display: grid;
-    grid-template-columns: 6.4mm minmax(0, 1fr);
-    gap: 2.2mm;
+    grid-template-columns: 6.4mm 4.4mm minmax(0, 1fr);
+    gap: 1.8mm;
     align-items: start;
     padding: 1.5mm 0;
     border-bottom: 0.25mm solid #E4D8C6;
   }
   .pp-step:last-child { border-bottom: 0; }
+  .pp-step-check {
+    width: 4.4mm; height: 4.4mm;
+    display: block;
+    margin-top: 0.3mm;
+    border: 0.3mm solid #4C2D17;
+    border-radius: 0.9mm;
+    background: #fff;
+  }
   .pp-step-no {
     width: 6mm; height: 6mm;
     display: flex; align-items: center; justify-content: center;
@@ -3855,7 +3863,7 @@ body.has-mobile-cut { overflow: hidden; }
     <footer class="site-foot no-print">
       <span>حاسبة تقطيع الألواح — حرفة</span>
       <span>كل الحسابات والبيانات على جهازك فقط · تشتغل بدون إنترنت</span>
-      <span class="app-version">v3.7.0</span>
+      <span class="app-version">v3.8.0</span>
     </footer>
   </div>
 
@@ -13196,7 +13204,8 @@ body.has-mobile-cut { overflow: hidden; }
       const l1 = linesOf(lines.head, 72), l2 = linesOf(lines.body, 78);
       return {
         h: (l1 + l2) * 4.9 + 3,
-        html: '<div class="pp-step"><span class="pp-step-no">' + st.no + '</span><div class="pp-step-text">'
+        html: '<div class="pp-step"><span class="pp-step-no">' + st.no
+          + '</span><span class="pp-step-check" aria-hidden="true"></span><div class="pp-step-text">'
           + '<div class="pp-step-head">' + esc(lines.head) + "</div>"
           + '<div class="pp-step-body">' + esc(lines.body) + "</div></div></div>"
       };

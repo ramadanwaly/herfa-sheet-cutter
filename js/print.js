@@ -614,7 +614,8 @@
       const l1 = linesOf(lines.head, 72), l2 = linesOf(lines.body, 78);
       return {
         h: (l1 + l2) * 4.9 + 3,
-        html: '<div class="pp-step"><span class="pp-step-no">' + st.no + '</span><div class="pp-step-text">'
+        html: '<div class="pp-step"><span class="pp-step-no">' + st.no
+          + '</span><span class="pp-step-check" aria-hidden="true"></span><div class="pp-step-text">'
           + '<div class="pp-step-head">' + esc(lines.head) + "</div>"
           + '<div class="pp-step-body">' + esc(lines.body) + "</div></div></div>"
       };
